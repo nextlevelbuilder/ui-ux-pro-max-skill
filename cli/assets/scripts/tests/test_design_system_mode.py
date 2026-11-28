@@ -96,6 +96,7 @@ class TestModeResolution(unittest.TestCase):
         self.assertFalse(_query_wants_dark("water-cooled gaming PC builder"))
         self.assertFalse(_query_wants_dark("pooled savings app"))
         self.assertTrue(_query_wants_dark("OLED-friendly gaming app"))
+        self.assertTrue(_query_wants_dark("AMOLED black banking dashboard"))
         self.assertTrue(_query_wants_dark("saas with dark themes"))
 
     def test_either_signal_resolves_dark(self):
