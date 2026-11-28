@@ -139,7 +139,7 @@ _DARK_PRIMARY_MARKERS = (
 # Query phrases that are an explicit request for a dark theme.
 _DARK_QUERY_MARKERS = (
     "dark mode", "dark theme", "dark ui", "dark-mode", "darkmode",
-    "night mode", "midnight", "oled",
+    "night mode", "midnight", "oled", "amoled",
 )
 
 # Anti-pattern clauses that contradict a resolved dark mode.
