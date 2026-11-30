@@ -94,6 +94,9 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (existsSync(join(cwd, '.kimi-code'))) {
     detected.push('kimi');
   }
+  if (existsSync(join(cwd, '.minimax'))) {
+    detected.push('minimax');
+  }
   if (existsSync(join(cwd, '.amazonq'))) {
     detected.push('amazonq');
   }
@@ -160,6 +163,8 @@ export function getAITypeDescription(aiType: AIType): string {
       return 'ZCode (.zcode/skills/)';
     case 'kimi':
       return 'Kimi Code (.kimi-code/skills/)';
+    case 'minimax':
+      return 'MiniMax Code (.minimax/skills/)';
     case 'amazonq':
       return 'Amazon Q Developer (.amazonq/rules/)';
     case 'openclaw':
