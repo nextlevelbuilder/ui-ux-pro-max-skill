@@ -304,6 +304,7 @@ uipro init --ai augment     # Augment
 uipro init --ai codewhale   # CodeWhale
 uipro init --ai zcode       # ZCode
 uipro init --ai kimi        # Kimi Code
+uipro init --ai minimax     # MiniMax Code
 uipro init --ai amazonq     # Amazon Q Developer
 uipro init --ai openclaw    # OpenClaw (.agents/skills/)
 uipro init --ai autoclaw    # AutoClaw (skills/ or ~/.openclaw-autoclaw/skills)
@@ -318,8 +319,11 @@ The npm package is `ui-ux-pro-max-cli`; it still installs the `uipro` command. O
 ```bash
 uipro init --ai claude --global   # Install to ~/.claude/skills/
 uipro init --ai cursor --global   # Install to ~/.cursor/skills/
+uipro init --ai copilot --global  # Install to ~/.copilot/skills/
+uipro init --ai antigravity --global # Install to ~/.agents/skills/
 uipro init --ai zcode --global    # Install to ~/.zcode/skills/
 uipro init --ai kimi --global     # Install to ~/.kimi-code/skills/
+uipro init --ai minimax --global  # Install to ~/.minimax/skills/
 uipro init --ai universal --global # Install to ~/.agents/skills/
 ```
 
@@ -352,7 +356,7 @@ If it is missing, install it yourself from [python.org](https://www.python.org/d
 
 ### Skill Mode (Auto-activate)
 
-**Supported:** Claude Code, Cursor, Windsurf, Antigravity, Codex CLI, Continue, Gemini CLI, OpenCode, Qoder, CodeBuddy, Droid (Factory), KiloCode, Warp, Augment, CodeWhale, ZCode, Kimi Code, Amazon Q Developer, OpenClaw, GitHub Copilot
+**Supported:** Claude Code, Cursor, Windsurf, Antigravity, Codex CLI, Continue, Gemini CLI, OpenCode, Qoder, CodeBuddy, Droid (Factory), KiloCode, Warp, Augment, CodeWhale, ZCode, Kimi Code, MiniMax Code, Amazon Q Developer, OpenClaw, GitHub Copilot
 
 The skill activates automatically when you request UI/UX work. Just chat naturally:
 
@@ -361,6 +365,8 @@ Build a landing page for my SaaS product
 ```
 
 > **Trae**: Switch to **SOLO** mode first. The skill will activate for UI/UX requests.
+> **GitHub Copilot**: Discovers Agent Skills from `.github/skills/*/SKILL.md` (or `~/.copilot/skills/` globally). Workspace-level guidance is provided via `.github/copilot-instructions.md`.
+> **Antigravity**: Discovers Agent Skills from `.agents/skills/*/SKILL.md` (or `~/.agents/skills/` globally). Workspace-level guidance is provided via `AGENTS.md`.
 
 ### Workflow Mode (Slash Command)
 
@@ -451,7 +457,7 @@ A plain ops dashboard ([before](https://skill-fixture-before.theroost.dev)) rest
 
 For direct access to the design system generator:
 
-> Note: If you installed via Continue, replace `.claude/skills/` with `.continue/skills/` in the commands below. For Droid (Factory), use `.factory/skills/`. For ZCode, use `.zcode/skills/`. For Amazon Q Developer, use `.amazonq/skills/` (Amazon Q only auto-loads the rule at `.amazonq/rules/ui-ux-pro-max.md`; the data and scripts under `.amazonq/skills/` are files the rule points to).
+> Note: If you installed via Continue, replace `.claude/skills/` with `.continue/skills/` in the commands below. For Droid (Factory), use `.factory/skills/`. For ZCode, use `.zcode/skills/`. For MiniMax Code, use `.minimax/skills/`. For Amazon Q Developer, use `.amazonq/skills/` (Amazon Q only auto-loads the rule at `.amazonq/rules/ui-ux-pro-max.md`; the data and scripts under `.amazonq/skills/` are files the rule points to).
 
 ```bash
 # Generate design system with ASCII output
@@ -622,6 +628,13 @@ npm run check:assets
 npm run verify:data
 npm run typecheck
 
+# 4b. Run the remaining CI gates before opening a PR
+# verify:data does not include the rendered-guide contract tests, so a change
+# to the activation description or the stack list still needs this.
+cd .. && python3 -m pytest .claude/skills -q
+cd cli && npx playwright test   # needs: npm ci && npx playwright install chromium
+cd ../gallery && npm test
+
 # 5. Build and test CLI
 # `npm run build` uses Bun when available and falls back to TypeScript compiler output after `npm ci`.
 npm run build
@@ -765,6 +778,8 @@ rm -rf .claude/skills/ui-ux-pro-max   # Claude Code
 rm -rf .cursor/skills/ui-ux-pro-max   # Cursor
 rm -rf .windsurf/skills/ui-ux-pro-max # Windsurf
 rm -rf .agents/skills/ui-ux-pro-max   # Antigravity / Codex
+rm -rf .github/skills/ui-ux-pro-max   # GitHub Copilot (project)
+rm -rf ~/.copilot/skills/ui-ux-pro-max # GitHub Copilot (global)
 ```
 
 ### Claude.ai's "Upload a skill" dialog says "Zip contains too many files (maximum 200)"
