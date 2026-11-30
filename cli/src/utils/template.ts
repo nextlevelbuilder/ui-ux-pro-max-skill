@@ -71,6 +71,7 @@ const AI_TO_PLATFORM: Record<string, string> = {
   codewhale: 'codewhale',
   zcode: 'zcode',
   kimi: 'kimi',
+  minimax: 'minimax',
   amazonq: 'amazonq',
   openclaw: 'openclaw',
   autoclaw: 'autoclaw',
