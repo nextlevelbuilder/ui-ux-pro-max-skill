@@ -759,10 +759,10 @@ def _style_identity(rows, query, allow_contained=True):
     if not candidates:
         return None
     candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    best_score = candidates[0][:3]
+    best_score = candidates[0][:2]
     best_rows = {
         candidate[3].get("Style ID", ""): candidate[3]
-        for candidate in candidates if candidate[:3] == best_score
+        for candidate in candidates if candidate[:2] == best_score
     }
     return next(iter(best_rows.values())) if len(best_rows) == 1 else None
 

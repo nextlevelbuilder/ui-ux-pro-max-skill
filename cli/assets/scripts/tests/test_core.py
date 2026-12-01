@@ -111,6 +111,16 @@ class TestBm25CoreBehavior(unittest.TestCase):
             self.assertEqual(results[0]["Name"], "Beta")
 
 
+class TestStyleIdentity(unittest.TestCase):
+    def test_two_equally_specific_styles_are_ambiguous(self):
+        rows = [
+            {"Style ID": "glass", "Style Category": "Glassmorphism"},
+            {"Style ID": "neu", "Style Category": "Neumorphism"},
+        ]
+        self.assertIsNone(core._style_identity(rows, "glassmorphism neumorphism"))
+        self.assertIsNone(core._style_identity(rows, "neumorphism glassmorphism"))
+
+
 class TestSearchDomains(unittest.TestCase):
     def test_exact_hex_search_matches_palette_roles(self):
         with tempfile.TemporaryDirectory() as tmp:
