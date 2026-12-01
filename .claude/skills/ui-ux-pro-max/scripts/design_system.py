@@ -1894,7 +1894,8 @@ def _detect_page_type(context: str, style_results: list) -> str:
     ]
     
     for keywords, page_type in page_patterns:
-        if any(kw in context_lower for kw in keywords):
+        if any(re.search(r"(?<!\w)" + re.escape(kw) + r"s?(?!\w)", context_lower)
+               for kw in keywords):
             return page_type
     
     # Fallback: try to infer from style results
