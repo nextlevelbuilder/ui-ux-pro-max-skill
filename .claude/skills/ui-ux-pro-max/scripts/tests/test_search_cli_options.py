@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Regression tests for search.py CLI option validation (issue #609 item #5).
+
+Incompatible combinations such as `--domain ... --stack ...` or passing
+`--design-system`-only flags (`--density`, `--variance`, `--motion`,
+`--persist`, etc.) without `--design-system` must fail with an explicit
+usage error instead of silently switching modes or ignoring flags.
+
+Note: `--design-system --stack ...` intentionally remains valid (exits 0
+with a stderr note, tested by test_design_system_stack.py).
+
+Run with:
+    python3 -m unittest discover -s src/ui-ux-pro-max/scripts/tests -v
+"""
+
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+SCRIPTS_DIR = Path(__file__).resolve().parent.parent
+SEARCH = SCRIPTS_DIR / "search.py"
+
+
+class TestSearchCliOptions(unittest.TestCase):
+    def run_search(self, *args):
+        return subprocess.run(
+            [sys.executable, str(SEARCH), *map(str, args)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+
+    def test_domain_and_stack_together_fail_with_usage_error(self):
+        proc = self.run_search("analytics dashboard", "--domain", "style", "--stack", "react", "--json")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("--domain", proc.stderr)
+        self.assertIn("--stack", proc.stderr)
+
+    def test_domain_and_design_system_together_fail_with_usage_error(self):
+        proc = self.run_search("analytics dashboard", "--domain", "style", "--design-system", "--json")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("--domain", proc.stderr)
+        self.assertIn("--design-system", proc.stderr)
+
+    def test_design_dials_without_design_system_fail(self):
+        cases = [
+            ("--density", "10", "--domain", "style"),
+            ("--variance", "5", "--domain", "style"),
+            ("--motion", "5", "--domain", "style"),
+            ("--density", "8", "--stack", "react"),
+            ("--variance", "5", "--stack", "react"),
+            ("--motion", "5", "--stack", "react"),
+        ]
+        for dial, val, mode_flag, mode_val in cases:
+            with self.subTest(dial=dial, mode=mode_flag):
+                proc = self.run_search("analytics dashboard", mode_flag, mode_val, dial, val, "--json")
+                self.assertEqual(proc.returncode, 2)
+                self.assertIn(dial, proc.stderr)
+                self.assertIn("--design-system", proc.stderr)
+
+    def test_design_system_only_options_without_design_system_fail(self):
+        cases = [
+            ("--persist", ["--persist"]),
+            ("--page", ["--page", "checkout"]),
+            ("--output-dir", ["--output-dir", "/tmp"]),
+            ("--force", ["--force"]),
+            ("--project-name", ["-p", "Demo App"]),
+            ("--format", ["--format", "markdown"]),
+        ]
+        for expected_flag, extra_args in cases:
+            with self.subTest(flag=expected_flag):
+                proc = self.run_search("analytics dashboard", "--domain", "style", *extra_args)
+                self.assertEqual(proc.returncode, 2)
+                self.assertIn(expected_flag, proc.stderr)
+                self.assertIn("--design-system", proc.stderr)
+
+    def test_valid_option_combinations_continue_to_succeed(self):
+        cases = [
+            ("analytics dashboard", "--domain", "style", "--json"),
+            ("analytics dashboard", "--stack", "react", "--json"),
+            ("analytics dashboard", "--design-system", "--density", "8", "--variance", "5", "--motion", "5", "--json"),
+            ("analytics dashboard", "--design-system", "--format", "markdown"),
+        ]
+        for args in cases:
+            with self.subTest(args=args):
+                proc = self.run_search(*args)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+
+        # --design-system --stack intentionally succeeds with a stderr note
+        proc = self.run_search("platform engineer dashboard", "--design-system", "--stack", "nextjs")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("--stack", proc.stderr)
+        self.assertIn("ignored", proc.stderr.lower())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
