@@ -36,7 +36,7 @@ function normalizeTagVersion(tagName: string): string {
 }
 
 const SEMVER_RE =
-  /^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)(?:-(?<prerelease>[0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+  /^(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)(?:-(?<prerelease>[0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 
 export function isValidSemver(version: string): boolean {
   return SEMVER_RE.test(version);
@@ -49,7 +49,7 @@ export function compareSemver(a: string, b: string): number {
   const matchA = SEMVER_RE.exec(a);
   const matchB = SEMVER_RE.exec(b);
   if (!matchA?.groups || !matchB?.groups) {
-    return a === b ? 0 : a > b ? 1 : -1;
+    throw new Error(`Invalid SemVer comparison: "${a}" vs "${b}"`);
   }
 
   for (const key of ['major', 'minor', 'patch'] as const) {

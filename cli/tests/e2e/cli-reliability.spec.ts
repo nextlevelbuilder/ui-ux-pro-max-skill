@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, access, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compareSemver, updateCommand } from '../../src/commands/update.js';
+import { initCommand } from '../../src/commands/init.js';
+import { compareSemver, isValidSemver, updateCommand } from '../../src/commands/update.js';
 import { generateAllPlatformFiles, generatePlatformFiles } from '../../src/utils/template.js';
-import { getLatestRelease } from '../../src/utils/github.js';
+import { downloadRelease, getLatestRelease } from '../../src/utils/github.js';
 
 async function pathExists(p: string): Promise<boolean> {
   try {
@@ -18,6 +18,10 @@ async function pathExists(p: string): Promise<boolean> {
 }
 
 test('generatePlatformFiles does not write SKILL.md if payload copy fails, so retry succeeds', async () => {
+  test.skip(
+    process.platform === 'win32' || process.getuid?.() === 0,
+    'chmod 0o555 does not block writes on Windows or when running as root'
+  );
   const scratch = await mkdtemp(join(tmpdir(), 'uipro-retry-'));
   const skillDir = join(scratch, '.claude', 'skills', 'ui-ux-pro-max');
   const lockedData = join(skillDir, 'data');
@@ -83,31 +87,71 @@ test('GitHub API requests fail fast with timeout error when endpoint stalls', as
   }
 });
 
-test('uipro init --ai all exits non-zero and reports failed platform on partial failure', async () => {
+test('downloadRelease fails fast when response body stalls after headers', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'uipro-dl-stall-'));
+  const sockets = new Set<import('node:net').Socket>();
+  const server = createServer((_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+    res.write('partial-zip-bytes');
+    // Intentionally leave response open without calling res.end() to simulate stalled body.
+  });
+  server.on('connection', socket => {
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address() as import('node:net').AddressInfo;
+
+  try {
+    await expect(
+      downloadRelease(
+        `http://127.0.0.1:${address.port}/release.zip`,
+        join(scratch, 'release.zip'),
+        undefined,
+        150
+      )
+    ).rejects.toThrow(/timed out/i);
+  } finally {
+    sockets.forEach(s => s.destroy());
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    await rm(scratch, { recursive: true, force: true });
+  }
+});
+
+test('initCommand --ai all exits non-zero and reports failed platform on partial failure', async () => {
   const scratch = await mkdtemp(join(tmpdir(), 'uipro-cli-all-fail-'));
   await writeFile(join(scratch, '.cursor'), 'not-a-directory');
 
-  try {
-    const cliEntry = join(process.cwd(), 'dist', 'index.js');
-    let exitStatus = 0;
-    let combinedOutput = '';
-    try {
-      execFileSync(process.execPath, [cliEntry, 'init', '--ai', 'all'], {
-        cwd: scratch,
-        encoding: 'utf-8',
-      });
-    } catch (error: unknown) {
-      const err = error as { status?: number; stdout?: string; stderr?: string };
-      exitStatus = err.status ?? 1;
-      combinedOutput = `${err.stdout ?? ''}\n${err.stderr ?? ''}`;
-    }
+  const logs: string[] = [];
+  const origLog = console.log;
+  const origError = console.error;
+  console.log = (...args: unknown[]) => {
+    logs.push(args.map(String).join(' '));
+  };
+  console.error = (...args: unknown[]) => {
+    logs.push(args.map(String).join(' '));
+  };
 
-    expect(exitStatus).not.toBe(0);
-    expect(combinedOutput).toContain('cursor');
+  let exitStatus = 0;
+  try {
+    await initCommand(
+      { ai: 'all' },
+      {
+        cwd: scratch,
+        exit: code => {
+          exitStatus = code;
+        },
+      }
+    );
+
+    expect(exitStatus).toBe(1);
+    expect(logs.join('\n')).toContain('cursor');
     expect(await pathExists(join(scratch, '.claude', 'skills', 'ui-ux-pro-max', 'SKILL.md'))).toBe(
       true
     );
   } finally {
+    console.log = origLog;
+    console.error = origError;
     await rm(scratch, { recursive: true, force: true });
   }
 });
@@ -119,6 +163,9 @@ test('compareSemver orders older, equal, newer, and prerelease versions correctl
   expect(compareSemver('2.5.0', '2.5.0-beta.1')).toBeGreaterThan(0);
   expect(compareSemver('2.5.0-beta.2', '2.5.0-beta.10')).toBeLessThan(0);
   expect(compareSemver('2.5.0+build.1', '2.5.0')).toBe(0);
+  expect(isValidSemver('01.2.3')).toBe(false);
+  expect(isValidSemver('2.5.0')).toBe(true);
+  expect(() => compareSemver('01.2.3', '1.2.3')).toThrow(/Invalid SemVer/i);
 });
 
 test('updateCommand does not downgrade newer local version and refreshes equal versions', async () => {

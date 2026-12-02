@@ -7,16 +7,15 @@ const API_BASE = 'https://api.github.com';
 const USER_AGENT = 'ui-ux-pro-max-cli';
 const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
 
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit,
+async function runWithTimeout<T>(
   operation: string,
-  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
-): Promise<Response> {
+  timeoutMs: number,
+  fn: (signal: AbortSignal) => Promise<T>
+): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    return await fn(controller.signal);
   } catch (error) {
     if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
       throw new GitHubDownloadError(`${operation} timed out after ${timeoutMs}ms`);
@@ -72,82 +71,83 @@ function getAuthHeaders(token?: string): Record<string, string> {
   return resolved ? { 'Authorization': `Bearer ${resolved}` } : {};
 }
 
-export async function fetchReleases(token?: string, timeoutMs?: number): Promise<Release[]> {
+export async function fetchReleases(
+  token?: string,
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
+): Promise<Release[]> {
   const url = `${API_BASE}/repos/${REPO_OWNER}/${REPO_NAME}/releases`;
 
-  const response = await fetchWithTimeout(
-    url,
-    {
+  return runWithTimeout('Fetching releases', timeoutMs, async signal => {
+    const response = await fetch(url, {
       headers: {
         'Accept': 'application/vnd.github.v3+json',
         'User-Agent': USER_AGENT,
         ...getAuthHeaders(token),
       },
-    },
-    'Fetching releases',
-    timeoutMs
-  );
+      signal,
+    });
 
-  checkRateLimit(response);
+    checkRateLimit(response);
 
-  if (!response.ok) {
-    throw new GitHubDownloadError(`Failed to fetch releases: ${response.status} ${response.statusText}`);
-  }
+    if (!response.ok) {
+      throw new GitHubDownloadError(`Failed to fetch releases: ${response.status} ${response.statusText}`);
+    }
 
-  return response.json();
+    return response.json();
+  });
 }
 
-export async function getLatestRelease(token?: string, timeoutMs?: number): Promise<Release> {
+export async function getLatestRelease(
+  token?: string,
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
+): Promise<Release> {
   const url = `${API_BASE}/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
 
-  const response = await fetchWithTimeout(
-    url,
-    {
+  return runWithTimeout('Fetching latest release', timeoutMs, async signal => {
+    const response = await fetch(url, {
       headers: {
         'Accept': 'application/vnd.github.v3+json',
         'User-Agent': USER_AGENT,
         ...getAuthHeaders(token),
       },
-    },
-    'Fetching latest release',
-    timeoutMs
-  );
+      signal,
+    });
 
-  checkRateLimit(response);
+    checkRateLimit(response);
 
-  if (!response.ok) {
-    throw new GitHubDownloadError(`Failed to fetch latest release: ${response.status} ${response.statusText}`);
-  }
+    if (!response.ok) {
+      throw new GitHubDownloadError(`Failed to fetch latest release: ${response.status} ${response.statusText}`);
+    }
 
-  return response.json();
+    return response.json();
+  });
 }
 
 export async function downloadRelease(
   url: string,
   dest: string,
   token?: string,
-  timeoutMs?: number
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
 ): Promise<void> {
-  const response = await fetchWithTimeout(
-    url,
-    {
+  const buffer = await runWithTimeout('Downloading release archive', timeoutMs, async signal => {
+    const response = await fetch(url, {
       headers: {
         'User-Agent': USER_AGENT,
         'Accept': 'application/octet-stream',
         ...getAuthHeaders(token),
       },
-    },
-    'Downloading release archive',
-    timeoutMs
-  );
+      signal,
+    });
 
-  checkRateLimit(response);
+    checkRateLimit(response);
 
-  if (!response.ok) {
-    throw new GitHubDownloadError(`Failed to download: ${response.status} ${response.statusText}`);
-  }
+    if (!response.ok) {
+      throw new GitHubDownloadError(`Failed to download: ${response.status} ${response.statusText}`);
+    }
 
-  const buffer = await response.arrayBuffer();
+    return response.arrayBuffer();
+  });
+
   await writeFile(dest, Buffer.from(buffer));
 }
 
