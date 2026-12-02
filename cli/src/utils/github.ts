@@ -5,6 +5,27 @@ const REPO_OWNER = 'nextlevelbuilder';
 const REPO_NAME = 'ui-ux-pro-max-skill';
 const API_BASE = 'https://api.github.com';
 const USER_AGENT = 'ui-ux-pro-max-cli';
+const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  operation: string,
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
+      throw new GitHubDownloadError(`${operation} timed out after ${timeoutMs}ms`);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export class GitHubRateLimitError extends Error {
   constructor(message: string) {
@@ -51,16 +72,21 @@ function getAuthHeaders(token?: string): Record<string, string> {
   return resolved ? { 'Authorization': `Bearer ${resolved}` } : {};
 }
 
-export async function fetchReleases(token?: string): Promise<Release[]> {
+export async function fetchReleases(token?: string, timeoutMs?: number): Promise<Release[]> {
   const url = `${API_BASE}/repos/${REPO_OWNER}/${REPO_NAME}/releases`;
 
-  const response = await fetch(url, {
-    headers: {
-      'Accept': 'application/vnd.github.v3+json',
-      'User-Agent': USER_AGENT,
-      ...getAuthHeaders(token),
+  const response = await fetchWithTimeout(
+    url,
+    {
+      headers: {
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': USER_AGENT,
+        ...getAuthHeaders(token),
+      },
     },
-  });
+    'Fetching releases',
+    timeoutMs
+  );
 
   checkRateLimit(response);
 
@@ -71,16 +97,21 @@ export async function fetchReleases(token?: string): Promise<Release[]> {
   return response.json();
 }
 
-export async function getLatestRelease(token?: string): Promise<Release> {
+export async function getLatestRelease(token?: string, timeoutMs?: number): Promise<Release> {
   const url = `${API_BASE}/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
 
-  const response = await fetch(url, {
-    headers: {
-      'Accept': 'application/vnd.github.v3+json',
-      'User-Agent': USER_AGENT,
-      ...getAuthHeaders(token),
+  const response = await fetchWithTimeout(
+    url,
+    {
+      headers: {
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': USER_AGENT,
+        ...getAuthHeaders(token),
+      },
     },
-  });
+    'Fetching latest release',
+    timeoutMs
+  );
 
   checkRateLimit(response);
 
@@ -91,14 +122,24 @@ export async function getLatestRelease(token?: string): Promise<Release> {
   return response.json();
 }
 
-export async function downloadRelease(url: string, dest: string, token?: string): Promise<void> {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      'Accept': 'application/octet-stream',
-      ...getAuthHeaders(token),
+export async function downloadRelease(
+  url: string,
+  dest: string,
+  token?: string,
+  timeoutMs?: number
+): Promise<void> {
+  const response = await fetchWithTimeout(
+    url,
+    {
+      headers: {
+        'User-Agent': USER_AGENT,
+        'Accept': 'application/octet-stream',
+        ...getAuthHeaders(token),
+      },
     },
-  });
+    'Downloading release archive',
+    timeoutMs
+  );
 
   checkRateLimit(response);
 

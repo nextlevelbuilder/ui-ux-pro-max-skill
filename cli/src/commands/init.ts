@@ -12,6 +12,7 @@ import {
   generateAllPlatformFiles,
   planPlatformInstallActions,
   planAllPlatformInstallActions,
+  PartialInstallError,
 } from '../utils/template.js';
 import { detectAIType, getAITypeDescription } from '../utils/detect.js';
 import { logger } from '../utils/logger.js';
@@ -245,6 +246,22 @@ export async function initCommand(options: InitOptions): Promise<void> {
     console.log(chalk.dim('  2. Try: "Build a landing page for a SaaS product"'));
     console.log();
   } catch (error) {
+    if (error instanceof PartialInstallError) {
+      spinner.fail('Installation partially failed');
+      if (error.installedFolders.length > 0) {
+        console.log();
+        logger.info('Installed folders:');
+        error.installedFolders.forEach(folder => {
+          console.log(`  ${chalk.green('+')} ${folder}`);
+        });
+      }
+      console.log();
+      logger.error('Failed platforms:');
+      error.failures.forEach(({ aiType: failedPlatform, error: reason }) => {
+        console.log(`  ${chalk.red('x')} ${failedPlatform}: ${reason}`);
+      });
+      process.exit(1);
+    }
     spinner.fail('Installation failed');
     if (error instanceof Error) {
       logger.error(error.message);
