@@ -305,18 +305,90 @@ _SYNONYMS = {
     "مظلم": "dark mode",
     "زجاجي": "glassmorphism glass",
     "بسيط": "minimalism clean",
+    # Chinese & Japanese high-signal product/UI aliases
+    "电子商务": "ecommerce store shopping retail",
+    "电商": "ecommerce store shopping retail",
+    "网店": "ecommerce store shopping retail",
+    "商城": "ecommerce store shopping retail",
+    "分析仪表盘": "analytics dashboard kpi metric",
+    "数据分析": "analytics dashboard data metric",
+    "仪表盘": "dashboard analytics saas",
+    "管理后台": "admin dashboard panel saas",
+    "后台管理": "admin dashboard panel saas",
+    "金融科技": "fintech finance banking",
+    "金融": "fintech finance banking",
+    "银行": "banking fintech finance",
+    "医疗": "healthcare medical clinic",
+    "诊所": "healthcare medical clinic",
+    "医院": "healthcare hospital medical",
+    "在线教育": "education learning course",
+    "教育": "education learning course",
+    "人工智能": "ai artificial intelligence chatbot",
+    "聊天机器人": "ai chatbot automation",
+    "社交媒体": "social media community app",
+    "房地产": "real estate property housing",
+    "房产": "real estate property housing",
+    "旅游": "travel tourism booking hotel",
+    "酒店": "hotel hospitality booking",
+    "餐饮": "restaurant food delivery menu",
+    "餐厅": "restaurant food delivery menu",
+    "外卖": "restaurant food delivery order",
+    "健身": "fitness gym workout health",
+    "游戏": "gaming esports game",
+    "作品集": "portfolio personal showcase creative",
+    "网络安全": "cybersecurity security",
+    "项目管理": "productivity project task workflow",
+    "知识库": "knowledge base documentation",
+    "美容": "beauty spa salon wellness",
+    "ecサイト": "ecommerce store shopping retail",
+    "ネットショップ": "ecommerce store shopping retail",
+    "通販": "ecommerce store shopping retail",
+    "分析ダッシュボード": "analytics dashboard kpi metric",
+    "ダッシュボード": "dashboard analytics saas",
+    "管理画面": "admin dashboard panel saas",
+    "フィンテック": "fintech finance banking",
+    "銀行": "banking fintech finance",
+    "クリニック": "healthcare medical clinic",
+    "ヘルスケア": "healthcare health medical app",
+    "不動産": "real estate property housing",
+    "旅行": "travel tourism booking hotel",
+    "ホテル": "hotel hospitality booking",
+    "レストラン": "restaurant food delivery menu",
+    "飲食店": "restaurant food delivery menu",
+    "フィットネス": "fitness gym workout health",
+    "ゲーム": "gaming esports game",
+    "ポートフォリオ": "portfolio personal showcase creative",
+    "チャットボット": "ai chatbot automation",
+    "ソーシャルメディア": "social media community app",
+    "プロジェクト管理": "productivity project task workflow",
 }
 
 # Arabic-scoped diacritics (harakat/tashkeel) and tatweel; no-op on non-Arabic text.
 _ARABIC_DIACRITICS_RE = re.compile(r"[\u0617-\u061A\u064B-\u0652\u0640]")
+# Covers BMP CJK ideographs and Japanese kana only; Ext-B+ ideographs fall back to the default \w boundary path.
+_CJK_CHAR_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
+_ASCII_WORD_RE = re.compile(r"[A-Za-z0-9_]")
 
-_SYNONYM_PATTERNS = [
-    (re.compile(r"(?<!\w)" + re.escape(variant) + r"(?!\w)", re.IGNORECASE), canonical)
-    for variant, canonical in sorted(_SYNONYMS.items(), key=lambda item: len(item[0]), reverse=True)
+
+def _synonym_rule(variant, canonical):
+    """Build boundary-aware regex and replacement string for a synonym entry."""
+    if _CJK_CHAR_RE.search(variant):
+        left = r"(?<![A-Za-z0-9_])" if _ASCII_WORD_RE.match(variant[0]) else ""
+        right = r"(?![A-Za-z0-9_])" if _ASCII_WORD_RE.match(variant[-1]) else ""
+        pattern_str = f"{left}{re.escape(variant)}{right}"
+        return pattern_str, f" {canonical} "
+    return r"(?<!\w)" + re.escape(variant) + r"(?!\w)", canonical
+
+
+_SORTED_SYNONYMS = sorted(_SYNONYMS.items(), key=lambda item: len(item[0]), reverse=True)
+_SYNONYM_RULES = [
+    (re.compile(pattern_str, re.IGNORECASE), replacement)
+    for variant, canonical in _SORTED_SYNONYMS
+    for pattern_str, replacement in [_synonym_rule(variant, canonical)]
 ]
 
 _SYNONYM_CANDIDATE_RE = re.compile(
-    r"(?<!\w)(?:" + "|".join(map(re.escape, _SYNONYMS)) + r")(?!\w)",
+    "(?:" + "|".join(_synonym_rule(variant, canonical)[0] for variant, canonical in _SORTED_SYNONYMS) + ")",
     re.IGNORECASE,
 )
 
@@ -326,7 +398,7 @@ def _normalize(text):
     normalized = _ARABIC_DIACRITICS_RE.sub("", str(text))
     if not _SYNONYM_CANDIDATE_RE.search(normalized):
         return normalized
-    for pattern, canonical in _SYNONYM_PATTERNS:
+    for pattern, canonical in _SYNONYM_RULES:
         normalized = pattern.sub(canonical, normalized)
     return normalized
 
