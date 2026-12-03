@@ -123,6 +123,108 @@ def _resolve_dial(dial_name: str, value) -> dict:
     return None
 
 
+# ============ DENSE / INTERNAL APP-SHELL COHERENCE ============
+_HIGH_DENSITY_THRESHOLD = 7
+
+_INTERNAL_TOOL_QUERY_MARKERS = (
+    "admin", "back-office", "back office", "backoffice", "operations",
+    "dispatch", "erp", "internal tool", "console", "workbench",
+    "control panel",
+)
+
+_LANDING_QUERY_MARKERS = (
+    "landing", "landing page", "marketing", "homepage", "home page",
+    "waitlist", "coming soon",
+)
+
+_BLUR_HEAVY_STYLE_MARKERS = (
+    "glassmorphism", "liquid glass", "spatial ui", "frosted glass",
+    "backdrop blur", "backdrop-blur", "optical glass",
+)
+
+_DENSE_APP_STYLE_PRIORITY = [
+    "Data-Dense Dashboard",
+    "Flat Design",
+    "Minimalism & Swiss Style",
+    "Real-Time Monitoring",
+]
+
+_LANDING_PATTERN_MARKERS = (
+    "landing", "hero", "cta", "conversion", "funnel", "waitlist",
+    "lead magnet", "webinar", "pricing",
+)
+
+_APP_SHELL_PATTERN = {
+    "Pattern Name": "App Shell (Sidebar + Filterable Data Table + Detail Panel)",
+    "Section Order": (
+        "Sidebar / Top Navigation > Filter & Search Bar > KPI / Status Strip > "
+        "Primary Data Table > Detail Panel"
+    ),
+    "Primary CTA Placement": "Toolbar action buttons (no marketing hero or trial CTA)",
+    "Color Strategy": "High-contrast neutral surfaces, crisp 1px borders, semantic status badges",
+    "Conversion Optimization": (
+        "Internal application workflow — optimize for scan speed, keyboard navigation, "
+        "and data density rather than marketing conversion."
+    ),
+}
+
+
+def _matches_phrase(text: str, markers: tuple) -> bool:
+    if not text:
+        return False
+    lower = text.lower()
+    return any(re.search(r"\b" + re.escape(m) + r"\b", lower) for m in markers)
+
+
+def _query_wants_app_shell(query: str, density=None) -> bool:
+    """Return True when the density dial (>=7) or internal-tool query terms signal a dense internal app."""
+    if density is not None and density >= _HIGH_DENSITY_THRESHOLD:
+        return True
+    if _matches_phrase(query, _LANDING_QUERY_MARKERS):
+        return False
+    return _matches_phrase(query, _INTERNAL_TOOL_QUERY_MARKERS)
+
+
+def _query_wants_dense_style(query: str, density=None) -> bool:
+    """Return True when high density (>=7) or internal-tool query terms should exclude blur-heavy styles."""
+    return _query_wants_app_shell(query, density=density)
+
+
+def _style_is_blur_heavy(style: dict) -> bool:
+    """Return True when a style relies on glass/blur translucency unsuitable for dense tables."""
+    if not style:
+        return False
+    haystack = " ".join(
+        str(style.get(field, "") or "")
+        for field in ("Style Category", "Style ID", "Keywords", "Effects & Animation")
+    ).lower()
+    return any(marker in haystack for marker in _BLUR_HEAVY_STYLE_MARKERS)
+
+
+def _pattern_is_landing(pattern_row: dict, fallback_name: str = "") -> bool:
+    """Return True when a pattern row describes a marketing/landing structure."""
+    haystack = " ".join(
+        str(v or "")
+        for v in (
+            (pattern_row or {}).get("Pattern Name", fallback_name),
+            (pattern_row or {}).get("Section Order", ""),
+        )
+    ).lower()
+    return any(marker in haystack for marker in _LANDING_PATTERN_MARKERS)
+
+
+def _collect_dial_conflicts(density_info, style: dict) -> list:
+    """Report any remaining tension between requested dials and the resolved style."""
+    conflicts = []
+    if density_info and density_info["value"] >= _HIGH_DENSITY_THRESHOLD and _style_is_blur_heavy(style):
+        style_name = (style or {}).get("Style Category", "selected style")
+        conflicts.append(
+            f"Density {density_info['value']}/10 ({density_info['label']}) conflicts with "
+            f"blur-heavy style '{style_name}'; prefer opaque surfaces and crisp 1px borders on dense tables."
+        )
+    return conflicts
+
+
 # ============ COLOR MODE RESOLUTION ============
 # Style, palette and anti-patterns are resolved from separate CSVs. Without a
 # shared notion of "which mode did we land on", a dark-primary style can be
@@ -457,13 +559,19 @@ class DesignSystemGenerator:
             "severity": rule.get("Severity", "MEDIUM")
         }
 
-    def _select_best_match(self, results: list, priority_keywords: list) -> dict:
+    def _select_best_match(self, results: list, priority_keywords: list,
+                           exclude_blur: bool = False) -> dict:
         """Select best matching result based on priority keywords."""
         if not results:
             return {}
 
+        candidate_results = (
+            [r for r in results if not _style_is_blur_heavy(r)]
+            if exclude_blur else results
+        ) or results
+
         if not priority_keywords:
-            return results[0]
+            return candidate_results[0]
 
         # Canonical reasoning has authority over lexical candidates. Returning
         # the resolved row directly prevents a platform variant in BM25 top-3
@@ -471,11 +579,13 @@ class DesignSystemGenerator:
         for priority in priority_keywords:
             resolved = self._resolve_style(priority)
             if resolved and resolved.get("Status", "active") != "deprecated":
+                if exclude_blur and _style_is_blur_heavy(resolved):
+                    continue
                 return dict(resolved)
 
         # Second: score by keyword match in all fields
         scored = []
-        for result in results:
+        for result in candidate_results:
             result_str = str(result).lower()
             score = 0
             for kw in priority_keywords:
@@ -492,7 +602,7 @@ class DesignSystemGenerator:
             scored.append((score, result))
 
         scored.sort(key=lambda x: x[0], reverse=True)
-        return scored[0][1] if scored and scored[0][0] > 0 else results[0]
+        return scored[0][1] if scored and scored[0][0] > 0 else candidate_results[0]
 
     def _extract_results(self, search_result: dict) -> list:
         """Extract results list from search result dict."""
@@ -525,9 +635,21 @@ class DesignSystemGenerator:
 
         # DESIGN_VARIANCE dial: bias style retrieval/selection toward
         # centered-minimal (low) or bold-asymmetric (high) keywords.
-        effective_style_priority = style_priority
+        effective_style_priority = list(style_priority)
         if variance_info:
-            effective_style_priority = variance_info["style_keywords"] + style_priority
+            effective_style_priority = variance_info["style_keywords"] + effective_style_priority
+
+        density_value = density_info["value"] if density_info else None
+        dense_app_mode = _query_wants_app_shell(query, density=density_value)
+        exclude_blur_styles = _query_wants_dense_style(query, density=density_value)
+        if exclude_blur_styles:
+            # Exclude blur-heavy priorities while keeping existing non-blur
+            # product priorities ahead of dense/flat/minimal fallbacks.
+            filtered_priority = [
+                kw for kw in effective_style_priority
+                if not _style_is_blur_heavy(self._resolve_style(kw) or {"Style Category": kw})
+            ]
+            effective_style_priority = filtered_priority + _DENSE_APP_STYLE_PRIORITY
 
         # Step 3: Multi-domain search with style priority hints
         search_results = self._multi_domain_search(
@@ -540,7 +662,9 @@ class DesignSystemGenerator:
         typography_results = self._extract_results(search_results.get("typography", {}))
         landing_results = self._extract_results(search_results.get("landing", {}))
 
-        best_style = self._select_best_match(style_results, effective_style_priority)
+        best_style = self._select_best_match(
+            style_results, effective_style_priority, exclude_blur=exclude_blur_styles
+        )
         # Resolve the mode from the style + query first, then pick a palette that
         # agrees with it. Ranking colors independently is what let a dark-primary
         # style ship with a light background.
@@ -552,6 +676,12 @@ class DesignSystemGenerator:
              if row.get("Pattern Name") == reasoning.get("pattern")),
             landing_results[0] if landing_results else {},
         )
+        pattern_derivation = None
+        resolved_pattern = best_landing
+        if dense_app_mode and _pattern_is_landing(best_landing, reasoning.get("pattern", "")):
+            resolved_pattern = _APP_SHELL_PATTERN
+            pattern_derivation = "app_shell"
+        dial_conflicts = _collect_dial_conflicts(density_info, best_style)
 
         # MOTION_INTENSITY dial: pull a matching GSAP skeleton from motion.csv
         # (domain key is "gsap", not "motion" - PR #296 already owns the "motion"
@@ -585,11 +715,11 @@ class DesignSystemGenerator:
             "ui_direction": effective_ui_direction,
             "category": category,
             "pattern": {
-                "name": best_landing.get("Pattern Name", reasoning.get("pattern", "Hero + Features + CTA")),
-                "sections": best_landing.get("Section Order", "Hero > Features > CTA"),
-                "cta_placement": best_landing.get("Primary CTA Placement", "Above fold"),
-                "color_strategy": best_landing.get("Color Strategy", ""),
-                "conversion": best_landing.get("Conversion Optimization", "")
+                "name": resolved_pattern.get("Pattern Name", reasoning.get("pattern", "Hero + Features + CTA")),
+                "sections": resolved_pattern.get("Section Order", "Hero > Features > CTA"),
+                "cta_placement": resolved_pattern.get("Primary CTA Placement", "Above fold"),
+                "color_strategy": resolved_pattern.get("Color Strategy", ""),
+                "conversion": resolved_pattern.get("Conversion Optimization", "")
             },
             "style": {
                 "id": best_style.get("Style ID", "minimalism-and-swiss-style"),
@@ -655,6 +785,7 @@ class DesignSystemGenerator:
             "color_mode": color_mode,
             "source_derivations": {
                 "color_mode": best_color.get("_mode_derivation"),
+                "pattern": pattern_derivation,
             },
             "severity": reasoning.get("severity", "MEDIUM"),
             "dials": {
@@ -665,6 +796,7 @@ class DesignSystemGenerator:
                 "density": density_info["value"] if density_info else None,
                 "density_label": density_info["label"] if density_info else None,
             },
+            "dial_conflicts": dial_conflicts,
             "motion_snippet": motion_snippet,
             "spacing_scale": density_info["spacing"] if density_info else None,
         }
@@ -812,6 +944,8 @@ def format_ascii_box(design_system: dict) -> str:
             lines.append(ansi_ljust(f"│  Motion:   {dials['motion']}/10 — {dials['motion_label']}", BOX_WIDTH) + "│")
         if dials.get("density") is not None:
             lines.append(ansi_ljust(f"│  Density:  {dials['density']}/10 — {dials['density_label']}", BOX_WIDTH) + "│")
+        for conflict in design_system.get("dial_conflicts") or []:
+            add_wrapped(f"Dial Note: {conflict}", "│  ")
 
     # Pattern section
     lines.append(section_header("PATTERN", BOX_WIDTH))
@@ -924,6 +1058,8 @@ def format_markdown(design_system: dict) -> str:
             lines.append(f"- **Motion:** {dials['motion']}/10 — {dials['motion_label']}")
         if dials.get("density") is not None:
             lines.append(f"- **Density:** {dials['density']}/10 — {dials['density_label']}")
+        for conflict in design_system.get("dial_conflicts") or []:
+            lines.append(f"- **Dial Note:** {conflict}")
         lines.append("")
 
     # Pattern section
