@@ -153,7 +153,7 @@ class TestAntiPatternGating(unittest.TestCase):
 
 
 class TestEndToEndCoherence(unittest.TestCase):
-    """The exact reproduction from issue #428."""
+    """Check color-mode coherence for real design-system queries."""
 
     QUERY = "SaaS invoicing fintech B2B professional dark mode"
 
@@ -200,6 +200,42 @@ class TestEndToEndCoherence(unittest.TestCase):
     def test_light_query_keeps_a_light_background(self):
         ds = DesignSystemGenerator().generate("healthcare clinic booking app")
         self.assertFalse(_palette_is_dark({"Background": ds["colors"]["background"]}))
+
+    def test_explicit_light_mode_keeps_the_product_query(self):
+        generator = DesignSystemGenerator()
+        default = generator.generate("operations dashboard")
+        light = generator.generate("light mode operations dashboard")
+        self.assertEqual(light["category"], default["category"])
+        self.assertEqual(light["color_mode"], "light")
+        self.assertNotEqual(light["style"]["light_mode"], "not-recommended")
+        self.assertFalse(_palette_is_dark({"Background": light["colors"]["background"]}))
+
+    def test_explicit_light_theme_overrides_a_dark_product_default(self):
+        generator = DesignSystemGenerator()
+        default = generator.generate("developer tool")
+        light = generator.generate("developer tool with a light-theme")
+        self.assertEqual(default["color_mode"], "dark")
+        self.assertEqual(light["color_mode"], "light")
+        self.assertEqual(light["source_identities"]["color"], default["source_identities"]["color"])
+        self.assertEqual(light["colors"]["primary"], default["colors"]["primary"])
+        self.assertNotEqual(light["style"]["light_mode"], "not-recommended")
+        self.assertFalse(_palette_is_dark({"Background": light["colors"]["background"]}))
+        self.assertGreaterEqual(_contrast_ratio(light["colors"]["foreground"], light["colors"]["background"]), 4.5)
+        self.assertNotIn("light mode default", light["anti_patterns"].lower())
+
+    def test_explicit_light_mode_overrides_dark_hints(self):
+        generator = DesignSystemGenerator()
+        for query in ("OLED developer tool in light mode",
+                      "developer tool with light mode, without dark mode"):
+            with self.subTest(query=query):
+                self.assertEqual(generator.generate(query)["color_mode"], "light")
+
+    def test_negated_and_mixed_modes_keep_existing_dark_resolution(self):
+        generator = DesignSystemGenerator()
+        for query in ("developer tool without light mode", "developer tool with light and dark themes",
+                      "developer tool with light mode and dark mode"):
+            with self.subTest(query=query):
+                self.assertEqual(generator.generate(query)["color_mode"], "dark")
 
 
 class TestLightResultOutputCoherence(unittest.TestCase):
