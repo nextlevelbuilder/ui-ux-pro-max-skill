@@ -25,6 +25,7 @@
     "evaluate:relevance:held-out": "cd .. && node cli/scripts/run-python.mjs scripts/evaluate-relevance.py --split held_out",
     "smoke:domains": "cd .. && bash scripts/smoke-domains.sh",
     "smoke:stacks": "cd .. && bash scripts/smoke-stacks.sh",
+    "smoke:tarball": "node scripts/smoke-tarball.mjs",
     "verify:data": "npm run validate:csv && npm run validate:semantic && npm run validate:agent-guide && npm run validate:catalog-summary && npm run test:python && npm run evaluate:relevance && npm run smoke:domains && npm run smoke:stacks && npm run check:assets",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "npm run sync:assets && npm run verify:data && npm run typecheck && npm run build"

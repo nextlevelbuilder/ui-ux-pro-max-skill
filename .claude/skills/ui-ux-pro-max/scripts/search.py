@@ -117,8 +117,8 @@ def _require_design_system(parser, args):
     """Reject flags that only apply to --design-system mode."""
     if args.preview:
         parser.error("--preview requires --design-system")
-    if args.lang is not None or args.direction is not None:
-        parser.error("--lang and --direction require --design-system")
+    if args.lang is not None or args.direction is not None or args.ui_direction is not None:
+        parser.error("--lang, --direction, and --ui-direction require --design-system")
     if args.tokens:
         parser.error("--tokens requires --design-system")
 
@@ -176,6 +176,8 @@ if __name__ == "__main__":
     parser.add_argument("--preview", action="store_true", help="Write a self-contained preview.html of the generated design system (requires --design-system)")
     parser.add_argument("--lang", help="Set the preview language tag, e.g. ar or he (requires --design-system)")
     parser.add_argument("--direction", choices=["ltr", "rtl"], help="Set the preview text direction (requires --design-system)")
+    parser.add_argument("--ui-direction", choices=["ltr", "rtl"],
+                        help="Set the preview UI chrome direction independently from mixed-script titles (requires --design-system)")
     parser.add_argument("--tokens", choices=["dtcg", "css"], default=None,
                         help="Export design tokens as W3C DTCG JSON or CSS variables (requires --design-system)")
     # Design dials (1-10), only applied with --design-system
@@ -214,6 +216,7 @@ if __name__ == "__main__":
             token_format=args.tokens,
             lang=args.lang,
             direction=args.direction,
+            ui_direction=args.ui_direction,
         )
 
         if args.json:
