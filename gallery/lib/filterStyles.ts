@@ -16,6 +16,17 @@ export const DEFAULT_FILTERS: Filters = {
   era: "",
 };
 
+export function withStatusFilter(
+  styles: StyleData[],
+  filters: Filters,
+  status: string
+): Filters {
+  const eraAvailable = styles.some(
+    (style) => (!status || style.status === status) && style.eraOrigin === filters.era
+  );
+  return { ...filters, status, era: eraAvailable ? filters.era : "" };
+}
+
 export function getUniqueValues(
   styles: StyleData[],
   key: keyof StyleData
