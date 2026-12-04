@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { DEFAULT_FILTERS, filterStyles } from "./filterStyles";
+import { DEFAULT_FILTERS, filterStyles, withStatusFilter } from "./filterStyles";
 import { parseStylesCSV } from "./parseStyles";
 
 const headers = [
@@ -14,13 +14,13 @@ const headers = [
   "Implementation Checklist", "Design System Variables",
 ];
 
-function row(status: string, id: string, replacement = ""): string {
+function row(status: string, id: string, replacement = "", era = ""): string {
   const values: Record<string, string> = {
     Status: status, "Style Category": id, No: status === "active" ? "1" : "2",
     "Style ID": id, Aliases: `${id}-alias`, "Replacement Domain": replacement,
     "Replacement ID": replacement ? "Hero + CTA" : "", Type: "General",
     Keywords: "clean", "Primary Colors": "#ffffff", "Secondary Colors": "#000000",
-    "CSS/Technical Keywords": "display: grid", Complexity: "Low",
+    "CSS/Technical Keywords": "display: grid", Complexity: "Low", "Era/Origin": era,
   };
   return headers.map((header) => JSON.stringify(values[header] || "")).join(",");
 }
@@ -53,6 +53,29 @@ test("gallery defaults to active and exposes explicit status views", () => {
     ["candidate-style"],
   );
   assert.equal(filterStyles(styles, { ...DEFAULT_FILTERS, status: "" }).length, 3);
+});
+
+test("changing status clears an unavailable era and retains an available era", () => {
+  const styles = parseStylesCSV([
+    headers.join(","),
+    row("active", "swiss-style", "", "1950s Swiss"),
+    row("active", "modern-active", "", "2020s Modern"),
+    row("supplemental", "modern-candidate", "", "2020s Modern"),
+  ].join("\n"));
+  const filters = { ...DEFAULT_FILTERS, era: "1950s Swiss", search: "clean" };
+
+  const supplemental = withStatusFilter(styles, filters, "supplemental");
+  assert.deepEqual(supplemental, { ...filters, status: "supplemental", era: "" });
+  assert.deepEqual(filterStyles(styles, supplemental).map((style) => style.styleId), [
+    "modern-candidate",
+  ]);
+
+  const modern = { ...filters, era: "2020s Modern" };
+  assert.deepEqual(withStatusFilter(styles, modern, "supplemental"), {
+    ...modern,
+    status: "supplemental",
+  });
+  assert.deepEqual(withStatusFilter(styles, filters, ""), { ...filters, status: "" });
 });
 
 test("parser rejects missing or unknown status", () => {

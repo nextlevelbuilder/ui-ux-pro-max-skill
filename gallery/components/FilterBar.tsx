@@ -7,6 +7,7 @@ const STATUS_OPTIONS = ["active", "supplemental", "deprecated"];
 interface FilterBarProps {
   filters: Filters;
   onChange: (filters: Filters) => void;
+  onStatusChange: (status: string) => void;
   types: string[];
   complexities: string[];
   eras: string[];
@@ -68,6 +69,7 @@ function FilterGroup({
 export function FilterBar({
   filters,
   onChange,
+  onStatusChange,
   types,
   complexities,
   eras,
@@ -89,7 +91,7 @@ export function FilterBar({
           label="Status"
           options={STATUS_OPTIONS}
           value={filters.status}
-          onChange={(status) => onChange({ ...filters, status })}
+          onChange={onStatusChange}
         />
         <FilterGroup
           label="Type"
@@ -104,14 +106,21 @@ export function FilterBar({
           onChange={(complexity) => onChange({ ...filters, complexity })}
         />
       </div>
-      <div className="flex flex-wrap gap-4">
-        <FilterGroup
-          label="Era"
-          options={eras}
+      <label className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
+          Era
+        </span>
+        <select
+          className="min-h-11 w-64 max-w-full rounded-lg border border-gray-400 bg-white px-3 text-sm text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-gray-500 dark:bg-gray-900 dark:text-gray-100 dark:focus-visible:outline-blue-400"
           value={filters.era}
-          onChange={(era) => onChange({ ...filters, era })}
-        />
-      </div>
+          onChange={(event) => onChange({ ...filters, era: event.target.value })}
+        >
+          <option value="">All eras</option>
+          {eras.map((era) => (
+            <option key={era} value={era}>{era}</option>
+          ))}
+        </select>
+      </label>
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-500 dark:text-gray-400">
           Showing <span className="font-semibold text-gray-700 dark:text-gray-200">{resultCount}</span> of {totalCount} styles
