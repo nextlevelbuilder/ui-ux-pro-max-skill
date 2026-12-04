@@ -244,8 +244,16 @@ _DARK_QUERY_MARKERS = (
     "night mode", "midnight", "oled", "amoled",
 )
 
+_THEME_QUERY_RE = re.compile(
+    r"\b(?:(?P<negated>no|not|without|avoid)\s+(?:(?:use|using|a)\s+)?)?"
+    r"(?:(?P<light>light[\s-]+(?:modes?|themes?|ui))|"
+    r"dark[\s-]*(?:modes?|themes?|ui)|night[\s-]+mode)\b",
+    re.IGNORECASE,
+)
+
 # Anti-pattern clauses that contradict a resolved dark mode.
 _DARK_ANTI_PATTERN_MARKERS = ("dark mode", "dark modes", "dark theme")
+_LIGHT_DEFAULT_ANTI_PATTERNS = {"light mode", "light mode default", "light mode by default"}
 
 # Relative luminance below which a Background hex counts as a dark surface.
 # #1F2937 (the lightest dark background in colors.csv) sits at ~0.026 and
@@ -312,6 +320,19 @@ def _query_wants_dark(query: str) -> bool:
                for marker in _DARK_QUERY_MARKERS)
 
 
+def _light_mode_search_query(query: str) -> str | None:
+    """Separate an explicit light-only request from the product search terms."""
+    query = query or ""
+    requests = [match for match in _THEME_QUERY_RE.finditer(query) if not match["negated"]]
+    if not requests or any(not match["light"] for match in requests):
+        return None
+    return _THEME_QUERY_RE.sub(" ", query).strip()
+
+
+def _style_suits_light_mode(style: dict) -> bool:
+    return not _style_is_dark_primary(style) and style.get("Light Mode ✓") != "not-recommended"
+
+
 def _resolve_color_mode(query: str, style: dict) -> str:
     """Resolve the mode the rest of the output has to agree with."""
     if _query_wants_dark(query) or _style_is_dark_primary(style):
@@ -346,12 +367,29 @@ def _derive_dark_palette(palette: dict) -> dict:
     return derived
 
 
+def _derive_light_palette(palette: dict) -> dict:
+    """Keep the product colors and replace dark semantic surfaces with light ones."""
+    return {
+        **palette,
+        "Background": "#F8FAFC",
+        "Foreground": "#0F172A",
+        "Card": "#FFFFFF",
+        "Card Foreground": "#0F172A",
+        "Muted": "#E2E8F0",
+        "Muted Foreground": "#334155",
+        "Border": "#CBD5E1",
+        "Ring": "#2563EB",
+        "Notes": "Light surfaces with the product palette's accent colors",
+        "_mode_derivation": "derived-light",
+    }
+
+
 def _select_palette_for_mode(palettes: list, mode: str,
-                             category: str = None) -> dict:
+                             category: str = None, *, explicit_light: bool = False) -> dict:
     """Pick the highest-ranked palette matching the resolved mode.
 
-    Only the dark case filters. Light is left on the existing "top hit wins"
-    behaviour so queries that never mention a mode keep their current palette.
+    Explicit light requests need light surfaces. Implicit light keeps the
+    existing top-hit behavior.
     Falls back to the top hit when the data has no matching ramp.
     """
     if not palettes:
@@ -361,6 +399,11 @@ def _select_palette_for_mode(palettes: list, mode: str,
          if palette.get("Product Type") == category),
         None,
     )
+    if explicit_light:
+        palette = category_palette or next(
+            (row for row in palettes if not _palette_is_dark(row)), palettes[0]
+        )
+        return _derive_light_palette(palette) if _palette_is_dark(palette) else palette
     if category_palette:
         if mode == "dark" and not _palette_is_dark(category_palette):
             return _derive_dark_palette(category_palette)
@@ -372,8 +415,14 @@ def _select_palette_for_mode(palettes: list, mode: str,
     return palettes[0]
 
 
-def _filter_anti_patterns_for_mode(anti_patterns: str, mode: str) -> str:
-    """Drop "avoid dark mode" advice once dark mode is the resolved answer."""
+def _filter_anti_patterns_for_mode(anti_patterns: str, mode: str, *,
+                                   explicit_light: bool = False) -> str:
+    """Drop advice that directly contradicts the chosen color mode."""
+    if explicit_light:
+        return " + ".join(
+            clause.strip() for clause in (anti_patterns or "").split("+")
+            if clause.strip() and clause.strip().lower() not in _LIGHT_DEFAULT_ANTI_PATTERNS
+        )
     if mode != "dark" or not anti_patterns:
         return anti_patterns
     kept = [
@@ -621,9 +670,12 @@ class DesignSystemGenerator:
         variance_info = _resolve_dial("variance", variance)
         motion_info = _resolve_dial("motion", motion)
         density_info = _resolve_dial("density", density)
+        light_mode_query = _light_mode_search_query(query)
+        explicit_light = light_mode_query is not None
+        search_query = light_mode_query if explicit_light else query
 
         # Step 1: First search product to get category
-        product_result = search(query, "product", 1)
+        product_result = search(search_query, "product", 1)
         product_results = product_result.get("results", [])
         category = "General"
         if product_results:
@@ -650,14 +702,23 @@ class DesignSystemGenerator:
                 if not _style_is_blur_heavy(self._resolve_style(kw) or {"Style Category": kw})
             ]
             effective_style_priority = filtered_priority + _DENSE_APP_STYLE_PRIORITY
+        if explicit_light:
+            effective_style_priority = [
+                keyword for keyword in effective_style_priority
+                if _style_suits_light_mode(self._resolve_style(keyword))
+            ]
 
         # Step 3: Multi-domain search with style priority hints
         search_results = self._multi_domain_search(
-            query, category, reasoning, effective_style_priority)
+            search_query, category, reasoning, effective_style_priority)
         search_results["product"] = product_result  # Reuse product search
 
         # Step 4: Select best matches from each domain using priority
         style_results = self._extract_results(search_results.get("style", {}))
+        if explicit_light:
+            style_results = [style for style in style_results if _style_suits_light_mode(style)]
+            if not style_results:
+                style_results = [self._resolve_style("minimalism-and-swiss-style")]
         color_results = self._extract_results(search_results.get("color", {}))
         typography_results = self._extract_results(search_results.get("typography", {}))
         landing_results = self._extract_results(search_results.get("landing", {}))
@@ -668,8 +729,11 @@ class DesignSystemGenerator:
         # Resolve the mode from the style + query first, then pick a palette that
         # agrees with it. Ranking colors independently is what let a dark-primary
         # style ship with a light background.
-        color_mode = reasoning.get("preferred_mode") or _resolve_color_mode(query, best_style)
-        best_color = _select_palette_for_mode(color_results, color_mode, category)
+        color_mode = "light" if explicit_light else (
+            reasoning.get("preferred_mode") or _resolve_color_mode(query, best_style)
+        )
+        best_color = _select_palette_for_mode(
+            color_results, color_mode, category, explicit_light=explicit_light)
         best_typography = typography_results[0] if typography_results else {}
         best_landing = next(
             (row for row in landing_results
@@ -768,7 +832,7 @@ class DesignSystemGenerator:
             },
             "key_effects": combined_effects,
             "anti_patterns": _filter_anti_patterns_for_mode(
-                reasoning.get("anti_patterns", ""), color_mode
+                reasoning.get("anti_patterns", ""), color_mode, explicit_light=explicit_light
             ),
             "decision_rules": reasoning.get("decision_rules", {}),
             "activated_rules": reasoning.get("activated_rules", []),
