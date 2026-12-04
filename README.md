@@ -550,13 +550,16 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 The preview uses RTL layout when it finds an RTL letter in the query or, if
 the query has none, in the project name. A leading Latin brand or acronym does
 not prevent RTL inference, and digits alone do not trigger it. Use `--lang` to
-set the HTML language tag and `--direction rtl` or `--direction ltr` to set
-the layout direction explicitly. Arabic-script text defaults to `ar`. For
-Persian or Urdu previews, pass `--lang fa` or `--lang ur` to set the language
-while keeping the RTL layout.
+set the HTML language tag, `--direction rtl` or `--direction ltr` to set the
+layout direction explicitly, and `--ui-direction ltr` (or `rtl`) to control
+the preview UI chrome independently when using a mixed-script title (project
+headings use `dir="auto"` with Unicode bidi isolation). Arabic-script text
+defaults to `ar`. For Persian or Urdu previews, pass `--lang fa` or `--lang ur`
+to set the language while keeping the RTL layout.
 
 ```bash
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "clinic" --design-system --preview -p "Clinic" --lang ar --direction rtl
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --design-system --preview -p "Dashboard — العربية" --ui-direction ltr
 ```
 
 `--tokens dtcg` prints W3C Design Tokens JSON; `--tokens css` prints `:root` CSS variables named the same way as `cli/assets/skills/design-system/scripts/generate-tokens.cjs`. Both require `--design-system`. With `--persist`, `tokens.json` is written beside `MASTER.md` (and `tokens.css` when `--tokens css`). `--page` overrides do not emit token files.

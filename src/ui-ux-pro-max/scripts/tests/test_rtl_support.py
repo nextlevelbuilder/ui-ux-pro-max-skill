@@ -256,6 +256,82 @@ class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
                     preview_path = Path(payload["preview"]["preview_file"])
                     self.assertEqual(preview_path.read_text(encoding="utf-8").splitlines()[1], html_tag)
 
+    def test_preview_ui_direction_can_stay_ltr_for_mixed_script_title(self):
+        from design_system import DesignSystemGenerator
+        from preview import format_preview_html
+
+        generator = DesignSystemGenerator()
+
+        # Default preserves #588 mixed-script RTL inference.
+        default_ds = generator.generate("analytics dashboard", "Dashboard — العربية")
+        default_html = format_preview_html(default_ds)
+        self.assertEqual(default_html.splitlines()[1], '<html lang="ar" dir="rtl">')
+        self.assertIn('<h1 dir="auto">Dashboard — العربية</h1>', default_html)
+        self.assertIn('<h3 dir="auto">Dashboard — العربية</h3>', default_html)
+        self.assertIn('[dir="auto"] { unicode-bidi: isolate; }', default_html)
+
+        # Explicit ui_direction keeps English UI chrome LTR while letting the title use Unicode bidi.
+        ltr_ui_ds = generator.generate("analytics dashboard", "Dashboard — العربية", ui_direction="ltr")
+        self.assertEqual(ltr_ui_ds["lang"], "en")
+        self.assertEqual(ltr_ui_ds["ui_direction"], "ltr")
+        ltr_ui_html = format_preview_html(ltr_ui_ds)
+        self.assertEqual(ltr_ui_html.splitlines()[1], '<html lang="en">')
+        self.assertIn('<h1 dir="auto">Dashboard — العربية</h1>', ltr_ui_html)
+        self.assertIn('<h3 dir="auto">Dashboard — العربية</h3>', ltr_ui_html)
+
+        # Direct preview dict with ui_direction overrides mixed-script inference too.
+        direct_html = format_preview_html({
+            "project_name": "Dashboard — العربية",
+            "ui_direction": "ltr",
+        })
+        self.assertEqual(direct_html.splitlines()[1], '<html lang="en">')
+        self.assertIn('<h1 dir="auto">Dashboard — العربية</h1>', direct_html)
+
+    def test_design_system_cli_ui_direction_flag(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            base = [
+                sys.executable, str(SCRIPTS_DIR / "search.py"),
+                "analytics dashboard", "--design-system", "--preview",
+                "-p", "Dashboard — العربية", "--json", "--output-dir", output_dir,
+            ]
+            # Default behavior preserved
+            default_res = subprocess.run(base + ["--force"], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(default_res.returncode, 0, default_res.stderr)
+            default_payload = json.loads(default_res.stdout)
+            self.assertEqual(default_payload["design_system"]["ui_direction"], "rtl")
+            default_html = Path(default_payload["preview"]["preview_file"]).read_text(encoding="utf-8")
+            self.assertEqual(default_html.splitlines()[1], '<html lang="ar" dir="rtl">')
+
+            # --ui-direction ltr keeps English preview chrome LTR
+            ltr_res = subprocess.run(
+                base + ["--force", "--ui-direction", "ltr"],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(ltr_res.returncode, 0, ltr_res.stderr)
+            ltr_payload = json.loads(ltr_res.stdout)
+            self.assertEqual(ltr_payload["design_system"]["lang"], "en")
+            self.assertEqual(ltr_payload["design_system"]["ui_direction"], "ltr")
+            ltr_html = Path(ltr_payload["preview"]["preview_file"]).read_text(encoding="utf-8")
+            self.assertEqual(ltr_html.splitlines()[1], '<html lang="en">')
+            self.assertIn('<h1 dir="auto">Dashboard — العربية</h1>', ltr_html)
+
+            # --ui-direction rtl sets UI chrome RTL on an English query
+            rtl_res = subprocess.run(
+                [
+                    sys.executable, str(SCRIPTS_DIR / "search.py"),
+                    "analytics dashboard", "--design-system", "--preview",
+                    "-p", "Dashboard", "--ui-direction", "rtl",
+                    "--json", "--output-dir", output_dir, "--force",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(rtl_res.returncode, 0, rtl_res.stderr)
+            rtl_payload = json.loads(rtl_res.stdout)
+            self.assertEqual(rtl_payload["design_system"]["ui_direction"], "rtl")
+            rtl_html = Path(rtl_payload["preview"]["preview_file"]).read_text(encoding="utf-8")
+            self.assertEqual(rtl_html.splitlines()[1], '<html lang="en" dir="rtl">')
+            self.assertIn('<h1 dir="auto">Dashboard</h1>', rtl_html)
+
 
 if __name__ == "__main__":
     unittest.main()

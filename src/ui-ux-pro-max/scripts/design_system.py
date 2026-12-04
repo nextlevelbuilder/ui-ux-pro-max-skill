@@ -500,7 +500,8 @@ class DesignSystemGenerator:
 
     def generate(self, query: str, project_name: str = None,
                  variance: int = None, motion: int = None, density: int = None,
-                 lang: str = None, direction: str = None) -> dict:
+                 lang: str = None, direction: str = None,
+                 ui_direction: str = None) -> dict:
         """Generate complete design system recommendation.
 
         variance/motion/density are optional 1-10 dials (see DIAL_TIERS) that bias
@@ -572,13 +573,16 @@ class DesignSystemGenerator:
         combined_effects = style_effects if style_effects else reasoning_effects
 
         preview_lang, preview_direction = resolve_preview_locale(query, lang=lang)
-        if not lang and preview_direction == "ltr" and project_name:
+        if not lang and not ui_direction and preview_direction == "ltr" and project_name:
             preview_lang, preview_direction = resolve_preview_locale(project_name)
+        effective_direction = direction or preview_direction
+        effective_ui_direction = ui_direction or effective_direction
 
         return {
             "project_name": project_name or query.upper(),
             "lang": preview_lang,
-            "direction": direction or preview_direction,
+            "direction": effective_direction,
+            "ui_direction": effective_ui_direction,
             "category": category,
             "pattern": {
                 "name": best_landing.get("Pattern Name", reasoning.get("pattern", "Hero + Features + CTA")),
@@ -1187,7 +1191,7 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
                            variance: int = None, motion: int = None, density: int = None,
                            force: bool = False, preview: bool = False,
                            token_format: str = None, lang: str = None,
-                           direction: str = None) -> dict:
+                           direction: str = None, ui_direction: str = None) -> dict:
     """
     Main entry point for design system generation.
 
@@ -1206,6 +1210,8 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
         preview: If True, write a self-contained preview.html of this system
         lang: Optional preview language tag (for example, "ar" or "he")
         direction: Optional preview text direction ("ltr" or "rtl")
+        ui_direction: Optional preview UI chrome direction ("ltr" or "rtl"),
+               independent of mixed-script project titles
         token_format: Optional "dtcg" or "css". When set, "text" is the token
                document and persist writes tokens.json (and tokens.css for css)
                next to MASTER.md. Tokens are master-level only; --page does not
@@ -1221,7 +1227,7 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
     generator = DesignSystemGenerator()
     design_system = generator.generate(
         query, project_name, variance=variance, motion=motion, density=density,
-        lang=lang, direction=direction,
+        lang=lang, direction=direction, ui_direction=ui_direction,
     )
 
     tokens = build_design_tokens(design_system) if token_format else None
