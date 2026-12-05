@@ -1,6 +1,6 @@
 ---
 name: design
-description: "Comprehensive design skill: brand identity, design tokens, UI styling, logo generation (55 styles, Gemini, Atlas Cloud, MuAPI, or UberLLM AI), corporate identity program (50 deliverables, CIP mockups), HTML presentations (Chart.js), banner design (22 styles, social/ads/web/print), icon design (15 styles, SVG, Gemini 3.1 Pro), social photos (HTML→screenshot, multi-platform). Actions: design logo, create CIP, generate mockups, build slides, design banner, generate icon, create social photos, social media images, brand identity, design system. Platforms: Facebook, Twitter, LinkedIn, YouTube, Instagram, Pinterest, TikTok, Threads, Google Ads."
+description: "Comprehensive design skill: brand identity, design tokens, UI styling, logo generation (55 styles, Gemini, Atlas Cloud, MuAPI, UberLLM, or WorldRouter AI), corporate identity program (50 deliverables, CIP mockups), HTML presentations (Chart.js), banner design (22 styles, social/ads/web/print), icon design (15 styles, SVG, Gemini 3.1 Pro), social photos (HTML→screenshot, multi-platform). Actions: design logo, create CIP, generate mockups, build slides, design banner, generate icon, create social photos, social media images, brand identity, design system. Platforms: Facebook, Twitter, LinkedIn, YouTube, Instagram, Pinterest, TikTok, Threads, Google Ads."
 argument-hint: "[design-type] [context]"
 license: MIT
 metadata:
@@ -44,7 +44,7 @@ Script paths in this skill and its `references/` are relative to the directory t
 ## Logo Design (Built-in)
 
 55+ styles, 30 color palettes, 25 industry guides. Gemini Nano Banana, Atlas
-Cloud, MuAPI, and UberLLM image generation.
+Cloud, MuAPI, UberLLM, and WorldRouter image generation.
 
 ### Logo: Generate Design Brief
 
@@ -71,6 +71,7 @@ python3 scripts/logo/generate.py --brand "TechFlow" --provider atlas
 python3 scripts/logo/generate.py --brand "TechFlow" --provider muapi
 python3 scripts/logo/generate.py --brand "TechFlow" --provider muapi --muapi-model nano-banana-pro
 python3 scripts/logo/generate.py --brand "TechFlow" --provider uberllm
+python3 scripts/logo/generate.py --brand "TechFlow" --provider worldrouter
 ```
 
 **IMPORTANT:** When scripts fail, try to fix them directly.
@@ -318,6 +319,9 @@ export MUAPI_API_KEY="your-key"
 
 # Optional UberLLM provider (no extra Python package required)
 export UBERLLM_API_KEY="your-key"  # https://uberllm.dev/signup
+
+# Optional WorldRouter provider (no extra Python package required)
+export WORLDROUTER_API_KEY="your-key"  # https://www.worldrouter.ai/dashboard/api-keys
 ```
 
 MuAPI uses the asynchronous model endpoint and prediction result API. See the
@@ -335,6 +339,14 @@ else is downloaded. The default model is `google/venice-nano-banana-2-lite`;
 `--uberllm-model` takes any image model id from
 `https://api.uberllm.dev/v1/models?type=image` (`GET /v1/models/<id>` shows the
 aspect ratios each model accepts). Live prices: https://uberllm.dev/models.
+
+WorldRouter uses the OpenAI-compatible `POST /v1/images/generations` route. The
+default model is `gpt-image-2`, which returns the image in the answer; the
+aspect ratio is sent as a matching `size` (for example `1:1` becomes
+`1024x1024`). `--worldrouter-model` takes another image model id from
+https://www.worldrouter.ai/models; a model that answers with a hosted URL is
+downloaded without the API key. `WORLDROUTER_BASE_URL` overrides the default
+`https://inference-api.worldrouter.ai/v1`.
 
 > **Note for Windows:** Use `python` instead of `pip` where needed (e.g., `python -m pip install ...`).
 
