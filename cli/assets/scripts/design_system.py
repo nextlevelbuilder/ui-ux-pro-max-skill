@@ -40,6 +40,56 @@ REASONING_FILE = "ui-reasoning.csv"
 
 _RTL_LANGUAGES = {"ar", "fa", "he", "ps", "ur", "yi"}
 
+# High-frequency characters that exist in only one Chinese script. Characters
+# shared by both scripts (e.g. 中, 文, 網 vs 网 aside) carry no signal and are
+# ignored, so a query made only of shared characters stays plain "zh".
+_HANS_ONLY_CHARS = frozenset(
+    "们这个网页设计数据医疗电务应开关员级东车门问间时会对说经济产业实现发动学习书语读写图标"
+    "颜体买卖货购单订预约银统视频戏乐爱导仪盘录户册码钱价报赛运农资讯号线络机构际联简为与么"
+    "从进选择项题头显状态览浏链层类别处认证权隐护账结馆饭宾剧场画风洁质专职区块历诊费广亲"
+)
+_HANT_ONLY_CHARS = frozenset(
+    "們這個網頁設計數據醫療電務應開關員級東車門問間時會對說經濟產業實現發動學習書語讀寫圖標"
+    "顏體買賣貨購單訂預約銀統視頻戲樂愛導儀盤錄戶冊碼錢價報賽運農資訊號線絡機構際聯簡為與麼"
+    "從進選擇項題頭顯狀態覽瀏鏈層類別處認證權隱護賬結館飯賓劇場畫風潔質專職區塊歷診費廣親"
+) - _HANS_ONLY_CHARS
+_HANS_ONLY_CHARS = _HANS_ONLY_CHARS - _HANT_ONLY_CHARS
+_HAN_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
+_KANA_HANGUL_RE = re.compile(r"[\u3040-\u30ff\uac00-\ud7af]")
+
+# Font pairing rows in typography.csv used for each Chinese script.
+_CHINESE_TYPOGRAPHY = {"hant": "Chinese Traditional", "hans": "Chinese Simplified"}
+
+
+def _infer_chinese_lang(text: str):
+    """Return zh-Hant, zh-Hans or zh for Chinese text, None otherwise.
+
+    Japanese (kana) and Korean (hangul) text is left alone. When both scripts
+    are equally represented, or only shared characters appear, returns "zh".
+    """
+    text = str(text or "")
+    if not _HAN_RE.search(text) or _KANA_HANGUL_RE.search(text):
+        return None
+    hant = sum(1 for ch in text if ch in _HANT_ONLY_CHARS)
+    hans = sum(1 for ch in text if ch in _HANS_ONLY_CHARS)
+    if hant > hans:
+        return "zh-Hant"
+    if hans > hant:
+        return "zh-Hans"
+    return "zh"
+
+
+def _chinese_script(lang: str):
+    """Map a BCP 47 tag to "hant" / "hans" (None when not a scripted Chinese tag)."""
+    parts = [p.lower() for p in str(lang or "").replace("_", "-").split("-") if p]
+    if not parts or parts[0] != "zh":
+        return None
+    if "hant" in parts or any(p in {"tw", "hk", "mo"} for p in parts[1:]):
+        return "hant"
+    if "hans" in parts or any(p in {"cn", "sg", "my"} for p in parts[1:]):
+        return "hans"
+    return None
+
 
 def resolve_preview_locale(text: str, lang: str = None, direction: str = None) -> tuple:
     """Resolve preview language and direction; only letters count for inference."""
@@ -59,6 +109,9 @@ def resolve_preview_locale(text: str, lang: str = None, direction: str = None) -
             inferred_lang = "und"
         return inferred_lang, direction or "rtl"
 
+    chinese_lang = _infer_chinese_lang(text)
+    if chinese_lang:
+        return chinese_lang, direction or "ltr"
     return "en", direction or "ltr"
 
 
@@ -482,6 +535,18 @@ class DesignSystemGenerator:
         with open(filepath, 'r', encoding='utf-8') as f:
             return list(csv.DictReader(f))
 
+    @staticmethod
+    def _typography_row(pairing_name: str) -> dict:
+        """Return the typography.csv row with this Font Pairing Name ({} if absent)."""
+        filepath = DATA_DIR / "typography.csv"
+        if not filepath.exists():
+            return {}
+        with open(filepath, 'r', encoding='utf-8') as f:
+            for row in csv.DictReader(f):
+                if row.get("Font Pairing Name", "").strip().casefold() == pairing_name.casefold():
+                    return row
+        return {}
+
     def _load_landing_patterns(self) -> dict:
         filepath = DATA_DIR / "landing.csv"
         if not filepath.exists():
@@ -735,6 +800,15 @@ class DesignSystemGenerator:
         best_color = _select_palette_for_mode(
             color_results, color_mode, category, explicit_light=explicit_light)
         best_typography = typography_results[0] if typography_results else {}
+
+        preview_lang, preview_direction = resolve_preview_locale(query, lang=lang)
+        if not lang and not ui_direction and preview_lang == "en" and project_name:
+            preview_lang, preview_direction = resolve_preview_locale(project_name)
+        # A Chinese UI needs CJK fonts; the mood-ranked Latin pairing cannot render it.
+        chinese_script = _chinese_script(preview_lang)
+        if chinese_script:
+            best_typography = self._typography_row(
+                _CHINESE_TYPOGRAPHY[chinese_script]) or best_typography
         best_landing = next(
             (row for row in landing_results
              if row.get("Pattern Name") == reasoning.get("pattern")),
@@ -766,9 +840,6 @@ class DesignSystemGenerator:
         reasoning_effects = reasoning.get("key_effects", "")
         combined_effects = style_effects if style_effects else reasoning_effects
 
-        preview_lang, preview_direction = resolve_preview_locale(query, lang=lang)
-        if not lang and not ui_direction and preview_direction == "ltr" and project_name:
-            preview_lang, preview_direction = resolve_preview_locale(project_name)
         effective_direction = direction or preview_direction
         effective_ui_direction = ui_direction or effective_direction
 
@@ -1408,7 +1479,7 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
         force: If True, overwrite an existing MASTER.md; otherwise persistence
                is skipped (with a status message) when one already exists
         preview: If True, write a self-contained preview.html of this system
-        lang: Optional preview language tag (for example, "ar" or "he")
+        lang: Optional preview language tag (for example, "ar", "he" or "zh-Hant")
         direction: Optional preview text direction ("ltr" or "rtl")
         ui_direction: Optional preview UI chrome direction ("ltr" or "rtl"),
                independent of mixed-script project titles
