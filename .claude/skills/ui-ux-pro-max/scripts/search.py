@@ -34,7 +34,7 @@ Persistence (Master + Overrides pattern):
   --preview      Write preview.html for the generated system (requires --design-system).
                  With --persist, the file is written next to MASTER.md. Without --persist,
                  it is written to --output-dir or to a temp file whose path is printed.
-  --lang         Set the preview language tag (e.g. ar, he)
+  --lang         Set the preview language tag (e.g. ar, he, zh-Hant); a zh-Hant/zh-Hans tag also selects CJK fonts
   --direction    Set the preview text direction (ltr or rtl)
 """
 
@@ -174,7 +174,7 @@ if __name__ == "__main__":
     parser.add_argument("--output-dir", "-o", type=str, default=None, help="Output directory for persisted files (default: current directory -- pass this explicitly, pointed at the project root)")
     parser.add_argument("--force", action="store_true", help="Overwrite an existing MASTER.md when persisting (default: skip if it already exists)")
     parser.add_argument("--preview", action="store_true", help="Write a self-contained preview.html of the generated design system (requires --design-system)")
-    parser.add_argument("--lang", help="Set the preview language tag, e.g. ar or he (requires --design-system)")
+    parser.add_argument("--lang", help="Set the preview language tag, e.g. ar, he, zh-Hant or zh-Hans; a Chinese script tag also selects the matching CJK font pairing (requires --design-system)")
     parser.add_argument("--direction", choices=["ltr", "rtl"], help="Set the preview text direction (requires --design-system)")
     parser.add_argument("--ui-direction", choices=["ltr", "rtl"],
                         help="Set the preview UI chrome direction independently from mixed-script titles (requires --design-system)")
