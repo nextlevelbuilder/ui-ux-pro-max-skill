@@ -269,6 +269,18 @@ class TestPreviewNoScriptInjectionInCss(unittest.TestCase):
         self.assertNotIn("javascript:alert", html)
         self.assertNotIn("red; } body", html)
 
+    def test_hostile_font_name_cannot_close_style_block(self):
+        ds = generate_design_system("fintech dashboard", "Ledger")["design_system"]
+        ds = dict(ds)
+        ds["typography"] = dict(ds["typography"])
+        ds["typography"]["heading"] = "Inter</style><script>alert(1)</script>"
+        ds["typography"]["body"] = 'Roboto"; } body { background: red'
+        html = format_preview_html(ds)
+        self.assertEqual(html.count("</style>"), 1)
+        self.assertNotIn("<script>alert", html)
+        style_block = html.split("<style>", 1)[1].split("</style>", 1)[0]
+        self.assertNotIn("} body { background: red", style_block)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
