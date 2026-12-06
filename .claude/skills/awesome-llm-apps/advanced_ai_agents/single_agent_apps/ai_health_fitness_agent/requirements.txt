@@ -1,0 +1,3 @@
+google-genai>=1.0.0
+streamlit==1.40.2
+agno>=2.2.10
