@@ -556,12 +556,16 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 yerleşimini kullanır. Başta Latin harfli bir marka adı ya da kısaltma olması RTL
 algılamasını engellemez; yalnızca rakamlar ise RTL'yi tetiklemez. HTML dil
 etiketini belirlemek için `--lang`, yerleşim yönünü açıkça belirlemek için
-`--direction rtl` ya da `--direction ltr` kullanın. Arap alfabesiyle yazılmış
+`--direction rtl` ya da `--direction ltr` kullanın. Karışık alfabeli bir başlık
+kullanırken önizleme arayüzünün (UI chrome) yönünü ayrıca belirlemek için
+`--ui-direction ltr` (ya da `rtl`) kullanın (proje başlıkları Unicode bidi
+yalıtımıyla `dir="auto"` kullanır). Arap alfabesiyle yazılmış
 metin varsayılan olarak `ar` olur. Farsça ya da Urduca önizlemelerde RTL
 yerleşimini koruyarak dili belirlemek için `--lang fa` ya da `--lang ur` verin.
 
 ```bash
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "clinic" --design-system --preview -p "Clinic" --lang ar --direction rtl
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --design-system --preview -p "Dashboard — العربية" --ui-direction ltr
 ```
 
 `--tokens dtcg` W3C Design Tokens JSON'u yazdırır; `--tokens css` ise `cli/assets/skills/design-system/scripts/generate-tokens.cjs` ile aynı biçimde adlandırılmış `:root` CSS değişkenlerini yazdırır. İkisi de `--design-system` gerektirir. `--persist` ile `tokens.json`, `MASTER.md`'nin yanına yazılır (`--tokens css` ile ayrıca `tokens.css`). `--page` override'ları token dosyası üretmez.
