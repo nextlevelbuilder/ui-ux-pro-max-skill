@@ -66,7 +66,10 @@ def _css_color(value, fallback=None) -> str:
 
 
 def _css_font(name: str) -> str:
-    cleaned = re.sub(r'["\\]', "", (name or "").strip())
+    # Font family names are letters, digits, spaces and hyphens. Anything else
+    # (quotes, backslashes, `<`, `;`, braces) could break out of the CSS string
+    # or close the surrounding <style> block, so drop it.
+    cleaned = re.sub(r"[^\w \-]", "", (name or "").strip()).strip()
     return cleaned or "sans-serif"
 
 
