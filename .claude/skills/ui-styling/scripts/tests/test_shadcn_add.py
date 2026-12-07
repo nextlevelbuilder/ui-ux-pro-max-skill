@@ -1,6 +1,7 @@
 """Tests for shadcn_add.py"""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, mock_open, patch
@@ -322,3 +323,34 @@ class TestShadcnInstaller:
         assert success is True
         assert "button" in message
         assert "card" in message
+
+
+def test_main_survives_non_utf8_stdout(tmp_path):
+    """npx output can contain U+FFFD; printing it must not crash on a cp1252 pipe."""
+    (tmp_path / "components.json").write_text("{}", encoding="utf-8")
+    script = Path(__file__).resolve().parent.parent / "shadcn_add.py"
+    # subprocess.run is replaced, so the real npx is never started.
+    driver = (
+        "import sys, subprocess\n"
+        "from types import SimpleNamespace\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "import shadcn_add\n"
+        "subprocess.run = lambda *a, **k: SimpleNamespace(stdout='done \ufffd', stderr='')\n"
+        "sys.argv = ['shadcn_add.py', 'button', '--project-root', sys.argv[2]]\n"
+        "shadcn_add.main()\n"
+    )
+    env = dict(os.environ)
+    # PYTHONIOENCODING=cp1252 reproduces a Windows console/pipe on any platform.
+    env.update({"PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"})
+    result = subprocess.run(
+        [sys.executable, "-c", driver, str(script.parent), str(tmp_path)],
+        capture_output=True,
+        stdin=subprocess.DEVNULL,
+        env=env,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+    assert "UnicodeEncodeError" not in result.stderr, result.stderr
+    assert result.returncode == 0, result.stderr
+    assert "Successfully added" in result.stdout

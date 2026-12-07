@@ -252,6 +252,14 @@ class ShadcnInstaller:
 
 def main():
     """CLI entry point."""
+    # npx output is decoded with errors="replace", so it can carry U+FFFD, and
+    # print() raises UnicodeEncodeError on a cp1252 pipe or file (Windows
+    # without PYTHONUTF8). Same intent as the guard in the cip scripts.
+    for stream in (sys.stdout, sys.stderr):
+        encoding = getattr(stream, "encoding", None)
+        if encoding and encoding.lower().replace("-", "") != "utf8" and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors=stream.errors)
+
     parser = argparse.ArgumentParser(
         description="Add shadcn/ui components to your project",
         formatter_class=argparse.RawDescriptionHelpFormatter,
