@@ -104,6 +104,13 @@ class TestModeResolution(unittest.TestCase):
         self.assertTrue(_query_wants_dark("AMOLED black banking dashboard"))
         self.assertTrue(_query_wants_dark("saas with dark themes"))
 
+    def test_negated_dark_request_is_not_a_dark_request(self):
+        self.assertFalse(_query_wants_dark("banking app without dark mode"))
+        self.assertFalse(_query_wants_dark("e-commerce store, avoid dark mode"))
+        self.assertFalse(_query_wants_dark("banking app, no dark theme"))
+        self.assertFalse(_query_wants_dark("crypto app avoid using dark theme"))
+        self.assertTrue(_query_wants_dark("dark mode, not light mode"))
+
     def test_either_signal_resolves_dark(self):
         self.assertEqual(_resolve_color_mode("saas dark mode", DUAL_MODE_STYLE), "dark")
         self.assertEqual(_resolve_color_mode("saas", DARK_PRIMARY_STYLE), "dark")
@@ -238,6 +245,17 @@ class TestEndToEndCoherence(unittest.TestCase):
                       "developer tool with light mode and dark mode"):
             with self.subTest(query=query):
                 self.assertEqual(generator.generate(query)["color_mode"], "dark")
+
+    def test_negated_dark_mode_keeps_the_light_product_result(self):
+        generator = DesignSystemGenerator()
+        for product, query in (("banking app", "banking app without dark mode"),
+                               ("e-commerce store", "e-commerce store, avoid dark mode")):
+            with self.subTest(query=query):
+                default = generator.generate(product)
+                negated = generator.generate(query)
+                self.assertEqual(negated["category"], default["category"])
+                self.assertEqual(negated["color_mode"], "light")
+                self.assertFalse(_palette_is_dark({"Background": negated["colors"]["background"]}))
 
 
 class TestLightResultOutputCoherence(unittest.TestCase):
