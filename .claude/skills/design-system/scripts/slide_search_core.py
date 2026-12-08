@@ -150,7 +150,11 @@ def detect_domain(query):
                   "visualization", "kpi", "trend", "comparison", "heatmap", "gauge"]
     }
 
-    scores = {domain: sum(1 for kw in keywords if kw in query_lower) for domain, keywords in domain_keywords.items()}
+    # Whole-word match (plurals allowed): "pas" must not fire on "passion", nor "bar" on "barrier"
+    query_words = set(re.findall(r"[\w-]+", query_lower))
+    def hit(kw):
+        return bool(query_words & {kw, kw + "s", kw + "es"})
+    scores = {domain: sum(1 for kw in keywords if hit(kw)) for domain, keywords in domain_keywords.items()}
     best = max(scores, key=scores.get)
     return best if scores[best] > 0 else "strategy"
 
