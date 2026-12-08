@@ -16,6 +16,7 @@ or directly:
     python scripts/tests/test_design_system_mode.py
 """
 
+import ast
 import os
 import re
 import sys
@@ -29,6 +30,7 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 from design_system import (  # noqa: E402
     _filter_anti_patterns_for_mode,
     _contrast_ratio,
+    _light_mode_search_query,
     _mode_support_labels,
     _palette_is_dark,
     _query_wants_dark,
@@ -286,6 +288,41 @@ class TestHexToAnsi(unittest.TestCase):
     def test_valid_color_still_renders_swatch(self):
         with patch.dict(os.environ, {"COLORTERM": "truecolor"}):
             self.assertIn("\u2588\u2588", hex_to_ansi("#FFFFFF"))
+
+
+class TestPython39Compatibility(unittest.TestCase):
+    """Shipped runtime scripts must import cleanly on Python 3.9 (#639 follow-up)."""
+
+    def test_light_mode_search_query_helper(self):
+        self.assertEqual(_light_mode_search_query("OLED tool light mode"), "OLED tool")
+        self.assertIsNone(_light_mode_search_query("saas dashboard"))
+        self.assertIsNone(_light_mode_search_query("tool with light mode and dark mode"))
+
+    def test_runtime_scripts_avoid_unguarded_pep604_union_annotations(self):
+        for script_path in sorted(SCRIPTS_DIR.glob("*.py")):
+            source = script_path.read_text(encoding="utf-8")
+            if "from __future__ import annotations" in source:
+                continue
+            tree = ast.parse(source, filename=str(script_path))
+            for node in ast.walk(tree):
+                annotations = []
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    args = node.args.posonlyargs + node.args.args + node.args.kwonlyargs
+                    annotations.extend(arg.annotation for arg in args if arg.annotation)
+                    if node.args.vararg and node.args.vararg.annotation:
+                        annotations.append(node.args.vararg.annotation)
+                    if node.args.kwarg and node.args.kwarg.annotation:
+                        annotations.append(node.args.kwarg.annotation)
+                    if node.returns:
+                        annotations.append(node.returns)
+                elif isinstance(node, ast.AnnAssign):
+                    annotations.append(node.annotation)
+                for annotation in annotations:
+                    for sub in ast.walk(annotation):
+                        if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.BitOr):
+                            self.fail(
+                                f"{script_path.name}:{sub.lineno} uses PEP 604 `|` annotation without `from __future__ import annotations`"
+                            )
 
 
 if __name__ == "__main__":

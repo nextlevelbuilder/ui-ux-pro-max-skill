@@ -25,6 +25,7 @@ import tempfile
 import unicodedata
 from datetime import datetime
 from pathlib import Path
+from typing import Optional
 from core import search, DATA_DIR
 from reasoning_contract import apply_decision_rules, parse_decision_rules
 
@@ -373,7 +374,7 @@ def _query_wants_dark(query: str) -> bool:
                for marker in _DARK_QUERY_MARKERS)
 
 
-def _light_mode_search_query(query: str) -> str | None:
+def _light_mode_search_query(query: str) -> Optional[str]:
     """Separate an explicit light-only request from the product search terms."""
     query = query or ""
     requests = [match for match in _THEME_QUERY_RE.finditer(query) if not match["negated"]]
