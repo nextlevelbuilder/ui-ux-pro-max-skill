@@ -304,6 +304,7 @@ uipro init --ai augment     # Augment
 uipro init --ai codewhale   # CodeWhale
 uipro init --ai zcode       # ZCode
 uipro init --ai kimi        # Kimi Code
+uipro init --ai minimax     # MiniMax Code
 uipro init --ai amazonq     # Amazon Q Developer
 uipro init --ai openclaw    # OpenClaw (.agents/skills/)
 uipro init --ai autoclaw    # AutoClaw (skills/ 或 ~/.openclaw-autoclaw/skills)
@@ -322,6 +323,7 @@ uipro init --ai copilot --global  # 安装到 ~/.copilot/skills/
 uipro init --ai antigravity --global # 安装到 ~/.agents/skills/
 uipro init --ai zcode --global    # 安装到 ~/.zcode/skills/
 uipro init --ai kimi --global     # 安装到 ~/.kimi-code/skills/
+uipro init --ai minimax --global  # 安装到 ~/.minimax/skills/
 uipro init --ai universal --global # 安装到 ~/.agents/skills/
 ```
 
@@ -353,7 +355,7 @@ python3 --version
 
 ### 技能模式 (自动激活)
 
-**支持：** Claude Code、Cursor、Windsurf、Antigravity、Codex CLI、Continue、Gemini CLI、OpenCode、Qoder、CodeBuddy、Droid (Factory)、KiloCode、Warp、Augment、CodeWhale、ZCode、Kimi Code、Amazon Q Developer、OpenClaw、GitHub Copilot
+**支持：** Claude Code、Cursor、Windsurf、Antigravity、Codex CLI、Continue、Gemini CLI、OpenCode、Qoder、CodeBuddy、Droid (Factory)、KiloCode、Warp、Augment、CodeWhale、ZCode、Kimi Code、MiniMax Code、Amazon Q Developer、OpenClaw、GitHub Copilot
 
 当你请求 UI/UX 工作时，技能会自动激活。只需自然地聊天：
 
@@ -454,7 +456,7 @@ modes. Summarize changed files and any remaining hard-coded styles.
 
 如需直接访问设计系统生成器：
 
-> 注意：如果你通过 Continue 安装，将下面命令中的 `.claude/skills/` 替换为 `.continue/skills/`。对于 Droid (Factory)，使用 `.factory/skills/`。对于 ZCode，使用 `.zcode/skills/`。对于 Amazon Q Developer，使用 `.amazonq/skills/`（Amazon Q 仅自动加载 `.amazonq/rules/ui-ux-pro-max.md` 中的规则；`.amazonq/skills/` 下的数据和脚本由该规则指向）。
+> 注意：如果你通过 Continue 安装，将下面命令中的 `.claude/skills/` 替换为 `.continue/skills/`。对于 Droid (Factory)，使用 `.factory/skills/`。对于 ZCode，使用 `.zcode/skills/`。对于 MiniMax Code，使用 `.minimax/skills/`。对于 Amazon Q Developer，使用 `.amazonq/skills/`（Amazon Q 仅自动加载 `.amazonq/rules/ui-ux-pro-max.md` 中的规则；`.amazonq/skills/` 下的数据和脚本由该规则指向）。
 
 ```bash
 # 生成带 ASCII 输出的设计系统
@@ -537,10 +539,11 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 
 `--preview` 需搭配 `--design-system` 使用。配合 `--persist` 时会在 `MASTER.md` 同级写入 `preview.html`；未配合 `--persist` 时可通过 `--output-dir` 指定输出目录，或省略该参数写入临时文件并打印路径。若目标文件已存在则会跳过写入，除非同时传入 `--force`。
 
-当预览从查询词中检测到 RTL 字符时（若查询词不含，则回退检查项目名称），会自动采用 RTL 布局。开头的拉丁品牌名或缩写不会阻止 RTL 推断，单纯的数字也不会误触发该推断。可使用 `--lang` 设置 HTML 语言标签，并使用 `--direction rtl` 或 `--direction ltr` 显式指定布局方向。阿拉伯字母文本默认使用 `ar`；如需生成波斯语或乌尔都语预览，请传入 `--lang fa` 或 `--lang ur` 以设置对应语言并保留 RTL 布局。
+当预览从查询词中检测到 RTL 字符时（若查询词不含，则回退检查项目名称），会自动采用 RTL 布局。开头的拉丁品牌名或缩写不会阻止 RTL 推断，单纯的数字也不会误触发该推断。可使用 `--lang` 设置 HTML 语言标签，使用 `--direction rtl` 或 `--direction ltr` 显式指定布局方向；当使用混排文字标题时，还可使用 `--ui-direction ltr`（或 `rtl`）独立控制预览界面的 UI chrome 方向（项目标题会通过 `dir="auto"` 启用 Unicode 双向文本隔离）。阿拉伯字母文本默认使用 `ar`；如需生成波斯语或乌尔都语预览，请传入 `--lang fa` 或 `--lang ur` 以设置对应语言并保留 RTL 布局。
 
 ```bash
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "clinic" --design-system --preview -p "Clinic" --lang ar --direction rtl
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --design-system --preview -p "Dashboard — العربية" --ui-direction ltr
 ```
 
 `--tokens dtcg` 输出 W3C Design Tokens JSON；`--tokens css` 输出与 `cli/assets/skills/design-system/scripts/generate-tokens.cjs` 命名一致的 `:root` CSS 变量。两者均需搭配 `--design-system` 使用。配合 `--persist` 时会在 `MASTER.md` 同级生成 `tokens.json`（当使用 `--tokens css` 时生成 `tokens.css`）；`--page` 覆盖模式不会生成令牌文件。
