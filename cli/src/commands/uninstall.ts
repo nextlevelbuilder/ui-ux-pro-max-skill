@@ -1,4 +1,4 @@
-import { rm, stat } from 'node:fs/promises';
+import { readFile, rm, stat } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import chalk from 'chalk';
@@ -18,6 +18,21 @@ import { logger } from '../utils/logger.js';
 interface UninstallOptions {
   ai?: AIType;
   global?: boolean;
+}
+
+/**
+ * True when dir holds a copy of a bundled sub-skill. Every bundled SKILL.md
+ * declares `author: claudekit`, so a user's own folder of the same name
+ * (which init leaves alone) is not deleted.
+ */
+async function isBundledSubSkill(dir: string): Promise<boolean> {
+  try {
+    const content = await readFile(join(dir, 'SKILL.md'), 'utf-8');
+    const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+    return /^\s*author:\s*["']?claudekit["']?\s*$/m.test(frontmatter);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -77,6 +92,7 @@ export async function removeSkillDir(
       const skillDir = join(baseDir, parent, name);
       try {
         await stat(skillDir);
+        if (name !== 'ui-ux-pro-max' && !(await isBundledSubSkill(skillDir))) continue;
         await rm(skillDir, { recursive: true, force: true });
         removed.push(`${parent.replaceAll('\\', '/')}/${name}`);
       } catch (err: unknown) {
