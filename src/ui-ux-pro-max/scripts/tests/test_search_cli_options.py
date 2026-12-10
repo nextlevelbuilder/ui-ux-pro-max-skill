@@ -15,6 +15,7 @@ Run with:
     python3 -m unittest discover -s src/ui-ux-pro-max/scripts/tests -v
 """
 
+import json
 import subprocess
 import sys
 import unittest
@@ -22,6 +23,7 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 SEARCH = SCRIPTS_DIR / "search.py"
+DESIGN_SYSTEM_QUERY = "platform engineer dashboard"
 
 
 class TestSearchCliOptions(unittest.TestCase):
@@ -97,6 +99,46 @@ class TestSearchCliOptions(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("--stack", proc.stderr)
         self.assertIn("ignored", proc.stderr.lower())
+
+    def test_max_results_with_design_system_emits_ignored_note(self):
+        plain = self.run_search(DESIGN_SYSTEM_QUERY, "--design-system")
+        self.assertEqual(plain.returncode, 0, plain.stderr)
+        self.assertNotIn("ignored", plain.stderr.lower())
+
+        proc = self.run_search(DESIGN_SYSTEM_QUERY, "--design-system", "-n", "5")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("--max-results", proc.stderr)
+        self.assertIn("ignored", proc.stderr.lower())
+        self.assertEqual(proc.stdout, plain.stdout)
+
+    def test_full_with_design_system_emits_ignored_note(self):
+        plain = self.run_search(DESIGN_SYSTEM_QUERY, "--design-system")
+        self.assertEqual(plain.returncode, 0, plain.stderr)
+
+        proc = self.run_search(DESIGN_SYSTEM_QUERY, "--design-system", "--full")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("--full", proc.stderr)
+        self.assertIn("ignored", proc.stderr.lower())
+        self.assertEqual(proc.stdout, plain.stdout)
+
+    def test_max_results_still_limits_domain_and_stack_searches(self):
+        cases = (
+            ("dashboard", "--domain", "chart"),
+            ("state management", "--stack", "react"),
+        )
+        for query, mode_flag, mode_val in cases:
+            for limit in (1, 2):
+                with self.subTest(mode=mode_flag, limit=limit):
+                    proc = self.run_search(query, mode_flag, mode_val, "-n", limit, "--json")
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    self.assertEqual(json.loads(proc.stdout)["count"], limit)
+                    self.assertNotIn("ignored", proc.stderr.lower())
+
+    def test_ignored_note_keeps_design_system_json_stdout_valid(self):
+        proc = self.run_search(DESIGN_SYSTEM_QUERY, "--design-system", "--json", "-n", "5")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("--max-results", proc.stderr)
+        self.assertIn("design_system", json.loads(proc.stdout))
 
 
 if __name__ == "__main__":
