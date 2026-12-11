@@ -621,9 +621,6 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
     bm25 = _get_bm25(filepath, search_cols, data, signature, cache_variant)
     search_query, rewrites = _rewrite_query_for_domain(query, routing_domain, bm25)
     ranked = bm25.score(search_query)
-    if ranked_filter is not None:
-        ranked = [(idx, score) for idx, score in ranked
-                  if ranked_filter(data[idx])]
     threshold = threshold or _NO_THRESHOLD
     top_score = ranked[0][1] if ranked else 0.0
     runner_up_score = ranked[1][1] if len(ranked) > 1 else 0.0
@@ -632,6 +629,9 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
                or coverage < threshold["min_coverage"]
                or (threshold["min_margin"] > 0
                    and top_score - runner_up_score < threshold["min_margin"]))
+    if ranked_filter is not None:
+        ranked = [(idx, score) for idx, score in ranked
+                  if ranked_filter(data[idx])]
 
     results = []
     if not abstain:
