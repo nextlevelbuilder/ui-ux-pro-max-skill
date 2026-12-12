@@ -88,7 +88,12 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (existsSync(join(cwd, '.zcode'))) {
     detected.push('zcode');
   }
-  if (existsSync(join(cwd, '.autoclaw')) || existsSync(join(cwd, 'skills', 'ui-ux-pro-max', 'SKILL.md'))) {
+  if (
+    existsSync(join(cwd, '.autoclaw')) ||
+    existsSync(join(cwd, 'skills', 'ui-ux-pro-max', 'SKILL.md')) ||
+    // Global installs (`--global`) go to ~/.openclaw-autoclaw/skills/.
+    existsSync(join(cwd, '.openclaw-autoclaw', 'skills', 'ui-ux-pro-max'))
+  ) {
     detected.push('autoclaw');
   }
   if (existsSync(join(cwd, '.kimi-code'))) {

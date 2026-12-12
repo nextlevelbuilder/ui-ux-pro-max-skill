@@ -47,3 +47,19 @@ test('an installed skills/ui-ux-pro-max directory detects autoclaw', async () =>
   expect(detected).toEqual(['autoclaw']);
   expect(suggested).toBe('autoclaw');
 });
+
+test('a global AutoClaw install under ~/.openclaw-autoclaw detects autoclaw', async () => {
+  // `uipro init --ai autoclaw --global` installs into the home directory's
+  // .openclaw-autoclaw/skills/, and `uninstall --global` detects from there.
+  const home = await mkdtemp(join(tmpdir(), 'uipro-detect-autoclaw-global-'));
+  await mkdir(join(home, '.openclaw-autoclaw', 'skills', 'ui-ux-pro-max'), { recursive: true });
+  await writeFile(
+    join(home, '.openclaw-autoclaw', 'skills', 'ui-ux-pro-max', 'SKILL.md'),
+    '---\nname: ui-ux-pro-max\n---\n'
+  );
+
+  const { detected, suggested } = detectAIType(home);
+
+  expect(detected).toEqual(['autoclaw']);
+  expect(suggested).toBe('autoclaw');
+});
