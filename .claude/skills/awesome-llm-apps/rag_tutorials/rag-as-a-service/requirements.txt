@@ -1,0 +1,3 @@
+streamlit 
+anthropic>=0.47.0
+requests

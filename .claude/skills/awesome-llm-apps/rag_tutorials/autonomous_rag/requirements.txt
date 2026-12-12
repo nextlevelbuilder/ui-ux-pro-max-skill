@@ -1,0 +1,10 @@
+streamlit 
+agno
+openai
+psycopg-binary
+pgvector
+requests
+sqlalchemy
+pypdf
+ddgs
+nest_asyncio
