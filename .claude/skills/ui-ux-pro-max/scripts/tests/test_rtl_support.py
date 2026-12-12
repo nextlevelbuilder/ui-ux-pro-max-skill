@@ -118,6 +118,13 @@ class RtlFilterTest(unittest.TestCase):
         self.assertEqual(1, filtered["count"])
         self.assertEqual("full", filtered["results"][0][RTL_COLUMN])
 
+    def test_filtered_out_top_hit_does_not_hide_the_rest(self):
+        """A matching row the plain search returns must survive the filter."""
+        unfiltered = search("dashboard", "style", 3)
+        self.assertIn("full", [row[RTL_COLUMN] for row in unfiltered["results"]])
+        filtered = search("dashboard", "style", 3, rtl="full")
+        self.assertGreater(filtered["count"], 0)
+
     def test_omitting_rtl_keeps_previous_behaviour(self):
         without_rtl = search("mobile", "style", 3)
         with_all = search("mobile", "style", 3, rtl="all")
