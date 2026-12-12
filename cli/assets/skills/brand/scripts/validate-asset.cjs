@@ -3,7 +3,8 @@
  * validate-asset.cjs
  *
  * Validates marketing assets against brand guidelines.
- * Checks: file naming, dimensions, file size, metadata.
+ * Checks: file naming, format, minimum dimensions (PNG, JPEG, GIF, WebP), file size,
+ * manifest registration.
  *
  * Usage:
  *   node validate-asset.cjs <asset-path>
@@ -153,6 +154,75 @@ function validateFileSize(filepath, extension) {
 }
 
 /**
+ * Read pixel dimensions from a PNG, GIF, JPEG or WebP header; null when unreadable.
+ */
+function readImageSize(filepath, extension) {
+  const buf = fs.readFileSync(filepath);
+  const ascii = (start, end) => buf.toString("ascii", start, end);
+
+  if (extension === "png" && buf.length >= 24 && ascii(12, 16) === "IHDR") {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+  if (extension === "gif" && buf.length >= 10 && ascii(0, 3) === "GIF") {
+    return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+  }
+  if ((extension === "jpg" || extension === "jpeg") && buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 <= buf.length && buf[i] === 0xff) {
+      const marker = buf[i + 1];
+      // SOF0-SOF15 carry the frame size; C4 (DHT), C8 (JPG) and CC (DAC) do not.
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+        return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+      }
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+    return null;
+  }
+  if (extension === "webp" && buf.length >= 30 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") {
+    const chunk = ascii(12, 16);
+    if (chunk === "VP8 ") {
+      return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+    }
+    if (chunk === "VP8L") {
+      const bits = buf.readUInt32LE(21);
+      return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+    }
+    if (chunk === "VP8X") {
+      return { width: buf.readUIntLE(24, 3) + 1, height: buf.readUIntLE(27, 3) + 1 };
+    }
+  }
+  return null;
+}
+
+/**
+ * Validate raster image dimensions against the minimum for the asset type
+ */
+function validateDimensions(filepath, extension, type) {
+  const issues = [];
+  const warnings = [];
+
+  if (!RULES.formats.image.includes(extension)) {
+    return { valid: true, issues, warnings, dimensions: null };
+  }
+
+  const dimensions = readImageSize(filepath, extension);
+  if (!dimensions) {
+    warnings.push(`Could not read image dimensions from the .${extension} header`);
+    return { valid: true, issues, warnings, dimensions: null };
+  }
+
+  const ruleName = RULES.dimensions[type] ? type : "default";
+  const min = RULES.dimensions[ruleName];
+  if (dimensions.width < min.minWidth || dimensions.height < min.minHeight) {
+    issues.push(
+      `Dimensions ${dimensions.width}x${dimensions.height} are below the ${ruleName} minimum of ${min.minWidth}x${min.minHeight}`
+    );
+  }
+
+  return { valid: issues.length === 0, issues, warnings, dimensions };
+}
+
+/**
  * Validate file format
  */
 function validateFormat(extension) {
@@ -281,7 +351,17 @@ function validateAsset(assetPath) {
   }
   results.warnings.push(...sizeResult.warnings);
 
-  // 4. Check manifest registration
+  // 4. Validate minimum dimensions
+  const dimensionsResult = validateDimensions(
+    assetPath,
+    extension,
+    filenameResult.parsed?.type
+  );
+  results.checks.dimensions = dimensionsResult;
+  results.issues.push(...dimensionsResult.issues);
+  results.warnings.push(...dimensionsResult.warnings);
+
+  // 5. Check manifest registration
   const manifestResult = checkManifest(assetPath);
   results.checks.manifest = manifestResult;
   if (!manifestResult.registered) {
@@ -291,7 +371,7 @@ function validateAsset(assetPath) {
     );
   }
 
-  // 5. Suggest corrected filename if needed
+  // 6. Suggest corrected filename if needed
   if (!filenameResult.valid && filenameResult.parsed) {
     const suggested = suggestFilename(filename, filenameResult.parsed);
     if (suggested) {
@@ -338,6 +418,11 @@ function formatOutput(results) {
   // File size info
   if (results.checks.fileSize?.size) {
     lines.push(`\nFile Size: ${formatBytes(results.checks.fileSize.size)}`);
+  }
+
+  const dimensions = results.checks.dimensions?.dimensions;
+  if (dimensions) {
+    lines.push(`Dimensions: ${dimensions.width}x${dimensions.height}`);
   }
 
   lines.push("\n" + "=".repeat(60));
