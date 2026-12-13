@@ -80,17 +80,22 @@ function inPageChecks() {
   }
 
   // 4. Focus visibility (sample of focusables)
-  const focusables = [...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].slice(0, 25);
+  // Skip elements that don't take focus here (hidden at this viewport, [hidden], closed <dialog>, disabled): they can never show an indicator.
+  const focusables = [...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')];
+  let checked = 0;
   let noFocus = 0;
   for (const el of focusables) {
+    if (checked >= 25) break;
     el.focus();
+    if (document.activeElement !== el) continue;
+    checked++;
     const s = getComputedStyle(el);
     const hasOutline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
     const hasShadow = s.boxShadow && s.boxShadow !== 'none';
     if (!hasOutline && !hasShadow) noFocus++;
     el.blur();
   }
-  if (noFocus > 0) push('high', 'focus-visible', `${noFocus}/${focusables.length} sampled interactive elements show no visible focus indicator.`);
+  if (noFocus > 0) push('high', 'focus-visible', `${noFocus}/${checked} sampled interactive elements show no visible focus indicator.`);
 
   // 5. Accessible names on controls
   const namelessBtns = [...document.querySelectorAll('button,a[href]')].filter((el) => {
