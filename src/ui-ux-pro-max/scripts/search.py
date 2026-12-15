@@ -149,6 +149,20 @@ def validate_args(parser, args):
         parser.error("--domain cannot be combined with --design-system; run a separate --domain query")
     if not args.design_system:
         _require_design_system(parser, args)
+        return
+    if args.page is not None and not args.persist:
+        parser.error("--page requires --persist")
+    if not args.persist and not args.preview:
+        file_write_only = [
+            flag for flag, present in (
+                ("--output-dir", args.output_dir is not None),
+                ("--force", args.force),
+            )
+            if present
+        ]
+        if file_write_only:
+            verb = "requires" if len(file_write_only) == 1 else "require"
+            parser.error(f"{', '.join(file_write_only)} {verb} --persist or --preview")
 
 
 if __name__ == "__main__":
