@@ -117,7 +117,8 @@ def format_preview_html(design_system: dict) -> str:
     explicit_lang = design_system.get("lang")
     explicit_direction = design_system.get("direction")
     if explicit_ui_direction in ("ltr", "rtl"):
-        html_lang = explicit_lang or "en"
+        normalized_lang = str(explicit_lang).strip().replace("_", "-") if explicit_lang is not None else ""
+        html_lang = normalized_lang or "en"
         direction = explicit_ui_direction
     else:
         html_lang, direction = resolve_preview_locale(
