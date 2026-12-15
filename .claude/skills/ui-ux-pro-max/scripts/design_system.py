@@ -16,6 +16,7 @@ Usage:
 """
 
 import csv
+import hashlib
 import json
 import os
 import re
@@ -1549,14 +1550,25 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
 
 
 # ============ PERSISTENCE FUNCTIONS ============
+# Keeps persisted names far below the 255-byte file name limit and Windows'
+# 260-character path limit, even with ".md" and the temp-file affixes added.
+MAX_SLUG_LENGTH = 80
+
+
 def safe_slug(name, fallback: str = "default") -> str:
     """Slugify a name into a single safe path segment.
 
     Only [a-z0-9_-] survives; every other character (including '/', '\\' and
     '.') collapses into '-'. This makes path traversal via project/page names
     (e.g. "../../etc") impossible — the slug can never leave its parent dir.
+
+    Slugs longer than MAX_SLUG_LENGTH are cut and end with a short hash of
+    the full slug, so long names still map to distinct, writable paths.
     """
     slug = re.sub(r'[^a-z0-9_-]+', '-', str(name).lower()).strip('-')
+    if len(slug) > MAX_SLUG_LENGTH:
+        digest = hashlib.sha1(slug.encode("utf-8")).hexdigest()[:8]
+        slug = f"{slug[:MAX_SLUG_LENGTH - 9].rstrip('-')}-{digest}"
     return slug or fallback
 
 

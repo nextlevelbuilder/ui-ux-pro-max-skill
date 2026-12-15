@@ -26,7 +26,7 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 
 import core
 from core import BM25, detect_domain, search, search_stack, CSV_CONFIG, AVAILABLE_STACKS
-from design_system import DesignSystemGenerator, generate_design_system
+from design_system import MAX_SLUG_LENGTH, DesignSystemGenerator, generate_design_system, safe_slug
 
 
 class TestTokenizer(unittest.TestCase):
@@ -335,6 +335,24 @@ class TestPersistence(unittest.TestCase):
             generate_design_system("saas dashboard", "Scoped Project", persist=True, output_dir=tmp)
             expected = Path(tmp) / "design-system" / "scoped-project" / "MASTER.md"
             self.assertTrue(expected.exists())
+
+    def test_long_project_and_page_names_persist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = generate_design_system(
+                "saas dashboard", "Project " * 40, persist=True, page="Checkout page " * 30, output_dir=tmp
+            )
+            self.assertEqual(result["persistence"]["status"], "success")
+            for created in result["persistence"]["created_files"]:
+                path = Path(created)
+                self.assertTrue(path.exists())
+                self.assertLessEqual(len(path.parent.name if path.name == "MASTER.md" else path.stem), MAX_SLUG_LENGTH)
+
+    def test_long_slugs_are_capped_and_stay_distinct(self):
+        first, second = safe_slug("a" * 300 + " one"), safe_slug("a" * 300 + " two")
+        self.assertLessEqual(len(first), MAX_SLUG_LENGTH)
+        self.assertNotEqual(first, second)
+        self.assertEqual(first, safe_slug("a" * 300 + " one"))
+        self.assertEqual(safe_slug("My App!"), "my-app")
 
 
 class TestReasoningMatch(unittest.TestCase):
