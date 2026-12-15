@@ -18,6 +18,7 @@ Run with:
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -139,6 +140,50 @@ class TestSearchCliOptions(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("--max-results", proc.stderr)
         self.assertIn("design_system", json.loads(proc.stdout))
+
+    def test_page_without_persist_fails_in_design_system_mode(self):
+        cases = (
+            ("--design-system", "--page", "checkout"),
+            ("--design-system", "--preview", "--page", "checkout"),
+        )
+        for flags in cases:
+            with self.subTest(flags=flags):
+                proc = self.run_search(DESIGN_SYSTEM_QUERY, *flags)
+                self.assertEqual(proc.returncode, 2)
+                self.assertIn("--page", proc.stderr)
+                self.assertIn("--persist", proc.stderr)
+
+    def test_output_dir_and_force_without_persist_or_preview_fail(self):
+        cases = (
+            (["--output-dir"], ["--output-dir", "/tmp"]),
+            (["--force"], ["--force"]),
+            (["--output-dir", "--force"], ["--output-dir", "/tmp", "--force"]),
+        )
+        for expected_flags, extra_args in cases:
+            with self.subTest(extra_args=extra_args):
+                proc = self.run_search(DESIGN_SYSTEM_QUERY, "--design-system", *extra_args)
+                self.assertEqual(proc.returncode, 2)
+                for flag in expected_flags:
+                    self.assertIn(flag, proc.stderr)
+                self.assertIn("--persist", proc.stderr)
+                self.assertIn("--preview", proc.stderr)
+
+    def test_persist_and_preview_flags_succeed_with_file_write_options(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            persist_proc = self.run_search(
+                DESIGN_SYSTEM_QUERY, "--design-system", "--persist",
+                "-p", "Demo App", "--page", "checkout", "--output-dir", tmp, "--force",
+            )
+            self.assertEqual(persist_proc.returncode, 0, persist_proc.stderr)
+            self.assertTrue((Path(tmp) / "design-system" / "demo-app" / "MASTER.md").exists())
+            self.assertTrue((Path(tmp) / "design-system" / "demo-app" / "pages" / "checkout.md").exists())
+
+            preview_proc = self.run_search(
+                DESIGN_SYSTEM_QUERY, "--design-system", "--preview",
+                "-p", "Demo App", "--output-dir", tmp, "--force",
+            )
+            self.assertEqual(preview_proc.returncode, 0, preview_proc.stderr)
+            self.assertTrue((Path(tmp) / "preview.html").exists())
 
 
 if __name__ == "__main__":
