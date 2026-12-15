@@ -20,8 +20,16 @@ const COPILOT_MARKERS = [
   join('.copilot', 'skills'),
 ];
 
+const AGENTS_SHARED_TYPES: readonly ConcreteAIType[] = [
+  'antigravity',
+  'codex',
+  'universal',
+  'openclaw',
+];
+
 export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   const detected: ConcreteAIType[] = [];
+  const hasSharedAgentsDir = existsSync(join(cwd, '.agents'));
 
   if (existsSync(join(cwd, '.claude')) || existsSync(join(cwd, '.claude-plugin'))) {
     detected.push('claude');
@@ -32,11 +40,8 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (existsSync(join(cwd, '.windsurf'))) {
     detected.push('windsurf');
   }
-  if (existsSync(join(cwd, '.agents'))) {
-    detected.push('antigravity');
-    detected.push('codex');
-    detected.push('universal');
-    detected.push('openclaw');
+  if (hasSharedAgentsDir) {
+    detected.push(...AGENTS_SHARED_TYPES);
   } else if (existsSync(join(cwd, '.agent'))) {
     detected.push('antigravity');
   }
@@ -111,9 +116,9 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (detected.length === 1) {
     suggested = detected[0];
   } else if (
-    (detected.length >= 2 && detected.length <= 4) &&
-    detected.includes('antigravity') &&
-    detected.includes('codex')
+    hasSharedAgentsDir &&
+    detected.length === AGENTS_SHARED_TYPES.length &&
+    detected.every(type => AGENTS_SHARED_TYPES.includes(type))
   ) {
     // Platforms share `.agents`; avoid suggesting an install for every AI.
     suggested = 'codex';
