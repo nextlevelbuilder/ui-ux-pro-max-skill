@@ -95,9 +95,11 @@ def _chinese_script(lang: str):
 
 def resolve_preview_locale(text: str, lang: str = None, direction: str = None) -> tuple:
     """Resolve preview language and direction; only letters count for inference."""
-    if lang:
-        default_direction = "rtl" if lang.split("-")[0].lower() in _RTL_LANGUAGES else "ltr"
-        return lang, direction or default_direction
+    normalized_lang = str(lang).strip().replace("_", "-") if lang is not None else ""
+    if normalized_lang:
+        primary_subtag = normalized_lang.split("-")[0].lower()
+        default_direction = "rtl" if primary_subtag in _RTL_LANGUAGES else "ltr"
+        return normalized_lang, direction or default_direction
 
     for character in text:
         if not character.isalpha() or unicodedata.bidirectional(character) not in {"R", "AL"}:
@@ -816,7 +818,7 @@ class DesignSystemGenerator:
         best_typography = typography_results[0] if typography_results else {}
 
         preview_lang, preview_direction = resolve_preview_locale(query, lang=lang)
-        if not lang and not ui_direction and preview_lang == "en" and project_name:
+        if not (lang and str(lang).strip()) and not ui_direction and preview_lang == "en" and project_name:
             preview_lang, preview_direction = resolve_preview_locale(project_name)
         # A Chinese UI needs CJK fonts; the mood-ranked Latin pairing cannot render it.
         chinese_script = _chinese_script(preview_lang)

@@ -339,6 +339,32 @@ class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
             self.assertEqual(rtl_html.splitlines()[1], '<html lang="en" dir="rtl">')
             self.assertIn('<h1 dir="auto">Dashboard</h1>', rtl_html)
 
+    def test_preview_locale_normalizes_underscores_and_whitespace(self):
+        from design_system import DesignSystemGenerator, resolve_preview_locale
+        from preview import format_preview_html
+
+        for raw_lang, expected_lang, expected_dir in (
+            ("ar_SA", "ar-SA", "rtl"),
+            ("he_IL", "he-IL", "rtl"),
+            ("fa_IR", "fa-IR", "rtl"),
+            (" ar ", "ar", "rtl"),
+            ("zh_TW", "zh-TW", "ltr"),
+        ):
+            with self.subTest(raw_lang=raw_lang):
+                self.assertEqual(
+                    resolve_preview_locale("clinic", lang=raw_lang),
+                    (expected_lang, expected_dir),
+                )
+
+        self.assertEqual(resolve_preview_locale("عيادة طبية", lang="   "), ("ar", "rtl"))
+
+        ds = DesignSystemGenerator().generate("clinic", "عيادة", lang="   ")
+        self.assertEqual((ds["lang"], ds["direction"]), ("ar", "rtl"))
+
+        ar_sa = DesignSystemGenerator().generate("clinic", "Clinic", lang="ar_SA")
+        self.assertEqual((ar_sa["lang"], ar_sa["direction"]), ("ar-SA", "rtl"))
+        self.assertEqual(format_preview_html(ar_sa).splitlines()[1], '<html lang="ar-SA" dir="rtl">')
+
 
 if __name__ == "__main__":
     unittest.main()
