@@ -1,0 +1,96 @@
+"""Regression test for validate-asset.cjs minimum-dimension checks.
+
+The script defined minimum dimensions per asset type and approval-checklist.md
+said it checks them, but it never read an image's size, so an undersized
+banner passed. These tests build minimal image headers for each raster format
+and assert the reported size and the pass/fail verdict.
+"""
+
+import json
+import shutil
+import struct
+import subprocess
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parent.parent / "validate-asset.cjs"
+
+
+def _png(width, height):
+    return b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", width, height) + b"\x08\x02\x00\x00\x00"
+
+
+def _gif(width, height):
+    return b"GIF89a" + struct.pack("<HH", width, height) + b"\x00\x00\x00"
+
+
+def _jpeg(width, height):
+    app0 = b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    sof0 = b"\xff\xc0" + struct.pack(">HBHHB", 11, 8, height, width, 1) + b"\x01\x11\x00"
+    return b"\xff\xd8" + app0 + sof0 + b"\xff\xd9"
+
+
+def _webp_vp8x(width, height):
+    payload = b"\x00\x00\x00\x00" + (width - 1).to_bytes(3, "little") + (height - 1).to_bytes(3, "little")
+    chunk = b"VP8X" + struct.pack("<I", len(payload)) + payload
+    return b"RIFF" + struct.pack("<I", 4 + len(chunk)) + b"WEBP" + chunk
+
+
+def _webp_vp8l(width, height):
+    bits = (width - 1) | ((height - 1) << 14)
+    payload = b"\x2f" + struct.pack("<I", bits) + b"\x00" * 5
+    chunk = b"VP8L" + struct.pack("<I", len(payload)) + payload
+    return b"RIFF" + struct.pack("<I", 4 + len(chunk)) + b"WEBP" + chunk
+
+
+def _webp_vp8(width, height):
+    payload = b"\x00\x00\x00\x9d\x01\x2a" + struct.pack("<HH", width, height) + b"\x00" * 4
+    chunk = b"VP8 " + struct.pack("<I", len(payload)) + payload
+    return b"RIFF" + struct.pack("<I", 4 + len(chunk)) + b"WEBP" + chunk
+
+
+def _validate(path: Path) -> tuple[int, dict]:
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not available")
+    proc = subprocess.run(
+        [node, str(SCRIPT), str(path), "--json"],
+        cwd=path.parent,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    return proc.returncode, json.loads(proc.stdout)
+
+
+@pytest.mark.parametrize(
+    "ext,build",
+    [("png", _png), ("gif", _gif), ("jpg", _jpeg), ("webp", _webp_vp8x), ("webp", _webp_vp8l), ("webp", _webp_vp8)],
+)
+def test_reads_dimensions_and_rejects_undersized_banner(tmp_path, ext, build):
+    small = tmp_path / f"banner_launch_hero_20251209.{ext}"
+    small.write_bytes(build(300, 200))
+    code, result = _validate(small)
+    assert result["checks"]["dimensions"]["dimensions"] == {"width": 300, "height": 200}
+    assert "Dimensions 300x200 are below the banner minimum of 600x300" in result["issues"]
+    assert code == 1
+
+    large = tmp_path / f"banner_launch_hero_20251210.{ext}"
+    large.write_bytes(build(1200, 628))
+    _, result = _validate(large)
+    assert result["checks"]["dimensions"]["dimensions"] == {"width": 1200, "height": 628}
+    assert not any(issue.startswith("Dimensions") for issue in result["issues"])
+
+
+def test_unknown_type_uses_default_minimum_and_unreadable_header_warns(tmp_path):
+    asset = tmp_path / "poster_launch_hero_20251209.png"
+    asset.write_bytes(_png(90, 400))
+    _, result = _validate(asset)
+    assert "Dimensions 90x400 are below the default minimum of 100x100" in result["issues"]
+
+    broken = tmp_path / "banner_launch_hero_20251209.jpg"
+    broken.write_bytes(b"not an image")
+    _, result = _validate(broken)
+    assert result["checks"]["dimensions"]["dimensions"] is None
+    assert "Could not read image dimensions from the .jpg header" in result["warnings"]

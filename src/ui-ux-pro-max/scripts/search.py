@@ -34,7 +34,7 @@ Persistence (Master + Overrides pattern):
   --preview      Write preview.html for the generated system (requires --design-system).
                  With --persist, the file is written next to MASTER.md. Without --persist,
                  it is written to --output-dir or to a temp file whose path is printed.
-  --lang         Set the preview language tag (e.g. ar, he)
+  --lang         Set the preview language tag (e.g. ar, he, zh-Hant); a zh-Hant/zh-Hans tag also selects CJK fonts
   --direction    Set the preview text direction (ltr or rtl)
 """
 
@@ -113,6 +113,58 @@ def format_output(result, full=False):
     return "\n".join(output)
 
 
+def _require_design_system(parser, args):
+    """Reject flags that only apply to --design-system mode."""
+    if args.preview:
+        parser.error("--preview requires --design-system")
+    if args.lang is not None or args.direction is not None or args.ui_direction is not None:
+        parser.error("--lang, --direction, and --ui-direction require --design-system")
+    if args.tokens:
+        parser.error("--tokens requires --design-system")
+
+    design_system_only = [
+        flag for flag, present in (
+            ("--variance", args.variance is not None),
+            ("--motion", args.motion is not None),
+            ("--density", args.density is not None),
+            ("--project-name", args.project_name is not None),
+            ("--format", args.format is not None),
+            ("--persist", args.persist),
+            ("--page", args.page is not None),
+            ("--output-dir", args.output_dir is not None),
+            ("--force", args.force),
+        )
+        if present
+    ]
+    if design_system_only:
+        verb = "requires" if len(design_system_only) == 1 else "require"
+        parser.error(f"{', '.join(design_system_only)} {verb} --design-system")
+
+
+def validate_args(parser, args):
+    """Reject incompatible option combinations instead of silently ignoring flags."""
+    if args.domain and args.stack:
+        parser.error("--domain cannot be combined with --stack; run separate --domain and --stack queries")
+    if args.design_system and args.domain:
+        parser.error("--domain cannot be combined with --design-system; run a separate --domain query")
+    if not args.design_system:
+        _require_design_system(parser, args)
+        return
+    if args.page is not None and not args.persist:
+        parser.error("--page requires --persist")
+    if not args.persist and not args.preview:
+        file_write_only = [
+            flag for flag, present in (
+                ("--output-dir", args.output_dir is not None),
+                ("--force", args.force),
+            )
+            if present
+        ]
+        if file_write_only:
+            verb = "requires" if len(file_write_only) == 1 else "require"
+            parser.error(f"{', '.join(file_write_only)} {verb} --persist or --preview")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="UI Pro Max Search")
     parser.add_argument("query", help="Search query")
@@ -122,22 +174,24 @@ if __name__ == "__main__":
                              "partial (mirrors with per-component work), caveats (layout depends on reading "
                              "direction); omit the value for all levels. Requires --domain style or product")
     parser.add_argument("--stack", "-s", choices=AVAILABLE_STACKS, help=f"Stack-specific search. Available: {', '.join(AVAILABLE_STACKS)}")
-    parser.add_argument("--max-results", "-n", type=int, choices=range(1, 21), default=MAX_RESULTS,
+    parser.add_argument("--max-results", "-n", type=int, choices=range(1, 21), default=None,
                         metavar="1-20", help="Max results (default: 3)")
     parser.add_argument("--json", action="store_true", help="Output as JSON")
     parser.add_argument("--full", action="store_true", help="Do not truncate long field values in text output")
     # Design system generation
     parser.add_argument("--design-system", "-ds", action="store_true", help="Generate complete design system recommendation")
-    parser.add_argument("--project-name", "-p", type=str, default=None, help="Project name for design system output")
-    parser.add_argument("--format", "-f", choices=["ascii", "markdown"], default="ascii", help="Output format for design system (ignored if --json)")
+    parser.add_argument("--project-name", "-p", type=str, default=None, help="Project name for design system output (only with --design-system)")
+    parser.add_argument("--format", "-f", choices=["ascii", "markdown"], default=None, help="Output format for design system (default: ascii, only with --design-system, ignored if --json)")
     # Persistence (Master + Overrides pattern)
     parser.add_argument("--persist", action="store_true", help="Save design system to design-system/<project-slug>/MASTER.md (creates hierarchical structure)")
     parser.add_argument("--page", type=str, default=None, help="Create page-specific override file in design-system/<project-slug>/pages/")
     parser.add_argument("--output-dir", "-o", type=str, default=None, help="Output directory for persisted files (default: current directory -- pass this explicitly, pointed at the project root)")
     parser.add_argument("--force", action="store_true", help="Overwrite an existing MASTER.md when persisting (default: skip if it already exists)")
     parser.add_argument("--preview", action="store_true", help="Write a self-contained preview.html of the generated design system (requires --design-system)")
-    parser.add_argument("--lang", help="Set the preview language tag, e.g. ar or he (requires --design-system)")
+    parser.add_argument("--lang", help="Set the preview language tag, e.g. ar, he, zh-Hant or zh-Hans; a Chinese script tag also selects the matching CJK font pairing (requires --design-system)")
     parser.add_argument("--direction", choices=["ltr", "rtl"], help="Set the preview text direction (requires --design-system)")
+    parser.add_argument("--ui-direction", choices=["ltr", "rtl"],
+                        help="Set the preview UI chrome direction independently from mixed-script titles (requires --design-system)")
     parser.add_argument("--tokens", choices=["dtcg", "css"], default=None,
                         help="Export design tokens as W3C DTCG JSON or CSS variables (requires --design-system)")
     # Design dials (1-10), only applied with --design-system
@@ -146,13 +200,9 @@ if __name__ == "__main__":
     parser.add_argument("--density", type=int, choices=range(1, 11), metavar="1-10", help="VISUAL_DENSITY dial: 1=spacious, 10=dense/dashboard; overrides the spacing scale (only with --design-system)")
 
     args = parser.parse_args()
-
-    if args.preview and not args.design_system:
-        parser.error("--preview requires --design-system")
-    if (args.lang is not None or args.direction is not None) and not args.design_system:
-        parser.error("--lang and --direction require --design-system")
-    if args.tokens and not args.design_system:
-        parser.error("--tokens requires --design-system")
+    validate_args(parser, args)
+    # Only an explicit --max-results counts as "given"; the default applies to --domain/--stack searches.
+    max_results = MAX_RESULTS if args.max_results is None else args.max_results
 
     # Design system takes priority
     if args.design_system:
@@ -167,10 +217,18 @@ if __name__ == "__main__":
                 "run a separate --stack query for stack-specific guidelines",
                 file=sys.stderr,
             )
+        # Search-only flags have no effect here; say so instead of dropping them silently.
+        for flag, present in (("--max-results", args.max_results is not None), ("--full", args.full)):
+            if present:
+                print(
+                    f"note: {flag} is ignored in --design-system mode; "
+                    "it only applies to --domain and --stack searches",
+                    file=sys.stderr,
+                )
         result = generate_design_system(
             args.query,
             args.project_name,
-            args.format,
+            args.format or "ascii",
             persist=args.persist,
             page=args.page,
             output_dir=args.output_dir,
@@ -182,6 +240,7 @@ if __name__ == "__main__":
             token_format=args.tokens,
             lang=args.lang,
             direction=args.direction,
+            ui_direction=args.ui_direction,
         )
 
         if args.json:
@@ -240,7 +299,7 @@ if __name__ == "__main__":
                 "--rtl cannot be combined with --stack; "
                 "use --domain style or --domain product"
             )
-        result = search_stack(args.query, args.stack, args.max_results)
+        result = search_stack(args.query, args.stack, max_results)
         if args.json:
             print(json_module.dumps(result, indent=2, ensure_ascii=False))
         else:
@@ -248,7 +307,7 @@ if __name__ == "__main__":
     # Domain search
     else:
         try:
-            result = search(args.query, args.domain, args.max_results, rtl=args.rtl)
+            result = search(args.query, args.domain, max_results, rtl=args.rtl)
         except ValueError as exc:
             parser.error(str(exc))
         if args.json:

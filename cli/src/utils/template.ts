@@ -397,9 +397,6 @@ export async function generatePlatformFiles(
     return [];
   }
 
-  await writeFile(skillFilePath, skillContent, 'utf-8');
-  createdFolders.push(platformRoot(config, isGlobal));
-
   await mkdir(dataDir, { recursive: true });
   await copyDataAndScripts(dataDir);
 
@@ -411,6 +408,10 @@ export async function generatePlatformFiles(
   for (const path of await removeLegacyInstall(baseDir, aiType)) {
     console.log(`  Removed legacy install: ${join(baseDir, path)}`);
   }
+
+  // Write SKILL.md last so an interrupted asset copy leaves retries unblocked.
+  await writeFile(skillFilePath, skillContent, 'utf-8');
+  createdFolders.push(platformRoot(config, isGlobal));
 
   return createdFolders;
 }
@@ -485,12 +486,31 @@ export async function planAllPlatformInstallActions(
   return planned;
 }
 
+export interface PlatformInstallFailure {
+  aiType: string;
+  error: string;
+}
+
+export class PartialInstallError extends Error {
+  readonly installedFolders: string[];
+  readonly failures: PlatformInstallFailure[];
+
+  constructor(installedFolders: string[], failures: PlatformInstallFailure[]) {
+    const summary = failures.map(f => `${f.aiType} (${f.error})`).join(', ');
+    super(`Failed to install for ${failures.length} platform(s): ${summary}`);
+    this.name = 'PartialInstallError';
+    this.installedFolders = installedFolders;
+    this.failures = failures;
+  }
+}
+
 /**
  * Generate files for all AI types
  */
 export async function generateAllPlatformFiles(targetDir: string, isGlobal = false, force = false): Promise<string[]> {
   const allFolders = new Set<string>();
   const generatedSkillFiles = new Set<string>();
+  const failures: PlatformInstallFailure[] = [];
 
   for (const aiType of Object.keys(AI_TO_PLATFORM)) {
     try {
@@ -505,12 +525,20 @@ export async function generateAllPlatformFiles(targetDir: string, isGlobal = fal
       const folders = await generatePlatformFiles(targetDir, aiType, isGlobal, force);
       generatedSkillFiles.add(skillFile);
       folders.forEach(f => allFolders.add(f));
-    } catch {
-      // Skip if generation fails for a platform
+    } catch (error) {
+      failures.push({
+        aiType,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 
-  return Array.from(allFolders);
+  const installedFolders = Array.from(allFolders);
+  if (failures.length > 0) {
+    throw new PartialInstallError(installedFolders, failures);
+  }
+
+  return installedFolders;
 }
 
 /**

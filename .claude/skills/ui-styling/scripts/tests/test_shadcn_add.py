@@ -1,6 +1,7 @@
 """Tests for shadcn_add.py"""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, mock_open, patch
@@ -192,9 +193,48 @@ class TestShadcnInstaller:
         # Verify correct command was called
         mock_run.assert_called_once()
         call_args = mock_run.call_args[0][0]
-        assert call_args[:3] == ["npx", "shadcn@2.3.0", "add"]
+        assert call_args[1:3] == ["shadcn@2.3.0", "add"]
         assert "button" in call_args
         assert "card" in call_args
+
+    @patch("shutil.which", return_value="C:/nodejs/npx.CMD")
+    @patch("subprocess.run")
+    def test_npx_resolved_through_path(self, mock_run, mock_which, temp_project):
+        """npx is npx.cmd on Windows; the bare name is not found by CreateProcess."""
+        mock_run.return_value = MagicMock(stdout="", stderr="", returncode=0)
+
+        installer = ShadcnInstaller(project_root=temp_project)
+        installer.add_components(["button"])
+        installer.add_all_components()
+
+        mock_which.assert_called_with("npx")
+        executables = [call[0][0][0] for call in mock_run.call_args_list]
+        assert executables == ["C:/nodejs/npx.CMD"] * 2
+
+    @pytest.mark.parametrize("name", ["x&echo.>marker.txt", "a|b", "a^b", "%PATH%", 'a"b', "a\nb", "(a)", "a!b"])
+    @patch("subprocess.run")
+    def test_add_components_rejects_shell_metacharacters(self, mock_run, name, temp_project):
+        """npx.cmd runs through cmd.exe, so unsafe component names are refused."""
+        installer = ShadcnInstaller(project_root=temp_project)
+        success, message = installer.add_components([name])
+
+        assert success is False
+        assert "Invalid component name" in message
+        mock_run.assert_not_called()
+
+    @patch("subprocess.run")
+    def test_unsafe_shadcn_version_in_package_json_falls_back(self, mock_run, temp_project):
+        """A package.json version with shell metacharacters is not passed to npx."""
+        (temp_project / "package.json").write_text(
+            json.dumps({"devDependencies": {"shadcn": "2.3.0&echo.>pwn.txt"}}),
+            encoding="utf-8",
+        )
+        mock_run.return_value = MagicMock(stdout="", stderr="", returncode=0)
+
+        installer = ShadcnInstaller(project_root=temp_project)
+        assert installer._get_shadcn_version() == "2.3.0"
+        installer.add_components(["button"])
+        assert mock_run.call_args[0][0][1] == "shadcn@2.3.0"
 
     @patch("subprocess.run")
     def test_add_components_subprocess_error(self, mock_run, temp_project):
@@ -283,3 +323,34 @@ class TestShadcnInstaller:
         assert success is True
         assert "button" in message
         assert "card" in message
+
+
+def test_main_survives_non_utf8_stdout(tmp_path):
+    """npx output can contain U+FFFD; printing it must not crash on a cp1252 pipe."""
+    (tmp_path / "components.json").write_text("{}", encoding="utf-8")
+    script = Path(__file__).resolve().parent.parent / "shadcn_add.py"
+    # subprocess.run is replaced, so the real npx is never started.
+    driver = (
+        "import sys, subprocess\n"
+        "from types import SimpleNamespace\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "import shadcn_add\n"
+        "subprocess.run = lambda *a, **k: SimpleNamespace(stdout='done \ufffd', stderr='')\n"
+        "sys.argv = ['shadcn_add.py', 'button', '--project-root', sys.argv[2]]\n"
+        "shadcn_add.main()\n"
+    )
+    env = dict(os.environ)
+    # PYTHONIOENCODING=cp1252 reproduces a Windows console/pipe on any platform.
+    env.update({"PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"})
+    result = subprocess.run(
+        [sys.executable, "-c", driver, str(script.parent), str(tmp_path)],
+        capture_output=True,
+        stdin=subprocess.DEVNULL,
+        env=env,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+    assert "UnicodeEncodeError" not in result.stderr, result.stderr
+    assert result.returncode == 0, result.stderr
+    assert "Successfully added" in result.stdout
