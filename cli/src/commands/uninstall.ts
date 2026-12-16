@@ -1,4 +1,4 @@
-import { readFile, rm, stat } from 'node:fs/promises';
+import { rm, stat } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import chalk from 'chalk';
@@ -8,6 +8,7 @@ import type { AIType, ConcreteAIType } from '../types/index.js';
 import { AI_TYPES, AI_FOLDERS } from '../types/index.js';
 import { detectAIType, getAITypeDescription } from '../utils/detect.js';
 import {
+  isBundledSubSkill,
   listBundledSubSkills,
   loadPlatformConfig,
   platformRoot,
@@ -18,21 +19,6 @@ import { logger } from '../utils/logger.js';
 interface UninstallOptions {
   ai?: AIType;
   global?: boolean;
-}
-
-/**
- * True when dir holds a copy of a bundled sub-skill. Every bundled SKILL.md
- * declares `author: claudekit`, so a user's own folder of the same name
- * (which init leaves alone) is not deleted.
- */
-async function isBundledSubSkill(dir: string): Promise<boolean> {
-  try {
-    const content = await readFile(join(dir, 'SKILL.md'), 'utf-8');
-    const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
-    return /^\s*author:\s*["']?claudekit["']?\s*$/m.test(frontmatter);
-  } catch {
-    return false;
-  }
 }
 
 /**
