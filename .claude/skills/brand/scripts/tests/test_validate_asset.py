@@ -94,3 +94,52 @@ def test_unknown_type_uses_default_minimum_and_unreadable_header_warns(tmp_path)
     _, result = _validate(broken)
     assert result["checks"]["dimensions"]["dimensions"] is None
     assert "Could not read image dimensions from the .jpg header" in result["warnings"]
+
+
+@pytest.mark.parametrize("separator", ["/", "\\"])
+def test_manifest_entry_matches_regardless_of_path_separator(tmp_path, separator):
+    # The documented manifest lists paths with "/", but path.relative() returns
+    # "\" on Windows, so a registered asset was reported as missing there.
+    name = "banner_launch_hero_20251209.png"
+    (tmp_path / "assets" / "banners").mkdir(parents=True)
+    asset = tmp_path / "assets" / "banners" / name
+    asset.write_bytes(_png(1200, 628))
+    (tmp_path / ".assets").mkdir()
+    entry = separator.join(["assets", "banners", name])
+    (tmp_path / ".assets" / "manifest.json").write_text(
+        json.dumps({"assets": [{"path": entry}]}), encoding="utf-8"
+    )
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not available")
+    proc = subprocess.run(
+        [node, str(SCRIPT), "assets/banners/" + name, "--json"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    result = json.loads(proc.stdout)
+    assert result["checks"]["manifest"]["registered"] is True
+    assert "Asset not registered in manifest.json" not in result["warnings"]
+
+
+def test_manifest_entry_without_string_path_is_not_a_match(tmp_path):
+    # An entry with no "path" must not match a file literally named "undefined".
+    (tmp_path / "undefined").write_bytes(b"x")
+    (tmp_path / ".assets").mkdir()
+    (tmp_path / ".assets" / "manifest.json").write_text(
+        json.dumps({"assets": [{"id": 1}, {"path": None}, {"path": 7}]}), encoding="utf-8"
+    )
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not available")
+    proc = subprocess.run(
+        [node, str(SCRIPT), "undefined", "--json"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert json.loads(proc.stdout)["checks"]["manifest"]["registered"] is False
