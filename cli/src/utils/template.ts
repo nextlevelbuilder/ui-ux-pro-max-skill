@@ -261,9 +261,25 @@ export async function listBundledSubSkills(): Promise<string[]> {
   return entries.filter(e => e.isDirectory()).map(e => e.name).sort();
 }
 
+/**
+ * True when dir holds a copy of a bundled sub-skill. Every bundled SKILL.md
+ * declares `author: claudekit`, so a user's own folder of the same name is
+ * neither overwritten by `init --force` nor deleted by uninstall.
+ */
+export async function isBundledSubSkill(dir: string): Promise<boolean> {
+  try {
+    const content = await readFile(join(dir, 'SKILL.md'), 'utf-8');
+    const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+    return /^\s*author:\s*["']?claudekit["']?\s*$/m.test(frontmatter);
+  } catch {
+    return false;
+  }
+}
+
 async function* subSkillsToCopy(skillsParentDir: string, force: boolean): AsyncGenerator<string> {
   for (const name of await listBundledSubSkills()) {
-    if (force || !(await exists(join(skillsParentDir, name)))) {
+    const target = join(skillsParentDir, name);
+    if (!(await exists(target)) || (force && (await isBundledSubSkill(target)))) {
       yield name;
     }
   }
