@@ -63,3 +63,50 @@ test('a global AutoClaw install under ~/.openclaw-autoclaw detects autoclaw', as
   expect(detected).toEqual(['autoclaw']);
   expect(suggested).toBe('autoclaw');
 });
+
+test('.agents alongside .claude suggests all', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'uipro-detect-agents-claude-'));
+  await mkdir(join(scratch, '.agents'));
+  await mkdir(join(scratch, '.claude'));
+
+  const { detected, suggested } = detectAIType(scratch);
+
+  expect(detected).toEqual(['claude', 'antigravity', 'codex', 'universal', 'openclaw']);
+  expect(suggested).toBe('all');
+});
+
+test('.claude alongside .agent and .codex suggests all instead of codex', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'uipro-detect-mixed-3-'));
+  await mkdir(join(scratch, '.claude'));
+  await mkdir(join(scratch, '.agent'));
+  await mkdir(join(scratch, '.codex'));
+
+  const { detected, suggested } = detectAIType(scratch);
+
+  expect(detected).toEqual(['claude', 'antigravity', 'codex']);
+  expect(suggested).toBe('all');
+});
+
+test('.claude, .cursor, .agent and .codex suggest all instead of codex', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'uipro-detect-mixed-4-'));
+  await mkdir(join(scratch, '.claude'));
+  await mkdir(join(scratch, '.cursor'));
+  await mkdir(join(scratch, '.agent'));
+  await mkdir(join(scratch, '.codex'));
+
+  const { detected, suggested } = detectAIType(scratch);
+
+  expect(detected).toEqual(['claude', 'cursor', 'antigravity', 'codex']);
+  expect(suggested).toBe('all');
+});
+
+test('separate .agent and .codex directories without .agents suggest all', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'uipro-detect-agent-codex-'));
+  await mkdir(join(scratch, '.agent'));
+  await mkdir(join(scratch, '.codex'));
+
+  const { detected, suggested } = detectAIType(scratch);
+
+  expect(detected).toEqual(['antigravity', 'codex']);
+  expect(suggested).toBe('all');
+});
