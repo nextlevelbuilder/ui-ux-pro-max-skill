@@ -263,9 +263,11 @@ function checkManifest(filepath) {
 
   try {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
-    const relativePath = path.relative(process.cwd(), filepath);
+    // The manifest lists "/" paths; path.relative() returns "\" on Windows.
+    const toPosix = (p) => p.replace(/\\/g, "/");
+    const relativePath = toPosix(path.relative(process.cwd(), filepath));
     const found = manifest.assets?.find(
-      (a) => a.path === relativePath || a.path === filepath
+      (a) => (typeof a.path === "string" && toPosix(a.path) === relativePath) || a.path === filepath
     );
 
     return {
