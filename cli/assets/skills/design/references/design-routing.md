@@ -13,7 +13,7 @@ When to use each design sub-skill.
 | cip-design | Corporate Identity Program (50 deliverables) | SKILL.md + 3 references + 3 scripts |
 | slides | HTML presentations with Chart.js | SKILL.md + 4 references |
 | banner-design | Banners for social, ads, web, print (22 styles) | SKILL.md + 1 reference |
-| icon-design | SVG icon generation (15 styles, Gemini 3.1 Pro) | SKILL.md + 1 reference + 1 script |
+| icon-design | SVG icon generation (15 styles, Gemini 4 Hydrogen) | SKILL.md + 1 reference + 1 script |
 
 ## Routing by Task Type
 
@@ -82,7 +82,7 @@ When to use each design sub-skill.
 ### Icon Design Tasks
 **→ icon-design**
 
-- Generate SVG icons with AI (Gemini 3.1 Pro Preview)
+- Generate SVG icons with AI (Gemini 4 Hydrogen)
 - Batch icon variations in multiple styles
 - Multi-size export (16px, 24px, 32px, 48px)
 - 15 styles: outlined, filled, duotone, rounded, sharp, gradient, etc.

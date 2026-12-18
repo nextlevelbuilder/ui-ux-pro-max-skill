@@ -10,7 +10,7 @@ image generation API; the image comes back inside the JSON answer, so nothing
 else is downloaded.
 
 Models:
-- Nano Banana (default): gemini-2.5-flash-image - fast, high-volume, low-latency
+- Nano Banana 2.1 (default): gemini-nano-banana-2.1 - high-efficiency image generation
 - Nano Banana Pro (--pro): gemini-3-pro-image - professional quality, advanced reasoning
 - MuAPI Nano Banana (--provider muapi): nano-banana - hosted asynchronous image generation
 - MartLLM (--provider uberllm): google/nano-banana-2-lite - any image model id from
@@ -97,7 +97,7 @@ UBERLLM_API_KEY = os.environ.get("UBERLLM_API_KEY")
 
 # Gemini "Nano Banana" model configurations for image generation
 GEMINI_FLASH = (
-    os.environ.get("GEMINI_FLASH_IMAGE_MODEL") or "gemini-2.5-flash-image"
+    os.environ.get("GEMINI_FLASH_IMAGE_MODEL") or "gemini-nano-banana-2.1"
 )  # Nano Banana: fast, high-volume, low-latency
 GEMINI_PRO = (
     os.environ.get("GEMINI_PRO_IMAGE_MODEL") or "gemini-3-pro-image"
