@@ -259,21 +259,13 @@ function adjustBrightness(hex, percent) {
  * Update design tokens JSON
  */
 function updateDesignTokens(tokens, colors) {
-  // Update brand name
-  const brandName = `ClaudeKit Marketing - ${colors.primary.name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}`;
-  tokens.brand = brandName;
-
-  // Update primitive colors with new names
+  // Add or replace the brand's own color scales. Other palettes and the
+  // file's `brand` name belong to the user and are left as they are.
   tokens.primitive = tokens.primitive || {};
   const primitiveColors = tokens.primitive.color || {};
 
-  // Remove old color keys, add new ones
-  delete primitiveColors.coral;
-  delete primitiveColors.purple;
-  delete primitiveColors.mint;
-
-  // Add new named colors. Skip any role with no base hex rather than crashing
-  // on an unexpected guidelines format.
+  // Skip any role with no base hex rather than crashing on an unexpected
+  // guidelines format.
   for (const role of ['primary', 'secondary', 'accent']) {
     const c = colors[role];
     if (!c.base) {
