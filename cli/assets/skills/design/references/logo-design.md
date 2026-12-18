@@ -115,7 +115,7 @@ logo workflow leaves at the provider default.
 
 MartLLM (formerly UberLLM, still selected with `--provider uberllm`) uses the OpenAI-compatible `POST /v1/images/generations` route with
 `response_format: b64_json`, so the image comes back in the answer and nothing
-else is downloaded. The default model is `google/venice-nano-banana-2-lite`;
+else is downloaded. The default model is `google/nano-banana-2-lite`;
 `--uberllm-model` takes any image model id from
 `https://api.martllm.com/v1/models?type=image` (`GET /v1/models/<id>` shows the
 aspect ratios each model accepts). Live prices: https://martllm.com/models.
