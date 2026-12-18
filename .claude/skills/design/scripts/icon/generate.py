@@ -286,8 +286,7 @@ def generate_icon(prompt, style=None, category=None, name=None,
             model=MODEL,
             contents=full_prompt,
             config=types.GenerateContentConfig(
-                temperature=0.7,
-                max_output_tokens=16384,
+                max_output_tokens=32768,
             )
         )
 
@@ -369,8 +368,7 @@ def generate_batch(prompt, count, output_dir, style=None, color=None,
             model=MODEL,
             contents=full_prompt,
             config=types.GenerateContentConfig(
-                temperature=0.9,
-                max_output_tokens=16384,
+                max_output_tokens=32768,
             )
         )
 
