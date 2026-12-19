@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { parseCssKeywords } from "./cssGenerator";
 import { DEFAULT_FILTERS, filterStyles, withStatusFilter } from "./filterStyles";
 import { parseStylesCSV } from "./parseStyles";
 
@@ -97,4 +98,38 @@ test("parses quoted multiline fields as one record", () => {
   const styles = parseStylesCSV([headers.join(","), multiline].join("\r\n"));
   assert.equal(styles.length, 1);
   assert.equal(styles[0].keywords, "clean\nlayered");
+});
+
+test("CSS values keep the commas inside parentheses", () => {
+  // adapted from Bento Box Grid, Glassmorphism and Bold Typography in data/styles.csv
+  assert.deepEqual(
+    parseCssKeywords(
+      "display: grid, grid-template-columns: repeat(4, 1fr), gap: 16px, border-radius: 24px, box-shadow: 0 4px 6px rgba(0,0,0,0.05)",
+    ),
+    { display: "grid", gap: "16px", borderRadius: "24px", boxShadow: "0 4px 6px rgba(0,0,0,0.05)" },
+  );
+  assert.deepEqual(
+    parseCssKeywords(
+      "background: rgba(255, 255, 255, 0.15), border: 1px solid rgba(255,255,255,0.2), -webkit-backdrop-filter: blur(15px), z-index layering for depth",
+    ),
+    {
+      background: "rgba(255, 255, 255, 0.15)",
+      border: "1px solid rgba(255,255,255,0.2)",
+      WebkitBackdropFilter: "blur(15px)",
+    },
+  );
+  assert.deepEqual(parseCssKeywords("transition: 200ms cubic-bezier(0.25,0,0,1)"), {
+    transition: "200ms cubic-bezier(0.25,0,0,1)",
+  });
+  assert.deepEqual(
+    parseCssKeywords("background: linear-gradient(135deg, rgba(0,0,0,0.2), #FFFFFF), opacity: 0.9"),
+    { background: "linear-gradient(135deg, rgba(0,0,0,0.2), #FFFFFF)", opacity: "0.9" },
+  );
+});
+
+test("an unclosed parenthesis does not swallow the CSS pairs after it", () => {
+  assert.deepEqual(parseCssKeywords("border: 1px solid rgba(0,0,0, gap: 8px"), {
+    border: "1px solid rgba(0",
+    gap: "8px",
+  });
 });

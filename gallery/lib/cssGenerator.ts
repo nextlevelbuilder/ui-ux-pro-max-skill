@@ -32,8 +32,10 @@ export function parseCssKeywords(
   const result: Record<string, string> = {};
   if (!cssTechnical) return result;
 
-  // Match patterns like "property: value"
-  const re = /([\w-]+)\s*:\s*([^,;]+?)(?=\s*[,;]|\s+[\w-]+\s*:|$)/g;
+  // Match patterns like "property: value". A comma or semicolon ends the value,
+  // but not one inside parentheses (nested one deep), so rgba(0,0,0,0.1) and
+  // linear-gradient(135deg, rgba(0,0,0,0.2), #fff) stay whole.
+  const re = /([\w-]+)\s*:\s*((?:\((?:[^()]|\([^()]*\))*\)|[^,;])+?)(?=\s*[,;]|\s+[\w-]+\s*:|$)/g;
   let match;
 
   while ((match = re.exec(cssTechnical)) !== null) {
