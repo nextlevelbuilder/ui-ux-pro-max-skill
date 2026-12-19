@@ -69,7 +69,9 @@ class ShadcnInstaller:
             if ui_dir is None:
                 return []
 
-            return [f.stem for f in ui_dir.glob("*.tsx") if f.is_file()]
+            # With "tsx": false, shadcn writes JavaScript components as .jsx.
+            extension = "tsx" if config.get("tsx", True) else "jsx"
+            return [f.stem for f in ui_dir.glob(f"*.{extension}") if f.is_file()]
         except (json.JSONDecodeError, KeyError, OSError):
             return []
 

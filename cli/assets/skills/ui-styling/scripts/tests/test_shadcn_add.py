@@ -106,6 +106,39 @@ class TestShadcnInstaller:
 
         assert installer.get_installed_components() == ["button"]
 
+    @pytest.fixture
+    def jsx_project(self, temp_project):
+        """A project with "tsx": false, where shadcn writes components as .jsx."""
+        components_json = temp_project / "components.json"
+        config = json.loads(components_json.read_text())
+        components_json.write_text(json.dumps({**config, "tsx": False}))
+        (temp_project / "components" / "ui" / "button.jsx").write_text("export const Button = () => {}")
+        return temp_project
+
+    def test_get_installed_components_reads_jsx_when_tsx_is_false(self, jsx_project):
+        """Components of a JavaScript project are found."""
+        installer = ShadcnInstaller(project_root=jsx_project)
+
+        assert installer.get_installed_components() == ["button"]
+
+    @patch("subprocess.run")
+    def test_add_components_already_installed_as_jsx(self, mock_run, jsx_project):
+        """An installed .jsx component is not added again without --overwrite."""
+        installer = ShadcnInstaller(project_root=jsx_project)
+        success, message = installer.add_components(["button"])
+
+        assert success is False
+        assert "already installed" in message
+        mock_run.assert_not_called()
+
+    def test_list_installed_reads_jsx_when_tsx_is_false(self, jsx_project):
+        """--list shows the components of a JavaScript project."""
+        installer = ShadcnInstaller(project_root=jsx_project)
+        success, message = installer.list_installed()
+
+        assert success is True
+        assert "button" in message
+
     def test_get_installed_components_no_config(self, tmp_path):
         """Test getting installed components without config."""
         installer = ShadcnInstaller(project_root=tmp_path)
