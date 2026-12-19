@@ -1,15 +1,20 @@
-"""Regression test for validate-asset.cjs minimum-dimension checks.
+"""Regression tests for validate-asset.cjs.
 
 The script defined minimum dimensions per asset type and approval-checklist.md
 said it checks them, but it never read an image's size, so an undersized
-banner passed. These tests build minimal image headers for each raster format
-and assert the reported size and the pass/fail verdict.
+banner passed. The dimension tests build minimal image headers for each raster
+format and assert the reported size and the pass/fail verdict.
+
+The naming tests run the examples from references/asset-organization.md
+through the filename check, and check that the filename the script suggests
+for a misnamed asset passes it.
 """
 
 import json
 import shutil
 import struct
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -143,3 +148,69 @@ def test_manifest_entry_without_string_path_is_not_a_match(tmp_path):
         encoding="utf-8",
     )
     assert json.loads(proc.stdout)["checks"]["manifest"]["registered"] is False
+
+
+# The examples in references/asset-organization.md, which the naming check must accept.
+NAMING_GUIDE_EXAMPLES = [
+    "banner_claude-launch_hero-image_20251209_16-9.png",
+    "logo_brand-refresh_horizontal-full-color_20251209.svg",
+    "design_holiday-campaign_email-hero_20251209_dark-mode.psd",
+    "video_product-demo_feature-walkthrough_20251209.mp4",
+    "infographic_evergreen_pricing-comparison_20251209.png",
+]
+
+
+@pytest.mark.parametrize("name", NAMING_GUIDE_EXAMPLES)
+def test_naming_guide_examples_pass_the_filename_check(tmp_path, name):
+    asset = tmp_path / name
+    asset.write_bytes(b"x")
+    _, result = _validate(asset)
+    assert result["checks"]["filename"]["issues"] == []
+
+
+def _suggested(result):
+    prefix = "Suggested filename: "
+    found = [s[len(prefix):] for s in result["suggestions"] if s.startswith(prefix)]
+    return found[0] if found else None
+
+
+@pytest.mark.parametrize(
+    "name,expected",
+    [
+        ("Banner_Claude Launch_Hero Image_20251209_Dark Mode.png", "banner_claude-launch_hero-image_20251209_dark-mode.png"),
+        ("logo_Brand-Refresh_horizontal_20251209_dark.svg", "logo_brand-refresh_horizontal_20251209_dark.svg"),
+        ("banner_caf\u00e9-launch_hero_20251209.PNG", "banner_cafe-launch_hero_20251209.png"),
+        ("banner_launch_hero_2025-12-09.png", "banner_launch_hero_20251209.png"),
+        ("banner_launch_hero_20251209_dark_mobile.png", "banner_launch_hero_20251209_dark-mobile.png"),
+        ("banner__hero_20251209.png", "banner_evergreen_hero_20251209.png"),
+        ("banner_launch_hero_image_20251209.png", "banner_launch_hero-image_20251209.png"),
+        ("banner_launch_hero_2025.12.09.png", "banner_launch_hero_20251209.png"),
+    ],
+)
+def test_suggested_filename_passes_the_check(tmp_path, name, expected):
+    asset = tmp_path / "original" / name
+    asset.parent.mkdir()
+    asset.write_bytes(b"x")
+    _, result = _validate(asset)
+    assert _suggested(result) == expected
+
+    renamed = tmp_path / expected
+    renamed.write_bytes(b"x")
+    _, again = _validate(renamed)
+    assert again["checks"]["filename"]["issues"] == []
+
+
+def test_suggested_filename_uses_today_when_the_name_has_no_date(tmp_path):
+    asset = tmp_path / "original" / "banner_launch_hero_final.png"
+    asset.parent.mkdir()
+    asset.write_bytes(b"x")
+    before = datetime.now(timezone.utc).strftime("%Y%m%d")
+    _, result = _validate(asset)
+    after = datetime.now(timezone.utc).strftime("%Y%m%d")
+    suggested = _suggested(result)
+    assert suggested in {f"banner_launch_hero-final_{before}.png", f"banner_launch_hero-final_{after}.png"}
+
+    renamed = tmp_path / suggested
+    renamed.write_bytes(b"x")
+    _, again = _validate(renamed)
+    assert again["checks"]["filename"]["issues"] == []
