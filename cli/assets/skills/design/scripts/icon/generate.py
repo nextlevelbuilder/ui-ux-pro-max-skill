@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Icon Generation Script using Gemini 3.1 Pro Preview API
+Icon Generation Script using Gemini 4 Hydrogen API
 Generates SVG icons via text generation (SVG is XML text format)
 
-Model: gemini-3.1-pro-preview - best thinking, token efficiency, factual consistency
+Model: gemini-4-hydrogen (override with GEMINI_ICON_MODEL)
 
 Usage:
     python generate.py --prompt "settings gear icon" --style outlined
@@ -54,7 +54,7 @@ except ImportError:
 
 # ============ CONFIGURATION ============
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
-MODEL = "gemini-3.1-pro-preview"
+MODEL = os.environ.get("GEMINI_ICON_MODEL") or "gemini-4-hydrogen"
 
 # Icon styles with SVG-specific instructions
 ICON_STYLES = {
@@ -238,7 +238,7 @@ def _report_no_svg(response, response_text, what="SVG"):
 
 def generate_icon(prompt, style=None, category=None, name=None,
                   color=None, size=24, output_path=None, viewbox=24):
-    """Generate a single SVG icon using Gemini 3.1 Pro Preview"""
+    """Generate a single SVG icon using Gemini"""
 
     if not GEMINI_API_KEY:
         print("Error: GEMINI_API_KEY not set")
@@ -286,8 +286,7 @@ def generate_icon(prompt, style=None, category=None, name=None,
             model=MODEL,
             contents=full_prompt,
             config=types.GenerateContentConfig(
-                temperature=0.7,
-                max_output_tokens=16384,
+                max_output_tokens=32768,
             )
         )
 
@@ -369,8 +368,7 @@ def generate_batch(prompt, count, output_dir, style=None, color=None,
             model=MODEL,
             contents=full_prompt,
             config=types.GenerateContentConfig(
-                temperature=0.9,
-                max_output_tokens=16384,
+                max_output_tokens=32768,
             )
         )
 
@@ -446,7 +444,7 @@ def generate_sizes(prompt, sizes, style=None, color=None, output_dir=None, name=
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Generate SVG icons using Gemini 3.1 Pro Preview"
+        description="Generate SVG icons using Gemini"
     )
     parser.add_argument("--prompt", "-p", type=str, help="Icon description")
     parser.add_argument("--name", "-n", type=str, help="Icon name (for filename)")
