@@ -20,7 +20,8 @@ const path = require("path");
 // Validation rules
 const RULES = {
   naming: {
-    pattern: /^[a-z]+_[a-z0-9-]+_[a-z0-9-]+_\d{8}(_[a-z0-9-]+)?\.[a-z]+$/,
+    // The extension may hold digits: mp4 is one of the video formats below.
+    pattern: /^[a-z]+_[a-z0-9-]+_[a-z0-9-]+_\d{8}(_[a-z0-9-]+)?\.[a-z0-9]+$/,
     description:
       "{type}_{campaign}_{description}_{timestamp}_{variant}.{ext}",
     examples: [
@@ -63,7 +64,7 @@ function parseFilename(filename) {
     campaign: parts[1],
     description: parts[2],
     timestamp: parts[3],
-    variant: parts.length > 4 ? parts[4] : null,
+    variant: parts.length > 4 ? parts.slice(4).join("_") : null,
     extension: path.extname(filename).slice(1).toLowerCase(),
   };
 }
@@ -281,18 +282,41 @@ function checkManifest(filepath) {
 }
 
 /**
- * Generate suggested filename
+ * Kebab-case form of one part of a filename, without accents:
+ * "Claude Launch" -> "claude-launch"
+ */
+function toKebab(value) {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Generate a suggested filename that passes the naming check, with each part in
+ * kebab-case. The first part after the description that is a date becomes the
+ * timestamp (2025-12-09 -> 20251209); parts before it join the description and
+ * parts after it make up the variant. Without a date, every part after the
+ * campaign joins the description and today's date is used.
  */
 function suggestFilename(original, parsed) {
   if (!parsed) return null;
 
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  const type = parsed.type || "asset";
-  const campaign = parsed.campaign || "general";
-  const description = parsed.description || "untitled";
-  const ext = parsed.extension || "png";
+  const rest = [parsed.timestamp, ...(parsed.variant ? parsed.variant.split("_") : [])];
+  const dateAt = rest.findIndex((part) => /^\d{4}[-.]?\d{2}[-.]?\d{2}$/.test(part));
+  const descriptionParts = [parsed.description, ...(dateAt === -1 ? rest : rest.slice(0, dateAt))];
 
-  return `${type}_${campaign}_${description}_${today}.${ext}`;
+  const type = toKebab(parsed.type).replace(/[^a-z]/g, "") || "asset";
+  const campaign = toKebab(parsed.campaign) || "evergreen";
+  const description = toKebab(descriptionParts.join("-")) || "untitled";
+  const timestamp = dateAt === -1 ? today : rest[dateAt].replace(/\D/g, "");
+  const variant = dateAt === -1 ? "" : toKebab(rest.slice(dateAt + 1).join("-"));
+  const ext = parsed.extension.replace(/[^a-z0-9]/g, "") || "png";
+
+  return [type, campaign, description, timestamp, ...(variant ? [variant] : [])].join("_") + `.${ext}`;
 }
 
 /**
