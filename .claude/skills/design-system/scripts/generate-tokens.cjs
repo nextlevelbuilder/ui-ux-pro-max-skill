@@ -60,7 +60,8 @@ function resolveReference(value, tokens) {
     result = result?.[key];
   }
 
-  if (result?.$value) {
+  // 0 and "" are token values too, so test for the key, not a truthy value.
+  if (result?.$value !== undefined) {
     return resolveReference(result.$value, tokens);
   }
 
