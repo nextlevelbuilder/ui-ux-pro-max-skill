@@ -12,6 +12,7 @@ import os
 from html import escape
 from pathlib import Path
 from datetime import datetime
+from urllib.parse import quote
 
 
 def _e(value, default=''):
@@ -649,7 +650,7 @@ def tokens_css_href(output_path=None):
         relative = os.path.relpath(TOKENS_CSS, Path(output_path).resolve().parent)
     except ValueError:  # different drive on Windows: no relative path exists
         return TOKENS_CSS.as_uri()
-    return Path(relative).as_posix()
+    return quote(Path(relative).as_posix())  # folder names may hold "#" or "%"
 
 
 def generate_deck(slides_data, title="Pitch Deck", output_path=None):

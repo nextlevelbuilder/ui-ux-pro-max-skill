@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 SCRIPT = SCRIPTS / "generate-slide.py"
@@ -29,7 +30,18 @@ def test_link_resolves_from_a_custom_output_folder(tmp_path):
 
     assert result.returncode == 0, result.stderr
     href = _href(out.read_text(encoding="utf-8"))
-    assert (out.parent / href).resolve() == TOKENS_CSS.resolve(), href
+    assert (out.parent / unquote(urlsplit(href).path)).resolve() == TOKENS_CSS.resolve(), href
+
+
+def test_link_escapes_special_characters_in_folder_names():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("generate_slide", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.TOKENS_CSS = SCRIPTS / "C# 100%" / "design-tokens.css"
+
+    assert module.tokens_css_href(SCRIPTS / "deck.html") == "C%23%20100%25/design-tokens.css"
 
 
 def test_default_location_keeps_the_existing_link():
