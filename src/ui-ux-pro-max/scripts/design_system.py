@@ -181,7 +181,7 @@ def _resolve_dial(dial_name: str, value) -> dict:
 
 
 # ============ DENSE / INTERNAL APP-SHELL COHERENCE ============
-_HIGH_DENSITY_THRESHOLD = 7
+_HIGH_DENSITY_THRESHOLD = 8
 
 _INTERNAL_TOOL_QUERY_MARKERS = (
     "admin", "back-office", "back office", "backoffice", "operations",
@@ -234,7 +234,7 @@ def _matches_phrase(text: str, markers: tuple) -> bool:
 
 
 def _query_wants_app_shell(query: str, density=None) -> bool:
-    """Return True when the density dial (>=7) or internal-tool query terms signal a dense internal app."""
+    """Return True when the density dial (>=8) or internal-tool query terms signal a dense internal app."""
     if density is not None and density >= _HIGH_DENSITY_THRESHOLD:
         return True
     if _matches_phrase(query, _LANDING_QUERY_MARKERS):
@@ -243,7 +243,7 @@ def _query_wants_app_shell(query: str, density=None) -> bool:
 
 
 def _query_wants_dense_style(query: str, density=None) -> bool:
-    """Return True when high density (>=7) or internal-tool query terms should exclude blur-heavy styles."""
+    """Return True when high density (>=8) or internal-tool query terms should exclude blur-heavy styles."""
     return _query_wants_app_shell(query, density=density)
 
 
