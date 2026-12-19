@@ -8,6 +8,11 @@ spec = importlib.util.spec_from_file_location("html_token_validator", SCRIPT)
 validator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(validator)
 
+GENERATOR = SCRIPT.parent / "generate-slide.py"
+gen_spec = importlib.util.spec_from_file_location("generate_slide", GENERATOR)
+generator = importlib.util.module_from_spec(gen_spec)
+gen_spec.loader.exec_module(generator)
+
 
 @pytest.mark.parametrize("font", ["Inter", "Lato", "Raleway", "Merriweather", "Barlow"])
 @pytest.mark.parametrize("quote", ["'", '"'])
@@ -66,3 +71,27 @@ def test_font_face_rule_may_name_its_family():
     assert _font_errors(face + " h1 { font-family: var(--typography-font-heading); }") == []
     # Only the @font-face block is exempt, not the rules after it.
     assert len(_font_errors(face + " h1 { font-family: 'Space Grotesk'; }")) == 1
+
+
+def _hex_errors(body):
+    html = '<link rel="stylesheet" href="design-tokens.css">' + body
+    result = validator.validate_html(html, Path("slide.html"))
+    return [e for e in result.errors if "hex color" in e]
+
+
+@pytest.mark.parametrize("ref", ["&#9670;", "&#10003;", "&#169;", "&#8212;"])
+def test_numeric_character_reference_is_not_a_hex_color(ref):
+    assert _hex_errors(f'<div style="font-size: 80px;">{ref}</div>') == []
+
+
+@pytest.mark.parametrize("color", ["#FF0000", "#3B82F6"])
+def test_hex_color_next_to_a_character_reference_is_still_flagged(color):
+    errors = _hex_errors(f'<div style="color: {color};">&#9670;</div>')
+    assert errors == [f"Hardcoded hex color in inline style: {color}"]
+
+
+def test_generated_solution_slide_passes():
+    # generate-slide.py draws the solution slide's diamond as &#9670; next to an inline style.
+    html = generator.generate_deck([{"type": "solution"}], "Deck")
+    result = validator.validate_html(html, Path("deck.html"))
+    assert result.errors == []

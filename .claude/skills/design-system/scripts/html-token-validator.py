@@ -63,7 +63,8 @@ ASSET_DIRS = {
 
 # Patterns that indicate hardcoded values (should use tokens)
 FORBIDDEN_PATTERNS = [
-    (r'#[0-9A-Fa-f]{3,8}\b', 'hex color'),
+    # Not after &: &#9670; is a character reference, not the color #9670.
+    (r'(?<!&)#[0-9A-Fa-f]{3,8}\b', 'hex color'),
     (r'rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)', 'rgb color'),
     (r'rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*[\d.]+\s*\)', 'rgba color'),
     (r'hsl\([^)]+\)', 'hsl color'),
