@@ -1,7 +1,9 @@
-"""Check the starter colors emitted by the public token generator."""
+"""Check the CSS emitted by the public token generator."""
 
+import json
 import re
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -52,3 +54,43 @@ class StarterColorsTest(unittest.TestCase):
                 with self.subTest(scope=scope, background=background):
                     low, high = sorted((luminance(colors[text]), luminance(colors[background])))
                     self.assertGreaterEqual((high + 0.05) / (low + 0.05), 4.5)
+
+
+class ReferenceTest(unittest.TestCase):
+    def test_reference_to_a_zero_or_empty_value(self):
+        # A numeric 0 and "" are values like any other: a reference to them,
+        # in the light or the dark theme, must not print the token object.
+        tokens = {
+            "primitive": {
+                "layer": {"base": {"$type": "number", "$value": 0}},
+                "opacity": {
+                    "none": {"$type": "number", "$value": 0},
+                    "half": {"$type": "number", "$value": 0.5},
+                },
+                "font": {"features": {"$type": "string", "$value": ""}},
+            },
+            "semantic": {
+                "z": {
+                    "base": {"$value": "{primitive.layer.base}"},
+                    "page": {"$value": "{semantic.z.base}"},
+                },
+                "overlay": {"dim": {"$value": "{primitive.opacity.half}"}},
+                "text": {"features": {"$value": "{primitive.font.features}"}},
+            },
+            "dark": {"semantic": {"overlay": {"dim": {"$value": "{primitive.opacity.none}"}}}},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "tokens.json"
+            config.write_text(json.dumps(tokens), encoding="utf-8")
+            css = subprocess.check_output(
+                ["node", str(SKILL / "scripts/generate-tokens.cjs"), "--config", str(config)],
+                encoding="utf-8",
+            )
+        light, _, dark = css.partition("/* === DARK MODE === */")
+        declaration = r"(--[\w-]+):\s*([^;]*);"
+        light_values, dark_values = dict(re.findall(declaration, light)), dict(re.findall(declaration, dark))
+        self.assertEqual(light_values.get("--z-base"), "0")
+        self.assertEqual(light_values.get("--z-page"), "0")
+        self.assertEqual(light_values.get("--text-features"), "")
+        self.assertEqual(light_values.get("--overlay-dim"), "0.5")
+        self.assertEqual(dark_values.get("--overlay-dim"), "0")
