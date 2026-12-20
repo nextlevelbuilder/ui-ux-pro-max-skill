@@ -50,7 +50,7 @@ Choose the smallest search mode that matches the request:
 
 1. **New project/page or system-wide visual direction** → use `--design-system`.
 2. **Targeted concern or component bug** → use one explicit `--domain`.
-3. **Known implementation stack** → use `--stack`; add a separate domain search only for a distinct design concern.
+3. **Implementation question in a known stack** → use `--stack`. For a component bug in a known stack, run the `--domain` search from item 2 first, then `--stack` for implementation details.
 
 Write each query around **one dominant intent**, using **2–5 meaningful terms** plus one useful constraint such as product, platform, or interaction. Do not combine unrelated checklist topics into one query.
 
