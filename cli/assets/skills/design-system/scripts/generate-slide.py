@@ -553,6 +553,18 @@ def generate_metrics_slide(data):
     '''
 
 
+def _bar_height(value):
+    """Bar height as an int percentage.
+
+    Accepts ints, floats and numeric strings such as "62.5" or "75%".
+    A value that is not a finite number draws an empty bar.
+    """
+    try:
+        return int(float(str(value).strip().rstrip('%')))
+    except (ValueError, OverflowError):
+        return 0
+
+
 def generate_chart_slide(data):
     """Chart slide with CSS bar chart"""
     bars = data.get('bars', [
@@ -563,8 +575,8 @@ def generate_chart_slide(data):
     ])
 
     bars_html = ''.join([f'''
-        <div class="bar" style="height: {int(b.get('value', 0))}%;">
-            <span class="bar-value">{_e(b.get('display', str(b.get('value', 0)) + '%'))}</span>
+        <div class="bar" style="height: {_bar_height(b.get('value', 0))}%;">
+            <span class="bar-value">{_e(b.get('display', str(b.get('value', 0)).strip().rstrip('%') + '%'))}</span>
             <span class="bar-label">{_e(b.get('label', ''))}</span>
         </div>
     ''' for b in bars])
