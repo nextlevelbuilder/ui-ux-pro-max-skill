@@ -230,6 +230,33 @@ def _load_decision_csv(csv_type):
     return {row[config["key_col"]]: row for row in data if config["key_col"] in row}
 
 
+# Goals tried first, in the order search_with_context has always tried them;
+# the other goals in slide-layout-logic.csv follow in file order.
+GOAL_ORDER = ["problem", "solution", "cta", "hook", "traction"]
+# Other words a query may use for a goal ("call to action" is read as "cta")
+GOAL_WORDS = {
+    "hook": ["title"],
+    "traction": ["metric"],
+}
+
+
+def infer_goal(query):
+    """
+    Name the slide goal a query asks for: a goal from slide-layout-logic.csv,
+    or one of GOAL_WORDS, matched as a whole word (plurals allowed). Hyphens and
+    underscores split words, so "problem-solution" names problem and solution.
+    Falls back to "features", the row get_layout_for_goal uses for an unknown goal.
+    """
+    text = re.sub(r"\bcalls?[\s_-]+to[\s_-]+actions?\b", "cta", query.lower())
+    words = set(re.findall(r"[^\W_]+", text))
+    goals = GOAL_ORDER + [g for g in _load_decision_csv("layout-logic") if g not in GOAL_ORDER]
+    for goal in goals:
+        for word in [goal] + GOAL_WORDS.get(goal, []):
+            if words & {word, word + "s", word + "es"}:
+                return goal
+    return "features"
+
+
 def get_layout_for_goal(goal, previous_emotion=None):
     """
     Get layout recommendation based on slide goal.
@@ -369,18 +396,7 @@ def search_with_context(query, slide_position=1, total_slides=9, previous_emotio
     # Get base results from existing BM25 search
     base_results = search_all(query, max_results=2)
 
-    # Detect likely slide goal from query
-    goal = detect_domain(query.lower())
-    if "problem" in query.lower():
-        goal = "problem"
-    elif "solution" in query.lower():
-        goal = "solution"
-    elif "cta" in query.lower() or "call to action" in query.lower():
-        goal = "cta"
-    elif "hook" in query.lower() or "title" in query.lower():
-        goal = "hook"
-    elif "traction" in query.lower() or "metric" in query.lower():
-        goal = "traction"
+    goal = infer_goal(query)
 
     # Enrich with contextual recommendations
     context = {
