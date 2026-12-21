@@ -1560,17 +1560,25 @@ MAX_SLUG_LENGTH = 80
 def safe_slug(name, fallback: str = "default") -> str:
     """Slugify a name into a single safe path segment.
 
-    Only [a-z0-9_-] survives; every other character (including '/', '\\' and
-    '.') collapses into '-'. This makes path traversal via project/page names
+    Only letters, digits, combining marks, '_' and '-' survive (Unicode included,
+    so non-ASCII names stay distinct); every other character (including '/', '\\'
+    and '.') collapses into '-'. This makes path traversal via project/page names
     (e.g. "../../etc") impossible — the slug can never leave its parent dir.
 
-    Slugs longer than MAX_SLUG_LENGTH are cut and end with a short hash of
+    Slugs longer than MAX_SLUG_LENGTH bytes are cut and end with a short hash of
     the full slug, so long names still map to distinct, writable paths.
     """
-    slug = re.sub(r'[^a-z0-9_-]+', '-', str(name).lower()).strip('-')
-    if len(slug) > MAX_SLUG_LENGTH:
-        digest = hashlib.sha1(slug.encode("utf-8")).hexdigest()[:8]
-        slug = f"{slug[:MAX_SLUG_LENGTH - 9].rstrip('-')}-{digest}"
+    name = unicodedata.normalize("NFC", str(name).lower())
+    # \w drops combining marks (Devanagari, Thai, Arabic vowel signs), which would
+    # merge e.g. कि and की; keep them attached to their base letter
+    kept = "".join(c if c.isalnum() or c in "_-" or unicodedata.category(c).startswith("M") else "-"
+                   for c in name)
+    slug = re.sub(r'-+', '-', kept).strip('-')
+    # File name limits count bytes, and a non-ASCII character takes 2 to 4 of them
+    raw = slug.encode("utf-8")
+    if len(raw) > MAX_SLUG_LENGTH:
+        digest = hashlib.sha1(raw).hexdigest()[:8]
+        slug = f"{raw[:MAX_SLUG_LENGTH - 9].decode('utf-8', 'ignore').rstrip('-')}-{digest}"
     return slug or fallback
 
 
