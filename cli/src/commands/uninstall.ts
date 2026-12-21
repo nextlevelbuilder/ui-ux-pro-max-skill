@@ -8,6 +8,7 @@ import type { AIType, ConcreteAIType } from '../types/index.js';
 import { AI_TYPES, AI_FOLDERS } from '../types/index.js';
 import { detectAIType, getAITypeDescription } from '../utils/detect.js';
 import {
+  isBundledSubSkill,
   listBundledSubSkills,
   loadPlatformConfig,
   platformRoot,
@@ -77,6 +78,7 @@ export async function removeSkillDir(
       const skillDir = join(baseDir, parent, name);
       try {
         await stat(skillDir);
+        if (name !== 'ui-ux-pro-max' && !(await isBundledSubSkill(skillDir))) continue;
         await rm(skillDir, { recursive: true, force: true });
         removed.push(`${parent.replaceAll('\\', '/')}/${name}`);
       } catch (err: unknown) {

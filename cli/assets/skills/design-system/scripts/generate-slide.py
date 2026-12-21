@@ -8,9 +8,11 @@ NO hardcoded colors, fonts, or spacing allowed
 
 import argparse
 import json
+import os
 from html import escape
 from pathlib import Path
 from datetime import datetime
+from urllib.parse import quote
 
 
 def _e(value, default=''):
@@ -551,6 +553,18 @@ def generate_metrics_slide(data):
     '''
 
 
+def _bar_height(value):
+    """Bar height as an int percentage.
+
+    Accepts ints, floats and numeric strings such as "62.5" or "75%".
+    A value that is not a finite number draws an empty bar.
+    """
+    try:
+        return int(float(str(value).strip().rstrip('%')))
+    except (ValueError, OverflowError):
+        return 0
+
+
 def generate_chart_slide(data):
     """Chart slide with CSS bar chart"""
     bars = data.get('bars', [
@@ -561,8 +575,8 @@ def generate_chart_slide(data):
     ])
 
     bars_html = ''.join([f'''
-        <div class="bar" style="height: {int(b.get('value', 0))}%;">
-            <span class="bar-value">{_e(b.get('display', str(b.get('value', 0)) + '%'))}</span>
+        <div class="bar" style="height: {_bar_height(b.get('value', 0))}%;">
+            <span class="bar-value">{_e(b.get('display', str(b.get('value', 0)).strip().rstrip('%') + '%'))}</span>
             <span class="bar-label">{_e(b.get('label', ''))}</span>
         </div>
     ''' for b in bars])
@@ -634,7 +648,24 @@ SLIDE_GENERATORS = {
 }
 
 
-def generate_deck(slides_data, title="Pitch Deck"):
+def tokens_css_href(output_path=None):
+    """Href from the generated deck to design-tokens.css.
+
+    The link is relative to the folder the deck is written to, so a deck saved
+    with --output anywhere in the project still loads the tokens. Without an
+    output path the default location (assets/designs/slides) is assumed.
+    """
+    default = "../../../assets/design-tokens.css"
+    if output_path is None:
+        return default
+    try:
+        relative = os.path.relpath(TOKENS_CSS, Path(output_path).resolve().parent)
+    except ValueError:  # different drive on Windows: no relative path exists
+        return TOKENS_CSS.as_uri()
+    return quote(Path(relative).as_posix())  # folder names may hold "#" or "%"
+
+
+def generate_deck(slides_data, title="Pitch Deck", output_path=None):
     """Generate complete deck from slide data list"""
     slides_html = ""
     for slide in slides_data:
@@ -645,8 +676,8 @@ def generate_deck(slides_data, title="Pitch Deck"):
         else:
             print(f"Warning: Unknown slide type '{slide_type}'")
 
-    # Calculate relative path to tokens CSS
-    tokens_rel_path = "../../../assets/design-tokens.css"
+    # Relative path to tokens CSS, from where the deck will be saved
+    tokens_rel_path = tokens_css_href(output_path)
 
     return SLIDE_TEMPLATE.format(
         title=escape(str(title)),
@@ -744,10 +775,9 @@ def main():
             }
         ]
 
-        html = generate_deck(demo_slides, "ClaudeKit Marketing - Pitch Deck")
-
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         output_path = OUTPUT_DIR / f"demo-pitch-{datetime.now().strftime('%y%m%d')}.html"
+        html = generate_deck(demo_slides, "ClaudeKit Marketing - Pitch Deck", output_path)
         output_path.write_text(html, encoding='utf-8')
         print(f"Demo deck generated: {output_path}")
 
@@ -755,9 +785,8 @@ def main():
         with open(args.json, 'r', encoding='utf-8') as f:
             data = json.load(f)
 
-        html = generate_deck(data.get('slides', []), data.get('title', 'Presentation'))
-
         output_path = Path(args.output) if args.output else OUTPUT_DIR / f"deck-{datetime.now().strftime('%y%m%d-%H%M')}.html"
+        html = generate_deck(data.get('slides', []), data.get('title', 'Presentation'), output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(html, encoding='utf-8')
         print(f"Deck generated: {output_path}")

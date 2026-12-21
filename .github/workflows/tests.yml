@@ -6,8 +6,11 @@ on:
       - 'README.md'
       - 'README.zh.md'
       - '.claude/skills/**'
+      - 'cli/assets/data/**'
+      - 'cli/assets/scripts/**'
       - 'cli/assets/skills/**'
       - 'cli/assets/templates/**'
+      - 'cli/scripts/**'
       - 'cli/src/**'
       - 'cli/tests/**'
       - 'cli/package.json'
@@ -79,3 +82,32 @@ jobs:
           name: playwright-report
           path: cli/playwright-report/
           retention-days: 7
+
+  tarball-smoke:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build CLI package
+        working-directory: cli
+        run: |
+          npm ci
+          npm run build
+
+      - name: Smoke-test npm tarball in isolated install
+        working-directory: cli
+        run: npm run smoke:tarball

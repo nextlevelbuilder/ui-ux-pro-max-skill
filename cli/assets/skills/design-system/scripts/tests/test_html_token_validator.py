@@ -1,0 +1,97 @@
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parent.parent / "html-token-validator.py"
+spec = importlib.util.spec_from_file_location("html_token_validator", SCRIPT)
+validator = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(validator)
+
+GENERATOR = SCRIPT.parent / "generate-slide.py"
+gen_spec = importlib.util.spec_from_file_location("generate_slide", GENERATOR)
+generator = importlib.util.module_from_spec(gen_spec)
+gen_spec.loader.exec_module(generator)
+
+
+@pytest.mark.parametrize("font", ["Inter", "Lato", "Raleway", "Merriweather", "Barlow"])
+@pytest.mark.parametrize("quote", ["'", '"'])
+def test_hardcoded_font_is_flagged(font, quote):
+    html = (
+        '<link rel="stylesheet" href="design-tokens.css">'
+        f"<style>body {{ font-family: {quote}{font}{quote}, sans-serif; }}</style>"
+    )
+    result = validator.validate_html(html, Path("slide.html"))
+    assert any("hardcoded font" in e for e in result.errors)
+
+
+def _font_errors(css):
+    html = '<link rel="stylesheet" href="design-tokens.css">' f"<style>{css}</style>"
+    result = validator.validate_html(html, Path("slide.html"))
+    return [e for e in result.errors if "hardcoded font" in e]
+
+
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        "font-family: 'Space Grotesk';",  # the WRONG example in SKILL.md
+        'font-family: "Inter";',
+        "font-family: Inter, sans-serif;",
+        "font-family: Georgia;",
+        pytest.param("font-family:\n    'Inter',\n    sans-serif;", id="next-line-stack"),
+    ],
+)
+def test_font_family_without_a_token_is_flagged(declaration):
+    assert _font_errors(f"h1 {{ {declaration} }}")
+
+
+def test_font_family_in_an_inline_style_is_flagged():
+    html = (
+        '<link rel="stylesheet" href="design-tokens.css">'
+        "<h1 style=\"font-family: 'Space Grotesk'\">Title</h1>"
+    )
+    result = validator.validate_html(html, Path("slide.html"))
+    assert any("hardcoded font in inline style" in e for e in result.errors)
+
+
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        "font-family: var(--typography-font-heading);",
+        "font-family:var(--typography-font-body), sans-serif;",
+        "font-family: inherit;",
+    ],
+)
+def test_font_family_from_a_token_or_keyword_passes(declaration):
+    assert _font_errors(f"h1 {{ {declaration} }}") == []
+
+
+def test_font_face_rule_may_name_its_family():
+    face = "@font-face { font-family: 'Space Grotesk'; src: url(sg.woff2); }"
+    assert _font_errors(face + " h1 { font-family: var(--typography-font-heading); }") == []
+    # Only the @font-face block is exempt, not the rules after it.
+    assert len(_font_errors(face + " h1 { font-family: 'Space Grotesk'; }")) == 1
+
+
+def _hex_errors(body):
+    html = '<link rel="stylesheet" href="design-tokens.css">' + body
+    result = validator.validate_html(html, Path("slide.html"))
+    return [e for e in result.errors if "hex color" in e]
+
+
+@pytest.mark.parametrize("ref", ["&#9670;", "&#10003;", "&#169;", "&#8212;"])
+def test_numeric_character_reference_is_not_a_hex_color(ref):
+    assert _hex_errors(f'<div style="font-size: 80px;">{ref}</div>') == []
+
+
+@pytest.mark.parametrize("color", ["#FF0000", "#3B82F6"])
+def test_hex_color_next_to_a_character_reference_is_still_flagged(color):
+    errors = _hex_errors(f'<div style="color: {color};">&#9670;</div>')
+    assert errors == [f"Hardcoded hex color in inline style: {color}"]
+
+
+def test_generated_solution_slide_passes():
+    # generate-slide.py draws the solution slide's diamond as &#9670; next to an inline style.
+    html = generator.generate_deck([{"type": "solution"}], "Deck")
+    result = validator.validate_html(html, Path("deck.html"))
+    assert result.errors == []

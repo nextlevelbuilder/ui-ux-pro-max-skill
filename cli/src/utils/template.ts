@@ -71,6 +71,7 @@ const AI_TO_PLATFORM: Record<string, string> = {
   codewhale: 'codewhale',
   zcode: 'zcode',
   kimi: 'kimi',
+  minimax: 'minimax',
   amazonq: 'amazonq',
   openclaw: 'openclaw',
   autoclaw: 'autoclaw',
@@ -261,6 +262,30 @@ export async function listBundledSubSkills(): Promise<string[]> {
 }
 
 /**
+ * True when dir holds a copy of a bundled sub-skill. Every bundled SKILL.md
+ * declares `author: claudekit`, so a user's own folder of the same name is
+ * neither overwritten by `init --force` nor deleted by uninstall.
+ */
+export async function isBundledSubSkill(dir: string): Promise<boolean> {
+  try {
+    const content = await readFile(join(dir, 'SKILL.md'), 'utf-8');
+    const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+    return /^\s*author:\s*["']?claudekit["']?\s*$/m.test(frontmatter);
+  } catch {
+    return false;
+  }
+}
+
+async function* subSkillsToCopy(skillsParentDir: string, force: boolean): AsyncGenerator<string> {
+  for (const name of await listBundledSubSkills()) {
+    const target = join(skillsParentDir, name);
+    if (!(await exists(target)) || (force && (await isBundledSubSkill(target)))) {
+      yield name;
+    }
+  }
+}
+
+/**
  * Paths of an earlier layout of aiType that exist under baseDir: the old skill
  * file, the orchestrator folder and the bundled sub-skills left next to it.
  * A sub-skill folder only counts when it holds a SKILL.md, so a user's own
@@ -302,11 +327,8 @@ export async function removeLegacyInstall(baseDir: string, aiType: string): Prom
  */
 async function copySubSkills(skillsParentDir: string, force: boolean): Promise<void> {
   const skillsSource = join(ASSETS_DIR, 'skills');
-  if (!(await exists(skillsSource))) return;
-
-  for (const name of await listBundledSubSkills()) {
+  for await (const name of subSkillsToCopy(skillsParentDir, force)) {
     const target = join(skillsParentDir, name);
-    if (await exists(target) && !force) continue;
     await mkdir(target, { recursive: true });
     await cp(join(skillsSource, name), target, { recursive: true });
   }
@@ -391,9 +413,6 @@ export async function generatePlatformFiles(
     return [];
   }
 
-  await writeFile(skillFilePath, skillContent, 'utf-8');
-  createdFolders.push(platformRoot(config, isGlobal));
-
   await mkdir(dataDir, { recursive: true });
   await copyDataAndScripts(dataDir);
 
@@ -405,6 +424,10 @@ export async function generatePlatformFiles(
   for (const path of await removeLegacyInstall(baseDir, aiType)) {
     console.log(`  Removed legacy install: ${join(baseDir, path)}`);
   }
+
+  // Write SKILL.md last so an interrupted asset copy leaves retries unblocked.
+  await writeFile(skillFilePath, skillContent, 'utf-8');
+  createdFolders.push(platformRoot(config, isGlobal));
 
   return createdFolders;
 }
@@ -430,7 +453,10 @@ export async function planPlatformInstallActions(
   actions.push(`Would write: ${skillFilePath}`);
   actions.push(`Would copy data + scripts: ${dataDir}`);
 
-  const subSkills = await listBundledSubSkills();
+  const subSkills: string[] = [];
+  for await (const name of subSkillsToCopy(skillsParentDir, force)) {
+    subSkills.push(name);
+  }
   if (subSkills.length > 0) {
     actions.push(
       `Would copy ${subSkills.length} sub-skills (${subSkills.join(', ')}): ${skillsParentDir}`
@@ -476,12 +502,31 @@ export async function planAllPlatformInstallActions(
   return planned;
 }
 
+export interface PlatformInstallFailure {
+  aiType: string;
+  error: string;
+}
+
+export class PartialInstallError extends Error {
+  readonly installedFolders: string[];
+  readonly failures: PlatformInstallFailure[];
+
+  constructor(installedFolders: string[], failures: PlatformInstallFailure[]) {
+    const summary = failures.map(f => `${f.aiType} (${f.error})`).join(', ');
+    super(`Failed to install for ${failures.length} platform(s): ${summary}`);
+    this.name = 'PartialInstallError';
+    this.installedFolders = installedFolders;
+    this.failures = failures;
+  }
+}
+
 /**
  * Generate files for all AI types
  */
 export async function generateAllPlatformFiles(targetDir: string, isGlobal = false, force = false): Promise<string[]> {
   const allFolders = new Set<string>();
   const generatedSkillFiles = new Set<string>();
+  const failures: PlatformInstallFailure[] = [];
 
   for (const aiType of Object.keys(AI_TO_PLATFORM)) {
     try {
@@ -496,12 +541,20 @@ export async function generateAllPlatformFiles(targetDir: string, isGlobal = fal
       const folders = await generatePlatformFiles(targetDir, aiType, isGlobal, force);
       generatedSkillFiles.add(skillFile);
       folders.forEach(f => allFolders.add(f));
-    } catch {
-      // Skip if generation fails for a platform
+    } catch (error) {
+      failures.push({
+        aiType,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 
-  return Array.from(allFolders);
+  const installedFolders = Array.from(allFolders);
+  if (failures.length > 0) {
+    throw new PartialInstallError(installedFolders, failures);
+  }
+
+  return installedFolders;
 }
 
 /**

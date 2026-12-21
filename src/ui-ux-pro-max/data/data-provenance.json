@@ -8,6 +8,204 @@
   "records": [
     {
       "entityKind": "dataset-contract",
+      "entityId": "form-error-handling-behavior",
+      "sourceFile": "ux-guidelines.csv",
+      "sourceKey": {
+        "Scope": "No 35 and 131-141; Category, Issue, Platform, Description, Do, Don't, code-example, and Severity fields",
+        "Boundary": "Sources disagree on validation timing: Baymard re-checks a field that already shows an error while the user types, the Ontario Design System re-validates on blur, and GOV.UK validates on submit. Rows 131-132 only require that an error never appears before the user has entered data and never outlives its cause. Row 138 restates a WCAG 3 working-draft supplemental requirement (status developing) and the WCAG 2.2 Understanding note on timed messages; it is not a WCAG 2.2 success criterion. Row 133 leaves secret fields such as passwords to the product's security policy. Row 141 follows the WAI-ARIA APG modal dialog pattern and does not assert native dialog behavior. Row 35 changes only its good code example."
+      },
+      "status": "active",
+      "verifiedAt": "2026-11-21",
+      "sla": "needs-review",
+      "appliesTo": [
+        "search",
+        "design-guidance"
+      ],
+      "sources": [
+        {
+          "type": "official",
+          "ref": "https://baymard.com/blog/inline-form-validation"
+        },
+        {
+          "type": "official",
+          "ref": "https://designsystem.ontario.ca/components/detail/live-validation.html"
+        },
+        {
+          "type": "official",
+          "ref": "https://design-system.service.gov.uk/patterns/validation/"
+        },
+        {
+          "type": "official",
+          "ref": "https://design-system.service.gov.uk/components/error-message/"
+        },
+        {
+          "type": "official",
+          "ref": "https://design-system.service.gov.uk/components/button/"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.nngroup.com/articles/error-message-guidelines/"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.nngroup.com/articles/ten-usability-heuristics/"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.nngroup.com/articles/confirmation-dialog/"
+        },
+        {
+          "type": "official",
+          "ref": "https://github.com/vercel-labs/web-interface-guidelines"
+        },
+        {
+          "type": "official",
+          "ref": "https://github.com/w3c/wcag3/blob/main/guidelines/groups/error-handling/correct-errors/error-messages-persistent.md"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+        }
+      ]
+    },
+    {
+      "entityKind": "dataset-contract",
+      "entityId": "map-ux-guidelines",
+      "sourceFile": "ux-guidelines.csv",
+      "sourceKey": {
+        "Scope": "No 121-130; Category, Issue, Platform, Description, Do, Don't, code-example, and Severity fields",
+        "Boundary": "Web maps drawn with MapLibre GL JS, Mapbox GL JS, Leaflet or OpenLayers. Attribution rows restate published provider requirements and are not legal advice; check the terms of the tiles actually used. Color and normalization rows apply to thematic data layers, not basemap styling. Code examples use the MapLibre GL JS API."
+      },
+      "status": "active",
+      "verifiedAt": "2026-11-18",
+      "sla": "needs-review",
+      "appliesTo": [
+        "search",
+        "design-guidance"
+      ],
+      "sources": [
+        {
+          "type": "official",
+          "ref": "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines"
+        },
+        {
+          "type": "official",
+          "ref": "https://docs.mapbox.com/help/dive-deeper/attribution/"
+        },
+        {
+          "type": "official",
+          "ref": "https://maplibre.org/maplibre-gl-js/docs/API/classes/AttributionControl/"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html"
+        },
+        {
+          "type": "official",
+          "ref": "https://leafletjs.com/examples/accessibility/"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html"
+        },
+        {
+          "type": "official",
+          "ref": "https://github.com/axismaps/colorbrewer"
+        },
+        {
+          "type": "official",
+          "ref": "https://pro.arcgis.com/en/pro-app/latest/help/mapping/layer-properties/graduated-colors.htm"
+        },
+        {
+          "type": "official",
+          "ref": "https://earthobservatory.nasa.gov/blogs/elegantfigures/2013/08/12/subtleties-of-color-part-3-of-6/"
+        },
+        {
+          "type": "official",
+          "ref": "https://maplibre.org/maplibre-gl-js/docs/API/classes/Popup/"
+        },
+        {
+          "type": "official",
+          "ref": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+        },
+        {
+          "type": "official",
+          "ref": "https://docs.mapbox.com/help/troubleshooting/working-with-large-geojson-data/"
+        },
+        {
+          "type": "official",
+          "ref": "https://maplibre.org/maplibre-gl-js/docs/examples/create-and-style-clusters/"
+        },
+        {
+          "type": "official",
+          "ref": "https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AnimationOptions/"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/WCAG22/Techniques/css/C39"
+        }
+      ]
+    },
+    {
+      "entityKind": "dataset-contract",
+      "entityId": "map-geographic-chart-guidance",
+      "sourceFile": "charts.csv",
+      "sourceKey": {
+        "Scope": "No 6; When NOT to Use and Color Guidance fields",
+        "Boundary": "Choropleth normalization, ramp choice and attribution notes for the Geographic Data row; detailed map rules live in ux-guidelines.csv rows 121-130."
+      },
+      "status": "active",
+      "verifiedAt": "2026-11-18",
+      "sla": "needs-review",
+      "appliesTo": [
+        "search",
+        "design-guidance"
+      ],
+      "sources": [
+        {
+          "type": "official",
+          "ref": "https://pro.arcgis.com/en/pro-app/latest/help/mapping/layer-properties/graduated-colors.htm"
+        },
+        {
+          "type": "official",
+          "ref": "https://github.com/axismaps/colorbrewer"
+        },
+        {
+          "type": "official",
+          "ref": "https://earthobservatory.nasa.gov/blogs/elegantfigures/2013/08/12/subtleties-of-color-part-3-of-6/"
+        },
+        {
+          "type": "official",
+          "ref": "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines"
+        }
+      ]
+    },
+    {
+      "entityKind": "dataset-contract",
       "entityId": "ime-composition-enter",
       "sourceFile": "ux-guidelines.csv",
       "sourceKey": {
@@ -808,6 +1006,76 @@
       ]
     },
     {
+      "entityKind": "reasoning",
+      "entityId": "gis-web-map-dashboard",
+      "sourceFile": "ui-reasoning.csv",
+      "sourceKey": {
+        "UI_Category": "GIS / Web Map Dashboard"
+      },
+      "status": "active",
+      "verifiedAt": "2026-11-18",
+      "sla": "needs-review",
+      "appliesTo": [
+        "design-system"
+      ],
+      "confidence": 0.88,
+      "sources": [
+        {
+          "type": "derived",
+          "ref": "products.csv#Product Type=GIS / Web Map Dashboard"
+        },
+        {
+          "type": "derived",
+          "ref": "colors.csv#Product Type=GIS / Web Map Dashboard"
+        },
+        {
+          "type": "derived",
+          "ref": "ux-guidelines.csv#Category=Maps"
+        },
+        {
+          "type": "official",
+          "ref": "https://osmfoundation.org/wiki/Licence/Attribution_Guidelines"
+        },
+        {
+          "type": "official",
+          "ref": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html"
+        }
+      ]
+    },
+    {
+      "entityKind": "reasoning",
+      "entityId": "earth-observation-imagery-viewer",
+      "sourceFile": "ui-reasoning.csv",
+      "sourceKey": {
+        "UI_Category": "Earth Observation / Satellite Imagery Viewer"
+      },
+      "status": "active",
+      "verifiedAt": "2026-11-18",
+      "sla": "needs-review",
+      "appliesTo": [
+        "design-system"
+      ],
+      "confidence": 0.86,
+      "sources": [
+        {
+          "type": "derived",
+          "ref": "products.csv#Product Type=Earth Observation / Satellite Imagery Viewer"
+        },
+        {
+          "type": "derived",
+          "ref": "colors.csv#Product Type=Earth Observation / Satellite Imagery Viewer"
+        },
+        {
+          "type": "derived",
+          "ref": "ux-guidelines.csv#Category=Maps"
+        },
+        {
+          "type": "official",
+          "ref": "https://earthobservatory.nasa.gov/blogs/elegantfigures/2013/08/12/subtleties-of-color-part-3-of-6/"
+        }
+      ]
+    },
+    {
       "entityKind": "style",
       "entityId": "liquid-glass",
       "sourceFile": "styles.csv",
@@ -935,7 +1203,7 @@
       "sources": [
         {
           "type": "official",
-          "ref": "https://s2.spectrum.adobe.com/index.html"
+          "ref": "https://spectrum.adobe.com/"
         }
       ]
     },
@@ -1128,7 +1396,7 @@
       "entityId": "core-motion-accessibility",
       "sourceFile": "motion.csv",
       "sourceKey": {
-        "Scope": "No 1-17; GSAP API identifiers in GSAP Snippet/Framework Notes and reduced-motion handling in Framework Notes",
+        "Scope": "No 1-20; GSAP API identifiers in GSAP Snippet/Framework Notes and reduced-motion handling in Framework Notes",
         "Boundary": "Does not verify product-specific duration, count, or performance recommendations"
       },
       "status": "active",

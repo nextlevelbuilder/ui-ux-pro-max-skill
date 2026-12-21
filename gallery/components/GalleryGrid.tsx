@@ -7,6 +7,7 @@ import {
   DEFAULT_FILTERS,
   filterStyles,
   getUniqueValues,
+  withStatusFilter,
 } from "@/lib/filterStyles";
 import { StyleCard } from "./StyleCard";
 import { StyleDetailModal } from "./StyleDetailModal";
@@ -60,7 +61,7 @@ export function GalleryGrid({ styles }: GalleryGridProps) {
             Style Gallery
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Browse {activeCount} active UI styles from Antigravity Kit
+            Browse {activeCount} active UI styles from UI/UX Pro Max
           </p>
         </div>
         <DarkModeToggle />
@@ -79,6 +80,9 @@ export function GalleryGrid({ styles }: GalleryGridProps) {
         <FilterBar
           filters={filters}
           onChange={setFilters}
+          onStatusChange={(status) =>
+            setFilters((current) => withStatusFilter(styles, current, status))
+          }
           types={types}
           complexities={complexities}
           eras={eras}

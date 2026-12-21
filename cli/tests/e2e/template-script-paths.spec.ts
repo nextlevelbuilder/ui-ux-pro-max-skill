@@ -8,10 +8,11 @@ const cases = [
   ['droid', '.factory/skills/ui-ux-pro-max/scripts/search.py'],
   ['zcode', '.zcode/skills/ui-ux-pro-max/scripts/search.py'],
   ['kimi', '.kimi-code/skills/ui-ux-pro-max/scripts/search.py'],
+  ['minimax', '.minimax/skills/ui-ux-pro-max/scripts/search.py'],
   ['amazonq', '.amazonq/skills/ui-ux-pro-max/scripts/search.py'],
   ['openclaw', '.agents/skills/ui-ux-pro-max/scripts/search.py'],
 ] as const;
-const SEARCH_COMMAND_COUNT = 17;
+const SEARCH_COMMAND_COUNT = 23;
 
 function extractSearchScriptPaths(content: string): string[] {
   return [...content.matchAll(/^python3\s+(\S*search\.py)\b/gm)].map(match => match[1]);

@@ -13,6 +13,7 @@ or directly:
 
 import os
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,7 +26,7 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 
 import core
 from core import BM25, detect_domain, search, search_stack, CSV_CONFIG, AVAILABLE_STACKS
-from design_system import DesignSystemGenerator, generate_design_system
+from design_system import MAX_SLUG_LENGTH, DesignSystemGenerator, generate_design_system, safe_slug
 
 
 class TestTokenizer(unittest.TestCase):
@@ -110,7 +111,43 @@ class TestBm25CoreBehavior(unittest.TestCase):
             self.assertEqual(results[0]["Name"], "Beta")
 
 
+class TestStyleIdentity(unittest.TestCase):
+    def test_two_equally_specific_styles_are_ambiguous(self):
+        rows = [
+            {"Style ID": "glass", "Style Category": "Glassmorphism"},
+            {"Style ID": "neu", "Style Category": "Neumorphism"},
+        ]
+        self.assertIsNone(core._style_identity(rows, "glassmorphism neumorphism"))
+        self.assertIsNone(core._style_identity(rows, "neumorphism glassmorphism"))
+
+
 class TestSearchDomains(unittest.TestCase):
+    def test_exact_hex_search_matches_palette_roles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scripts = root / "scripts"
+            shutil.copytree(
+                SCRIPTS_DIR, scripts, ignore=shutil.ignore_patterns("tests", "__pycache__")
+            )
+            data = root / "data"
+            data.mkdir()
+            (data / "colors.csv").write_text(
+                "Product Type,Primary,Accent,Notes\n"
+                "Notes only,#FFFFFF,#FFFFFF,#A1B2C3\n"
+                "Matching palette,#a1b2c3,#A1B2C3,\n",
+                encoding="utf-8",
+            )
+            output = subprocess.check_output(
+                [sys.executable, "-B", str(scripts / "search.py"),
+                 "#A1b2C3", "--domain", "color", "--json"],
+                cwd=root,
+            )
+
+        result = json.loads(output)
+        self.assertEqual(
+            [row["Product Type"] for row in result["results"]], ["Matching palette"]
+        )
+
     def test_read_failure_is_not_reported_as_a_search_result(self):
         failure = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid")
         with patch("core._load_csv_snapshot", side_effect=failure):
@@ -308,6 +345,24 @@ class TestPersistence(unittest.TestCase):
             generate_design_system("saas dashboard", "Scoped Project", persist=True, output_dir=tmp)
             expected = Path(tmp) / "design-system" / "scoped-project" / "MASTER.md"
             self.assertTrue(expected.exists())
+
+    def test_long_project_and_page_names_persist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = generate_design_system(
+                "saas dashboard", "Project " * 40, persist=True, page="Checkout page " * 30, output_dir=tmp
+            )
+            self.assertEqual(result["persistence"]["status"], "success")
+            for created in result["persistence"]["created_files"]:
+                path = Path(created)
+                self.assertTrue(path.exists())
+                self.assertLessEqual(len(path.parent.name if path.name == "MASTER.md" else path.stem), MAX_SLUG_LENGTH)
+
+    def test_long_slugs_are_capped_and_stay_distinct(self):
+        first, second = safe_slug("a" * 300 + " one"), safe_slug("a" * 300 + " two")
+        self.assertLessEqual(len(first), MAX_SLUG_LENGTH)
+        self.assertNotEqual(first, second)
+        self.assertEqual(first, safe_slug("a" * 300 + " one"))
+        self.assertEqual(safe_slug("My App!"), "my-app")
 
 
 class TestReasoningMatch(unittest.TestCase):

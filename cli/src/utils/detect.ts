@@ -20,8 +20,16 @@ const COPILOT_MARKERS = [
   join('.copilot', 'skills'),
 ];
 
+const AGENTS_SHARED_TYPES: readonly ConcreteAIType[] = [
+  'antigravity',
+  'codex',
+  'universal',
+  'openclaw',
+];
+
 export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   const detected: ConcreteAIType[] = [];
+  const hasSharedAgentsDir = existsSync(join(cwd, '.agents'));
 
   if (existsSync(join(cwd, '.claude')) || existsSync(join(cwd, '.claude-plugin'))) {
     detected.push('claude');
@@ -32,11 +40,8 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (existsSync(join(cwd, '.windsurf'))) {
     detected.push('windsurf');
   }
-  if (existsSync(join(cwd, '.agents'))) {
-    detected.push('antigravity');
-    detected.push('codex');
-    detected.push('universal');
-    detected.push('openclaw');
+  if (hasSharedAgentsDir) {
+    detected.push(...AGENTS_SHARED_TYPES);
   } else if (existsSync(join(cwd, '.agent'))) {
     detected.push('antigravity');
   }
@@ -88,11 +93,19 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (existsSync(join(cwd, '.zcode'))) {
     detected.push('zcode');
   }
-  if (existsSync(join(cwd, '.autoclaw')) || existsSync(join(cwd, 'skills', 'ui-ux-pro-max', 'SKILL.md'))) {
+  if (
+    existsSync(join(cwd, '.autoclaw')) ||
+    existsSync(join(cwd, 'skills', 'ui-ux-pro-max', 'SKILL.md')) ||
+    // Global installs (`--global`) go to ~/.openclaw-autoclaw/skills/.
+    existsSync(join(cwd, '.openclaw-autoclaw', 'skills', 'ui-ux-pro-max'))
+  ) {
     detected.push('autoclaw');
   }
   if (existsSync(join(cwd, '.kimi-code'))) {
     detected.push('kimi');
+  }
+  if (existsSync(join(cwd, '.minimax'))) {
+    detected.push('minimax');
   }
   if (existsSync(join(cwd, '.amazonq'))) {
     detected.push('amazonq');
@@ -103,9 +116,9 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (detected.length === 1) {
     suggested = detected[0];
   } else if (
-    (detected.length >= 2 && detected.length <= 4) &&
-    detected.includes('antigravity') &&
-    detected.includes('codex')
+    hasSharedAgentsDir &&
+    detected.length === AGENTS_SHARED_TYPES.length &&
+    detected.every(type => AGENTS_SHARED_TYPES.includes(type))
   ) {
     // Platforms share `.agents`; avoid suggesting an install for every AI.
     suggested = 'codex';
@@ -160,6 +173,8 @@ export function getAITypeDescription(aiType: AIType): string {
       return 'ZCode (.zcode/skills/)';
     case 'kimi':
       return 'Kimi Code (.kimi-code/skills/)';
+    case 'minimax':
+      return 'MiniMax Code (.minimax/skills/)';
     case 'amazonq':
       return 'Amazon Q Developer (.amazonq/rules/)';
     case 'openclaw':

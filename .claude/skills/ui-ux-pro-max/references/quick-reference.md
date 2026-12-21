@@ -2,6 +2,19 @@
 
 Load this file when doing a UI review/audit pass, or when you need the full checklist for a category beyond the priority table in SKILL.md. Each rule is also present verbatim in `data/ux-guidelines.csv` / `data/app-interface.csv` and is reachable via `--domain ux` / `--domain web` search — this file is a static index for quick scanning without a search round-trip.
 
+## Contents
+
+- [1. Accessibility (CRITICAL)](#1-accessibility-critical)
+- [2. Touch & Interaction (CRITICAL)](#2-touch--interaction-critical)
+- [3. Performance (HIGH)](#3-performance-high)
+- [4. Style Selection (HIGH)](#4-style-selection-high)
+- [5. Layout & Responsive (HIGH)](#5-layout--responsive-high)
+- [6. Typography & Color (MEDIUM)](#6-typography--color-medium)
+- [7. Animation (MEDIUM)](#7-animation-medium)
+- [8. Forms & Feedback (MEDIUM)](#8-forms--feedback-medium)
+- [9. Navigation Patterns (HIGH)](#9-navigation-patterns-high)
+- [10. Charts & Data (LOW)](#10-charts--data-low)
+
 ## Quick Reference
 
 ### 1. Accessibility (CRITICAL)
@@ -193,6 +206,15 @@ Load this file when doing a UI review/audit pass, or when you need the full chec
 - `aria-live-errors` - Form errors use aria-live region or role="alert" to notify screen readers (WCAG)
 - `contrast-feedback` - Error and success state colors must meet 4.5:1 contrast ratio (WCAG, MD)
 - `timeout-feedback` - Request timeout must show clear feedback with retry option (MD)
+- `error-clears-on-fix` - Remove a field's error message, error styling and aria-invalid as soon as the value is valid; once a field shows an error re-check it on input, and drop stale summary items on resubmit (Baymard, WCAG 3 draft)
+- `no-premature-validation` - Do not flag a field before the user has entered something and left it; report empty required fields on submit (Baymard, NN/g, GOV.UK)
+- `keep-input-on-error` - A failed submit shows the form again with every entered value, passing and failing; never reset or clear it (GOV.UK, NN/g)
+- `submit-not-pre-disabled` - Keep submit enabled and show what to fix on click; disable it only while the request is in flight, with an idempotency key (Vercel, GOV.UK)
+- `unsaved-changes-guard` - Ask before leaving, closing or cancelling with unsaved edits, and never when nothing changed (Vercel)
+- `forgiving-formats` - Trim whitespace, ignore spaces, hyphens and brackets in numbers and codes, and accept accents and apostrophes in names (GOV.UK, Vercel)
+- `allow-paste` - Never block paste, including password, confirmation and one-time-code fields (Vercel)
+- `persistent-errors` - Errors stay until fixed or dismissed; auto-dismissing toasts are only for non-critical confirmations (WCAG)
+- `dialog-focus` - Move focus into a modal on open, keep Tab inside, close on Escape and return focus to the opener on close (WAI-ARIA APG)
 
 ### 9. Navigation Patterns (HIGH)
 
@@ -255,3 +277,12 @@ Load this file when doing a UI review/audit pass, or when you need the full chec
 - `export-option` - For data-heavy products, offer CSV/image export of chart data
 - `drill-down-consistency` - Drill-down interactions must maintain a clear back-path and hierarchy breadcrumb
 - `time-scale-clarity` - Time series charts must clearly label time granularity (day/week/month) and allow switching
+- `map-attribution` - Keep the web map's tile and data attribution (and the Mapbox logo with Mapbox tiles) visible on load; never hide it with CSS (OSMF, Mapbox)
+- `map-text-alternative` - Name the map region and add a text summary plus a feature list or table that follows the filters (WCAG)
+- `map-keyboard-no-drag` - Arrow keys pan, +/- zoom, markers focusable, zoom buttons and search or coordinate input so no drag is required (WCAG)
+- `map-not-color-alone` - Map status and categories need an icon, shape, pattern or label as well as hue; use colorblind-safe schemes (WCAG)
+- `normalized-choropleth` - Choropleth fills show rates or densities, never raw counts; show totals with proportional symbols
+- `map-color-ramps` - Sequential or perceptually uniform ramps, no rainbow; lightness follows the basemap; muted basemap, strongest data
+- `map-popup-text` - Render feature attributes in popups as text (setDOMContent/setText), not interpolated HTML (XSS)
+- `map-clustering` - Cluster dense points at low zoom with counts; serve large geodata as vector tiles instead of huge GeoJSON
+- `map-reduced-motion` - Keep camera flights non-essential and skip custom map animation loops under prefers-reduced-motion
