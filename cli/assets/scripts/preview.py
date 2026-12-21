@@ -66,7 +66,10 @@ def _css_color(value, fallback=None) -> str:
 
 
 def _css_font(name: str) -> str:
-    cleaned = re.sub(r'["\\]', "", (name or "").strip())
+    # Font family names are letters, digits, spaces and hyphens. Anything else
+    # (quotes, backslashes, `<`, `;`, braces) could break out of the CSS string
+    # or close the surrounding <style> block, so drop it.
+    cleaned = re.sub(r"[^\w \-]", "", (name or "").strip()).strip()
     return cleaned or "sans-serif"
 
 
@@ -110,9 +113,17 @@ def _role_contrast(colors: dict, key: str):
 def format_preview_html(design_system: dict) -> str:
     """Render a dependency-free HTML page for the generated design system."""
     project = design_system.get("project_name") or "Design system"
-    html_lang, direction = resolve_preview_locale(
-        str(project), lang=design_system.get("lang"), direction=design_system.get("direction"),
-    )
+    explicit_ui_direction = design_system.get("ui_direction")
+    explicit_lang = design_system.get("lang")
+    explicit_direction = design_system.get("direction")
+    if explicit_ui_direction in ("ltr", "rtl"):
+        normalized_lang = str(explicit_lang).strip().replace("_", "-") if explicit_lang is not None else ""
+        html_lang = normalized_lang or "en"
+        direction = explicit_ui_direction
+    else:
+        html_lang, direction = resolve_preview_locale(
+            str(project), lang=explicit_lang, direction=explicit_direction,
+        )
     is_rtl = direction == "rtl"
     html_dir = ' dir="rtl"' if is_rtl else ""
     eyebrow_spacing = "0" if is_rtl else "0.08em"
@@ -269,6 +280,7 @@ def format_preview_html(design_system: dict) -> str:
     html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3, html[dir="rtl"] .specimen-heading {{
       letter-spacing: 0;
     }}
+    [dir="auto"] {{ unicode-bidi: isolate; }}
     h1 {{ font-size: 2.25rem; }}
     h2 {{ font-size: 1.5rem; }}
     h3 {{ font-size: 1.2rem; }}
@@ -407,7 +419,7 @@ def format_preview_html(design_system: dict) -> str:
 <body>
   <header>
     <p class="eyebrow">Design system preview</p>
-    <h1>{_text(project)}</h1>
+    <h1 dir="auto">{_text(project)}</h1>
     <p>{_text(style.get("name") or "Unspecified style")}{_text(" · " + category if category else "")}</p>
   </header>
   <main>
@@ -461,7 +473,7 @@ def format_preview_html(design_system: dict) -> str:
     <section aria-labelledby="card-heading">
       <h2 id="card-heading">Card</h2>
       <article class="preview-card">
-        <h3>{_text(project)}</h3>
+        <h3 dir="auto">{_text(project)}</h3>
         <p>A sample card using the generated card surface, border, and type pairing.</p>
         <button class="btn btn-primary" type="button">Continue</button>
       </article>

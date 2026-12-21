@@ -50,3 +50,18 @@ def test_token_only_line_reports_no_violation(tmp_path):
     )
     assert "No token violations" in result.stdout, result.stdout
     assert result.returncode == 0
+
+
+def test_ignores_lines_inside_a_multiline_block_comment(tmp_path):
+    """Only the code after the comment is scanned, not the comment body."""
+    result = _run(
+        tmp_path,
+        "/**\n"
+        " * Example: color: #ff0000;\n"
+        " */\n"
+        ".a { color: #123456; }\n",
+    )
+    assert "#123456" in result.stdout, result.stdout
+    assert "#ff0000" not in result.stdout, result.stdout
+    assert "Found 1 potential" in result.stdout, result.stdout
+    assert result.returncode == 1

@@ -366,3 +366,63 @@ def test_discovered_css_without_tokens_does_not_block_sync(tmp_path):
 
     assert result.returncode == 0, result.stderr + result.stdout
     assert (tmp_path / "assets" / "design-tokens.json").exists()
+
+
+def _sync_with_tokens(tmp_path: Path, tokens: dict) -> dict:
+    """Run a --force sync of the starter guidelines over the given token file."""
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "assets").mkdir()
+    shutil.copy(BRAND_STARTER, tmp_path / "docs" / "brand-guidelines.md")
+    tokens_path = tmp_path / "assets" / "design-tokens.json"
+    tokens_path.write_text(json.dumps(tokens, indent=2), encoding="utf-8")
+
+    result = _run(tmp_path, "--force")
+    assert result.returncode == 0, result.stderr + result.stdout
+    return json.loads(tokens_path.read_text(encoding="utf-8"))
+
+
+def test_sync_keeps_the_brand_name_in_the_token_file(tmp_path):
+    """The sync replaced `brand` with "ClaudeKit Marketing - <primary name>"."""
+    tokens = json.loads(TOKENS_STARTER.read_text(encoding="utf-8"))
+    tokens["brand"] = "Acme"
+
+    synced = _sync_with_tokens(tmp_path, tokens)
+
+    assert synced["brand"] == "Acme"
+
+
+def test_sync_does_not_add_a_brand_name(tmp_path):
+    tokens = json.loads(TOKENS_STARTER.read_text(encoding="utf-8"))
+    assert "brand" not in tokens
+
+    synced = _sync_with_tokens(tmp_path, tokens)
+
+    assert "brand" not in synced
+    assert "ClaudeKit" not in json.dumps(synced)
+
+
+def test_sync_keeps_palettes_named_coral_purple_and_mint(tmp_path):
+    """Palettes with those three names were deleted on every sync.
+
+    A token that pointed at one then reached design-tokens.css as an
+    unresolved `{primitive.color...}` reference, which is not a valid CSS value.
+    """
+    tokens = json.loads(TOKENS_STARTER.read_text(encoding="utf-8"))
+    palettes = {"coral": "#F97362", "purple": "#9333EA", "mint": "#3EB489"}
+    for index, (name, hex_value) in enumerate(palettes.items(), start=1):
+        tokens["primitive"]["color"][name] = {
+            "500": {"$value": hex_value, "$type": "color"}
+        }
+        tokens["semantic"]["color"][f"chart-{index}"] = {
+            "$value": f"{{primitive.color.{name}.500}}",
+            "$type": "color",
+        }
+
+    synced = _sync_with_tokens(tmp_path, tokens)
+
+    for name, hex_value in palettes.items():
+        assert synced["primitive"]["color"][name]["500"]["$value"] == hex_value
+    css = (tmp_path / "assets" / "design-tokens.css").read_text(encoding="utf-8")
+    assert "{primitive." not in css
+    for index, hex_value in enumerate(palettes.values(), start=1):
+        assert f"--color-chart-{index}: {hex_value};" in css

@@ -12,6 +12,7 @@ import {
   generateAllPlatformFiles,
   planPlatformInstallActions,
   planAllPlatformInstallActions,
+  PartialInstallError,
 } from '../utils/template.js';
 import { detectAIType, getAITypeDescription } from '../utils/detect.js';
 import { logger } from '../utils/logger.js';
@@ -129,7 +130,15 @@ async function templateInstall(
   return generatePlatformFiles(targetDir, aiType, isGlobal, force);
 }
 
-export async function initCommand(options: InitOptions): Promise<void> {
+export interface InitDependencies {
+  cwd?: string;
+  exit?: (code: number) => void;
+}
+
+export async function initCommand(
+  options: InitOptions,
+  deps: InitDependencies = {}
+): Promise<void> {
   logger.title('UI/UX Pro Max Installer');
 
   let aiType = options.ai;
@@ -165,9 +174,11 @@ export async function initCommand(options: InitOptions): Promise<void> {
   const modeLabel = isGlobal ? ' (global)' : '';
   logger.info(`Installing for: ${chalk.cyan(getAITypeDescription(aiType))}${modeLabel}`);
 
+  const cwd = deps.cwd ?? process.cwd();
+  const exit = deps.exit ?? ((code: number) => process.exit(code));
+
   // Dry run: print what the install would do, write nothing, exit 0
   if (options.dryRun) {
-    const cwd = process.cwd();
     console.log();
     logger.info('Planned install actions (nothing will be written):');
 
@@ -189,7 +200,6 @@ export async function initCommand(options: InitOptions): Promise<void> {
   }
 
   const spinner = ora('Installing files...').start();
-  const cwd = process.cwd();
   let copiedFolders: string[] = [];
   let installMethod = 'template';
 
@@ -245,10 +255,27 @@ export async function initCommand(options: InitOptions): Promise<void> {
     console.log(chalk.dim('  2. Try: "Build a landing page for a SaaS product"'));
     console.log();
   } catch (error) {
+    if (error instanceof PartialInstallError) {
+      spinner.fail('Installation partially failed');
+      if (error.installedFolders.length > 0) {
+        console.log();
+        logger.info('Installed folders:');
+        error.installedFolders.forEach(folder => {
+          console.log(`  ${chalk.green('+')} ${folder}`);
+        });
+      }
+      console.log();
+      logger.error('Failed platforms:');
+      error.failures.forEach(({ aiType: failedPlatform, error: reason }) => {
+        console.log(`  ${chalk.red('x')} ${failedPlatform}: ${reason}`);
+      });
+      exit(1);
+      return;
+    }
     spinner.fail('Installation failed');
     if (error instanceof Error) {
       logger.error(error.message);
     }
-    process.exit(1);
+    exit(1);
   }
 }

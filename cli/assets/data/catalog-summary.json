@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-11-26",
+  "verifiedAt": "2026-12-21",
   "counts": {
     "styles": {
       "total": 89,
@@ -20,7 +20,7 @@
     "motionPresets": 20,
     "chartTypes": 25,
     "stacks": 23,
-    "stackGuidelines": 1346
+    "stackGuidelines": 1355
   },
   "snapshots": {
     "google-fonts.csv": {

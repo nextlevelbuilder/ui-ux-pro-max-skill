@@ -1,13 +1,13 @@
 # Logo Design Reference
 
-AI-powered logo design with 55+ styles, 30 color palettes, 25 industry guides. Gemini Nano Banana is the default provider; Atlas Cloud, MuAPI, UberLLM, and WorldRouter are also available as explicit opt-in providers.
+AI-powered logo design with 55+ styles, 30 color palettes, 25 industry guides. Gemini Nano Banana is the default provider; Atlas Cloud, MuAPI, MartLLM, and WorldRouter are also available as explicit opt-in providers.
 
 ## Scripts
 
 | Script | Purpose |
 |--------|---------|
 | `scripts/logo/search.py` | Search styles, colors, industries; generate design briefs |
-| `scripts/logo/generate.py` | Generate logos with Gemini Nano Banana, Atlas Cloud, MuAPI, UberLLM, or WorldRouter |
+| `scripts/logo/generate.py` | Generate logos with Gemini Nano Banana, Atlas Cloud, MuAPI, MartLLM, or WorldRouter |
 | `scripts/logo/core.py` | BM25 search engine for logo data |
 
 ## Commands
@@ -101,8 +101,8 @@ export ATLASCLOUD_API_KEY="your-key"
 # Optional MuAPI provider (no extra Python package required)
 export MUAPI_API_KEY="your-key"
 
-# Optional UberLLM provider (no extra Python package required)
-export UBERLLM_API_KEY="your-key"  # https://uberllm.dev/signup
+# Optional MartLLM provider (no extra Python package required)
+export UBERLLM_API_KEY="your-key"  # https://martllm.com/signup
 
 # Optional WorldRouter provider (no extra Python package required)
 export WORLDROUTER_API_KEY="your-key"  # https://www.worldrouter.ai/dashboard/api-keys
@@ -117,12 +117,12 @@ model slugs and sends their shared required `prompt` plus optional `aspect_ratio
 fields; the Pro model also accepts an optional `resolution` field that this focused
 logo workflow leaves at the provider default.
 
-UberLLM uses the OpenAI-compatible `POST /v1/images/generations` route with
+MartLLM (formerly UberLLM, still selected with `--provider uberllm`) uses the OpenAI-compatible `POST /v1/images/generations` route with
 `response_format: b64_json`, so the image comes back in the answer and nothing
-else is downloaded. The default model is `google/venice-nano-banana-2-lite`;
+else is downloaded. The default model is `google/nano-banana-2-lite`;
 `--uberllm-model` takes any image model id from
-`https://api.uberllm.dev/v1/models?type=image` (`GET /v1/models/<id>` shows the
-aspect ratios each model accepts). Live prices: https://uberllm.dev/models.
+`https://api.martllm.com/v1/models?type=image` (`GET /v1/models/<id>` shows the
+aspect ratios each model accepts). Live prices: https://martllm.com/models.
 
 WorldRouter uses the OpenAI-compatible `POST /v1/images/generations` route. The
 default model is `gpt-image-2`, which returns the image in the answer; the
@@ -131,3 +131,5 @@ aspect ratio is sent as a matching `size` (for example `1:1` becomes
 https://www.worldrouter.ai/models; a model that answers with a hosted URL is
 downloaded without the API key. `WORLDROUTER_BASE_URL` overrides the default
 `https://inference-api.worldrouter.ai/v1`.
+
+WorldRouter image sizes are best-effort: `gpt-image-2` currently returns square images even when a non-square aspect ratio is requested.

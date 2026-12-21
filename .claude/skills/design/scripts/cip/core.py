@@ -133,6 +133,18 @@ def _search_csv(filepath, search_cols, output_cols, query, max_results):
     return results
 
 
+def _has_keyword(query_lower, keyword):
+    """True when the query contains `keyword`.
+
+    Keywords of up to three letters must be whole words (plural allowed), since
+    "car" is inside "healthcare", "van" inside "canvas" and "red" inside "shared".
+    Longer ones also match inside a word, so "tech" still finds "fintech".
+    """
+    if len(keyword) > 3 or not keyword.isalnum():
+        return keyword in query_lower
+    return re.search(rf"(?<!\w){keyword}s?(?!\w)", query_lower) is not None
+
+
 def detect_domain(query):
     """Auto-detect the most relevant domain from query"""
     query_lower = query.lower()
@@ -144,7 +156,7 @@ def detect_domain(query):
         "mockup": ["mockup", "scene", "context", "photo", "shot", "lighting", "background", "studio", "lifestyle"]
     }
 
-    scores = {domain: sum(1 for kw in keywords if kw in query_lower) for domain, keywords in domain_keywords.items()}
+    scores = {domain: sum(1 for kw in keywords if _has_keyword(query_lower, kw)) for domain, keywords in domain_keywords.items()}
     best = max(scores, key=scores.get)
     return best if scores[best] > 0 else "deliverable"
 

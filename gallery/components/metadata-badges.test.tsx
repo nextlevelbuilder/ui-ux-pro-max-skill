@@ -74,13 +74,14 @@ test("renders concise labels with explicit accessible meaning", () => {
   assert.doesNotMatch(markup, /drivers:|requires:|WCAG|Excellent|Full/);
 });
 
-test("filter groups expose names and selected state", () => {
+test("filter controls expose names and selected state", () => {
   const markup = renderToStaticMarkup(
     <FilterBar
       complexities={["Low"]}
       eras={["Modern"]}
-      filters={DEFAULT_FILTERS}
+      filters={{ ...DEFAULT_FILTERS, era: "Modern" }}
       onChange={() => undefined}
+      onStatusChange={() => undefined}
       resultCount={50}
       totalCount={50}
       types={["General"]}
@@ -91,4 +92,7 @@ test("filter groups expose names and selected state", () => {
   assert.match(markup, /aria-pressed="true"[^>]*>active<\/button>/);
   assert.match(markup, /aria-label="Type filter"[^>]*role="group"/);
   assert.match(markup, /aria-pressed="true"[^>]*>All<\/button>/);
+  assert.match(markup, /<label[^>]*><span[^>]*>Era<\/span><select[^>]*>/);
+  assert.match(markup, /<option value="">All eras<\/option>/);
+  assert.match(markup, /<option value="Modern" selected="">Modern<\/option>/);
 });

@@ -61,7 +61,8 @@ for (const force of [false, true]) {
     const skillsDir = join(scratch, '.opencode', 'skills');
     const brandDir = join(skillsDir, 'brand');
     const brandFile = join(brandDir, 'SKILL.md');
-    const existingBrand = 'existing brand skill';
+    // An earlier install of the bundled sub-skill: --force refreshes it.
+    const existingBrand = '---\nname: brand\nmetadata:\n  author: claudekit\n---\nolder brand skill\n';
     await mkdir(brandDir, { recursive: true });
     await writeFile(brandFile, existingBrand);
 

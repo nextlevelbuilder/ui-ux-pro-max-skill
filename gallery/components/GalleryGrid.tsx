@@ -7,6 +7,7 @@ import {
   DEFAULT_FILTERS,
   filterStyles,
   getUniqueValues,
+  withStatusFilter,
 } from "@/lib/filterStyles";
 import { StyleCard } from "./StyleCard";
 import { StyleDetailModal } from "./StyleDetailModal";
@@ -79,6 +80,9 @@ export function GalleryGrid({ styles }: GalleryGridProps) {
         <FilterBar
           filters={filters}
           onChange={setFilters}
+          onStatusChange={(status) =>
+            setFilters((current) => withStatusFilter(styles, current, status))
+          }
           types={types}
           complexities={complexities}
           eras={eras}
