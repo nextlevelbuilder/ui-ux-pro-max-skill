@@ -1,12 +1,13 @@
 import { mkdir, rm, access, cp, mkdtemp, readdir } from 'node:fs/promises';
 import { join, basename } from 'node:path';
-import { exec } from 'node:child_process';
+import { exec, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import type { AIType } from '../types/index.js';
 import { AI_FOLDERS } from '../types/index.js';
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 const EXCLUDED_FILES = ['settings.local.json'];
 
@@ -14,9 +15,20 @@ export async function extractZip(zipPath: string, destDir: string): Promise<void
   try {
     const isWindows = process.platform === 'win32';
     if (isWindows) {
-      await execAsync(`powershell -Command "Expand-Archive -Path '${zipPath}' -DestinationPath '${destDir}' -Force"`);
+      // Paths go through the environment and -LiteralPath so that quotes and
+      // [ ] in a folder name are not parsed by PowerShell.
+      await execFileAsync(
+        'powershell',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          'Expand-Archive -LiteralPath $env:UIPRO_ZIP -DestinationPath $env:UIPRO_DEST -Force',
+        ],
+        { env: { ...process.env, UIPRO_ZIP: zipPath, UIPRO_DEST: destDir } }
+      );
     } else {
-      await execAsync(`unzip -o "${zipPath}" -d "${destDir}"`);
+      await execFileAsync('unzip', ['-o', zipPath, '-d', destDir]);
     }
   } catch (error) {
     throw new Error(`Failed to extract zip: ${error}`);
