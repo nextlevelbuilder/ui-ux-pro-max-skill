@@ -7,7 +7,7 @@ ROOT = next(
 )
 FILES = [
     ROOT / "src/ui-ux-pro-max/templates/base/skill-content.md",
-    ROOT / ".claude/skills/ui-ux-pro-max/SKILL.md",
+    ROOT / ".claude" / "skills" / "ui-ux-pro-max" / "SKILL.md",
 ]
 RULE = (
     "For a component bug in a known stack, run the `--domain` search "
