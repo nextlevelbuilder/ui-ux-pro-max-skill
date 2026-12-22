@@ -44,7 +44,7 @@ Script paths in this skill and its `references/` are relative to the directory t
 ## Logo Design (Built-in)
 
 55+ styles, 30 color palettes, 25 industry guides. Gemini Nano Banana, Atlas
-Cloud, MuAPI, and MartLLM image generation.
+Cloud, MuAPI, MartLLM, and WorldRouter image generation.
 
 ### Logo: Generate Design Brief
 
@@ -71,6 +71,7 @@ python3 scripts/logo/generate.py --brand "TechFlow" --provider atlas
 python3 scripts/logo/generate.py --brand "TechFlow" --provider muapi
 python3 scripts/logo/generate.py --brand "TechFlow" --provider muapi --muapi-model nano-banana-pro
 python3 scripts/logo/generate.py --brand "TechFlow" --provider uberllm
+python3 scripts/logo/generate.py --brand "TechFlow" --provider worldrouter
 ```
 
 **IMPORTANT:** When scripts fail, try to fix them directly.
@@ -318,6 +319,9 @@ export MUAPI_API_KEY="your-key"
 
 # Optional MartLLM provider (no extra Python package required)
 export UBERLLM_API_KEY="your-key"  # https://martllm.com/signup
+
+# Optional WorldRouter provider (no extra Python package required)
+export WORLDROUTER_API_KEY="your-key"  # https://www.worldrouter.ai/dashboard/api-keys
 ```
 
 MuAPI uses the asynchronous model endpoint and prediction result API. See the
@@ -336,9 +340,19 @@ else is downloaded. The default model is `google/nano-banana-2-lite`;
 `https://api.martllm.com/v1/models?type=image` (`GET /v1/models/<id>` shows the
 aspect ratios each model accepts). Live prices: https://martllm.com/models.
 
+WorldRouter uses the OpenAI-compatible `POST /v1/images/generations` route. The
+default model is `gpt-image-2`, which returns the image in the answer; the
+aspect ratio is sent as a matching `size` (for example `1:1` becomes
+`1024x1024`). `--worldrouter-model` takes another image model id from
+https://www.worldrouter.ai/models; a model that answers with a hosted URL is
+downloaded without the API key. `WORLDROUTER_BASE_URL` overrides the default
+`https://inference-api.worldrouter.ai/v1`.
+
 > **Note for Windows:** Use `python` instead of `pip` where needed (e.g., `python -m pip install ...`).
 
 ## Integration
 
 **Bundled sub-skills:** brand, design-system, ui-styling
 **Related Skills:** ui-ux-pro-max
+
+WorldRouter image sizes are best-effort: `gpt-image-2` currently returns square images even when a non-square aspect ratio is requested.

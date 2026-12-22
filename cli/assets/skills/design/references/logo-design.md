@@ -1,13 +1,13 @@
 # Logo Design Reference
 
-AI-powered logo design with 55+ styles, 30 color palettes, 25 industry guides. Gemini Nano Banana is the default provider; Atlas Cloud, MuAPI, and MartLLM are also available as explicit opt-in providers.
+AI-powered logo design with 55+ styles, 30 color palettes, 25 industry guides. Gemini Nano Banana is the default provider; Atlas Cloud, MuAPI, MartLLM, and WorldRouter are also available as explicit opt-in providers.
 
 ## Scripts
 
 | Script | Purpose |
 |--------|---------|
 | `scripts/logo/search.py` | Search styles, colors, industries; generate design briefs |
-| `scripts/logo/generate.py` | Generate logos with Gemini Nano Banana, Atlas Cloud, MuAPI, or MartLLM |
+| `scripts/logo/generate.py` | Generate logos with Gemini Nano Banana, Atlas Cloud, MuAPI, MartLLM, or WorldRouter |
 | `scripts/logo/core.py` | BM25 search engine for logo data |
 
 ## Commands
@@ -42,9 +42,10 @@ python3 scripts/logo/generate.py --brand "TechFlow" --provider atlas
 python3 scripts/logo/generate.py --brand "TechFlow" --provider muapi
 python3 scripts/logo/generate.py --brand "TechFlow" --provider muapi --muapi-model nano-banana-pro
 python3 scripts/logo/generate.py --brand "TechFlow" --provider uberllm
+python3 scripts/logo/generate.py --brand "TechFlow" --provider worldrouter
 ```
 
-Options: `--style`, `--industry`, `--prompt`, `--provider`, `--atlas-model`, `--muapi-model`, `--uberllm-model`
+Options: `--style`, `--industry`, `--prompt`, `--provider`, `--atlas-model`, `--muapi-model`, `--uberllm-model`, `--worldrouter-model`
 
 ## Available Styles
 
@@ -102,6 +103,9 @@ export MUAPI_API_KEY="your-key"
 
 # Optional MartLLM provider (no extra Python package required)
 export UBERLLM_API_KEY="your-key"  # https://martllm.com/signup
+
+# Optional WorldRouter provider (no extra Python package required)
+export WORLDROUTER_API_KEY="your-key"  # https://www.worldrouter.ai/dashboard/api-keys
 ```
 
 MuAPI uses the asynchronous model endpoint and prediction result API. See the
@@ -119,3 +123,13 @@ else is downloaded. The default model is `google/nano-banana-2-lite`;
 `--uberllm-model` takes any image model id from
 `https://api.martllm.com/v1/models?type=image` (`GET /v1/models/<id>` shows the
 aspect ratios each model accepts). Live prices: https://martllm.com/models.
+
+WorldRouter uses the OpenAI-compatible `POST /v1/images/generations` route. The
+default model is `gpt-image-2`, which returns the image in the answer; the
+aspect ratio is sent as a matching `size` (for example `1:1` becomes
+`1024x1024`). `--worldrouter-model` takes another image model id from
+https://www.worldrouter.ai/models; a model that answers with a hosted URL is
+downloaded without the API key. `WORLDROUTER_BASE_URL` overrides the default
+`https://inference-api.worldrouter.ai/v1`.
+
+WorldRouter image sizes are best-effort: `gpt-image-2` currently returns square images even when a non-square aspect ratio is requested.
