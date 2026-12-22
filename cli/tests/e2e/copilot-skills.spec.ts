@@ -3,6 +3,8 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import prompts from 'prompts';
+import { initCommand } from '../../src/commands/init.js';
 import { removeSkillDir } from '../../src/commands/uninstall.js';
 import { detectAIType } from '../../src/utils/detect.js';
 import {
@@ -70,6 +72,32 @@ async function withHome<T>(home: string, fn: () => Promise<T>): Promise<T> {
     }
   }
 }
+
+test('init suggests the assistant in the install target, including global Copilot', async () => {
+  const home = await scratchDir('home');
+  const project = await scratchDir('project');
+  await mkdir(join(home, '.copilot', 'skills'), { recursive: true });
+  await mkdir(join(project, '.cursor'));
+
+  const suggestions: string[] = [];
+  const select = prompts.prompts.select;
+  try {
+    // Record the highlighted choice, then cancel without installing anything.
+    prompts.prompts.select = ({ initial, choices }) => {
+      if (Array.isArray(choices) && typeof initial === 'number') {
+        suggestions.push(choices[initial].value);
+      }
+    };
+    await withHome(home, async () => {
+      await initCommand({ global: true }, { cwd: project });
+      await initCommand({}, { cwd: project });
+    });
+  } finally {
+    prompts.prompts.select = select;
+  }
+
+  expect(suggestions).toEqual(['copilot', 'cursor']);
+});
 
 test('copilot --global plans the personal ~/.copilot/skills folder', async () => {
   const home = await scratchDir('home');
