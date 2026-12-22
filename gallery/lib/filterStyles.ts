@@ -21,10 +21,14 @@ export function withStatusFilter(
   filters: Filters,
   status: string
 ): Filters {
-  const eraAvailable = styles.some(
-    (style) => (!status || style.status === status) && style.eraOrigin === filters.era
-  );
-  return { ...filters, status, era: eraAvailable ? filters.era : "" };
+  const available = styles.filter((style) => !status || style.status === status);
+  return {
+    ...filters,
+    status,
+    type: available.some((s) => s.type === filters.type) ? filters.type : "",
+    complexity: available.some((s) => s.complexity === filters.complexity) ? filters.complexity : "",
+    era: available.some((s) => s.eraOrigin === filters.era) ? filters.era : "",
+  };
 }
 
 export function getUniqueValues(
