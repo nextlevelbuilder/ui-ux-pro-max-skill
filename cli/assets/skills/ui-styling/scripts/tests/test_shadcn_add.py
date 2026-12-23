@@ -293,6 +293,61 @@ class TestShadcnInstaller:
         assert success is False
         assert "npx not found" in message
 
+    @pytest.mark.parametrize(
+        "stdout, question",
+        [
+            (
+                "\x1b[?25l\x1b[2K\x1b[1G\x1b[36m?\x1b[39m \x1b[1mThe file button.tsx already exists. "
+                "Would you like to overwrite?\x1b[22m \x1b[90m\u203a\x1b[39m \x1b[90m(y/N)\x1b[39m",
+                "The file button.tsx already exists. Would you like to overwrite?",
+            ),
+            (
+                "\nIt looks like you are using React 19. \n\n"
+                "\x1b[?25l\x1b[36m?\x1b[39m \x1b[1mHow would you like to proceed?\x1b[22m \x1b[90m\u00bb\x1b[39m "
+                "\x1b[90m- Use arrow-keys. Return to submit.\x1b[39m\n    Use --legacy-peer-deps\n",
+                "How would you like to proceed?",
+            ),
+        ],
+        ids=["edited-file", "react-19-on-windows"],
+    )
+    @patch("subprocess.run")
+    def test_unanswered_question_is_not_a_success(self, mock_run, stdout, question, temp_project):
+        """shadcn exits with status 0 when nobody answers its question."""
+        mock_run.return_value = MagicMock(stdout=stdout, stderr="", returncode=0)
+
+        installer = ShadcnInstaller(project_root=temp_project)
+        npx = f"npx shadcn@{installer._get_shadcn_version()} add"
+        for (success, message), command in (
+            (installer.add_components(["alert-dialog", "card"]), f"{npx} alert-dialog card"),
+            (installer.add_all_components(), f"{npx} --all"),
+        ):
+            assert success is False
+            assert f"did not finish: {question}\n" in message
+            assert message.endswith(command)
+
+    @patch("subprocess.run")
+    def test_npx_does_not_wait_for_input(self, mock_run, temp_project):
+        """Its output is captured, so a question would wait without being seen."""
+        mock_run.return_value = MagicMock(stdout="", stderr="", returncode=0)
+
+        installer = ShadcnInstaller(project_root=temp_project)
+        installer.add_components(["button"])
+        installer.add_all_components()
+
+        assert [call[1].get("stdin") for call in mock_run.call_args_list] == [subprocess.DEVNULL] * 2
+
+    @patch("subprocess.run")
+    def test_question_mark_in_normal_output_is_a_success(self, mock_run, temp_project):
+        """Only an open question of the CLI counts, not any question mark."""
+        output = "  - components/ui/card.tsx\nNeed help? See Docs \u203a Card\n"
+        mock_run.return_value = MagicMock(stdout=output, stderr="", returncode=0)
+
+        installer = ShadcnInstaller(project_root=temp_project)
+        success, message = installer.add_components(["card"])
+
+        assert success is True
+        assert output in message
+
     def test_add_all_components_no_config(self, tmp_path):
         """Test adding all components without config."""
         installer = ShadcnInstaller(project_root=tmp_path)
