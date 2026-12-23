@@ -671,7 +671,7 @@ gh run download "$run_id" --name "catalog-refresh-review-$run_id"
 - `dev` ブランチからは、`2.6.0-beta.1` のようなベータ版の GitHub プレリリースが作成されます。
 - `main` ブランチからは、`2.6.0` のような正式な安定版の GitHub リリースが作成されます。
 
-リリースノートと `CHANGELOG.md` は、Conventional Commit のメッセージから生成されます。バージョン番号は、リリースの準備中に `skill.json`、`.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`、`cli/package.json`、`cli/package-lock.json` の間で同期されます。
+リリースノートと `CHANGELOG.md` は、Conventional Commit のメッセージから生成されます。バージョン番号は、リリースの準備中に `skill.json`、`.claude-plugin/marketplace.json`、`cli/package.json`、`cli/package-lock.json` の間で同期されます。
 
 正しくバージョンを上げるために、次のコミットタイプを使ってください：
 

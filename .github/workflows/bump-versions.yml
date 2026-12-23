@@ -33,16 +33,9 @@ jobs:
 
       - name: Update .claude-plugin/marketplace.json
         run: |
-          jq --arg v "${{ steps.version.outputs.version }}" '
-            .metadata.version = $v | .plugins[0].version = $v
-          ' .claude-plugin/marketplace.json > marketplace.json.tmp \
+          jq --arg v "${{ steps.version.outputs.version }}" '.metadata.version = $v' \
+            .claude-plugin/marketplace.json > marketplace.json.tmp \
             && mv marketplace.json.tmp .claude-plugin/marketplace.json
-
-      - name: Update .claude-plugin/plugin.json
-        run: |
-          jq --arg v "${{ steps.version.outputs.version }}" '.version = $v' \
-            .claude-plugin/plugin.json > plugin.json.tmp \
-            && mv plugin.json.tmp .claude-plugin/plugin.json
 
       - name: Create pull request
         env:
@@ -53,9 +46,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          git add skill.json .claude-plugin/marketplace.json .claude-plugin/plugin.json
+          git add skill.json .claude-plugin/marketplace.json
           git commit -m "fix: bump skill.json version to ${VERSION}"
           git push origin "$BRANCH"
           gh pr create \
             --title "fix: bump skill.json version to ${VERSION}" \
-            --body "Bumps \`skill.json\`, \`marketplace.json\`, and \`plugin.json\` version to \`${VERSION}\` to match the latest GitHub release."
+            --body "Bumps \`skill.json\` and \`marketplace.json\` version to \`${VERSION}\` to match the latest GitHub release."

@@ -714,7 +714,7 @@ gh run download "$run_id" --name "catalog-refresh-review-$run_id"
 - يُنشئ الفرع `dev` إصدارات GitHub تجريبية مسبقة مثل `2.6.0-beta.1`.
 - يُنشئ الفرع `main` إصدارات GitHub مستقرة رسمية مثل `2.6.0`.
 
-تُولَّد ملاحظات الإصدار و`CHANGELOG.md` من رسائل Conventional Commit. وتُزامَن أرقام الإصدارات عبر `skill.json` و`.claude-plugin/plugin.json` و`.claude-plugin/marketplace.json` و`cli/package.json` و`cli/package-lock.json` أثناء إعداد الإصدار.
+تُولَّد ملاحظات الإصدار و`CHANGELOG.md` من رسائل Conventional Commit. وتُزامَن أرقام الإصدارات عبر `skill.json` و`.claude-plugin/marketplace.json` و`cli/package.json` و`cli/package-lock.json` أثناء إعداد الإصدار.
 
 استخدم أنواع الإيداع هذه لرفع رقم الإصدار بشكل صحيح:
 

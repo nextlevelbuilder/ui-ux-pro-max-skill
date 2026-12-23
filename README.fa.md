@@ -646,7 +646,7 @@ gh run download "$run_id" --name "catalog-refresh-review-$run_id"
 - شاخهٔ `dev` نسخه‌های آزمایشی GitHub مانند `2.6.0-beta.1` ایجاد می‌کند.
 - شاخهٔ `main` نسخه‌های پایدار رسمی GitHub مانند `2.6.0` ایجاد می‌کند.
 
-یادداشت‌های انتشار و فایل `CHANGELOG.md` از پیام‌های Conventional Commit تولید می‌شوند. شمارهٔ نسخه‌ها هنگام آماده‌سازی انتشار، در فایل‌های `skill.json`، `.claude-plugin/plugin.json`، `.claude-plugin/marketplace.json`، `cli/package.json` و `cli/package-lock.json` همگام‌سازی می‌شوند.
+یادداشت‌های انتشار و فایل `CHANGELOG.md` از پیام‌های Conventional Commit تولید می‌شوند. شمارهٔ نسخه‌ها هنگام آماده‌سازی انتشار، در فایل‌های `skill.json`، `.claude-plugin/marketplace.json`، `cli/package.json` و `cli/package-lock.json` همگام‌سازی می‌شوند.
 
 برای افزایش صحیح شمارهٔ نسخه، از انواع commit زیر استفاده کنید:
 

@@ -727,7 +727,7 @@ This repository uses semantic-release with Conventional Commits to create GitHub
 - `dev` branch creates beta GitHub prereleases such as `2.6.0-beta.1`.
 - `main` branch creates official stable GitHub releases such as `2.6.0`.
 
-Release notes and `CHANGELOG.md` are generated from Conventional Commit messages. Version numbers are synchronized across `skill.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `cli/package.json`, and `cli/package-lock.json` during release preparation.
+Release notes and `CHANGELOG.md` are generated from Conventional Commit messages. Version numbers are synchronized across `skill.json`, `.claude-plugin/marketplace.json`, `cli/package.json`, and `cli/package-lock.json` during release preparation.
 
 Use these commit types for correct version bumps:
 
