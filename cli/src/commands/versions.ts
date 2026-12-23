@@ -35,7 +35,7 @@ export async function versionsCommand(options: VersionsOptions = {}): Promise<vo
     });
 
     console.log();
-    logger.dim('Update the CLI package first, then run: uipro init --ai <platform>');
+    logger.dim('Update the CLI package first, then run: uipro init --ai <platform> --force');
   } catch (error) {
     spinner.fail('Failed to fetch versions');
     if (error instanceof Error) {
