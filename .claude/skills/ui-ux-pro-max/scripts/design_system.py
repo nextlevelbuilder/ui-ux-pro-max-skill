@@ -2159,7 +2159,7 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     landing_results = landing_search.get("results", [])
     
     # Detect page type from search results or context
-    page_type = _detect_page_type(combined_context, style_results)
+    page_type = _detect_page_type(combined_context, style_results, page_name)
     
     # Build overrides from search results
     layout = {}
@@ -2241,9 +2241,11 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     }
 
 
-def _detect_page_type(context: str, style_results: list) -> str:
-    """Detect page type from context and search results."""
-    context_lower = context.lower()
+def _detect_page_type(context: str, style_results: list, page_name: str = "") -> str:
+    """Detect page type from the page name, then from context and search results."""
+    # The query describes the whole product ("SaaS dashboard"), so it must not
+    # outrank a page name such as "checkout" that already states the type.
+    page_words = re.sub(r"[-_]+", " ", page_name)
     
     # Check for common page type patterns
     page_patterns = [
@@ -2259,10 +2261,11 @@ def _detect_page_type(context: str, style_results: list) -> str:
         (["empty", "404", "error", "not found", "zero"], "Empty State"),
     ]
     
-    for keywords, page_type in page_patterns:
-        if any(re.search(r"(?<!\w)" + re.escape(kw) + r"s?(?!\w)", context_lower)
-               for kw in keywords):
-            return page_type
+    for text in (page_words.lower(), context.lower()):
+        for keywords, page_type in page_patterns:
+            if any(re.search(r"(?<!\w)" + re.escape(kw) + r"s?(?!\w)", text)
+                   for kw in keywords):
+                return page_type
     
     # Fallback: try to infer from style results
     if style_results:
