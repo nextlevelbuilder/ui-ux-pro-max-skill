@@ -1,6 +1,7 @@
 "use client";
 
 import { StyleData } from "@/lib/types";
+import { labelColorOn, previewColors } from "@/lib/previewColors";
 import {
   generatePreviewStyle,
   generateBackgroundGradient,
@@ -20,7 +21,7 @@ export function StylePreview({ style }: StylePreviewProps) {
   const isDark = mounted ? theme === "dark" : false;
   const cardStyle = generatePreviewStyle(style, isDark);
   const bgGradient = generateBackgroundGradient(style.extractedColors, isDark);
-  const accentColor = style.extractedColors[0] || (isDark ? "#6366f1" : "#3b82f6");
+  const { accentColor } = previewColors(style.extractedColors, isDark);
 
   return (
     <div
@@ -62,7 +63,10 @@ export function StylePreview({ style }: StylePreviewProps) {
                 : "4px",
             }}
           >
-            <span className="text-[10px] font-medium text-white">
+            <span
+              className="text-[10px] font-medium"
+              style={{ color: labelColorOn(accentColor) }}
+            >
               Button
             </span>
           </div>
