@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import chalk from 'chalk';
@@ -141,11 +142,13 @@ export async function initCommand(
 ): Promise<void> {
   logger.title('UI/UX Pro Max Installer');
 
+  const cwd = deps.cwd ?? process.cwd();
+  const isGlobal = !!options.global;
   let aiType = options.ai;
 
   // Auto-detect or prompt for AI type
   if (!aiType) {
-    const { detected, suggested } = detectAIType();
+    const { detected, suggested } = detectAIType(isGlobal && !options.legacy ? homedir() : cwd);
 
     if (detected.length > 0) {
       logger.info(`Detected: ${detected.map(t => chalk.cyan(t)).join(', ')}`);
@@ -170,11 +173,9 @@ export async function initCommand(
     aiType = response.aiType as AIType;
   }
 
-  const isGlobal = !!options.global;
   const modeLabel = isGlobal ? ' (global)' : '';
   logger.info(`Installing for: ${chalk.cyan(getAITypeDescription(aiType))}${modeLabel}`);
 
-  const cwd = deps.cwd ?? process.cwd();
   const exit = deps.exit ?? ((code: number) => process.exit(code));
 
   // Dry run: print what the install would do, write nothing, exit 0
