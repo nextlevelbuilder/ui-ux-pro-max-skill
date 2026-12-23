@@ -40,7 +40,11 @@ BACKGROUNDS_CSV = Path(__file__).parent.parent / 'data' / 'slide-backgrounds.csv
 
 
 def resolve_token_reference(ref: str, tokens: dict) -> str:
-    """Resolve token reference like {primitive.color.ocean-blue.500} to hex value."""
+    """Resolve token reference like {primitive.color.ocean-blue.500} to hex value.
+
+    A token can point at another reference ({semantic.color.brand} ->
+    {primitive.color.ocean-blue.500}), so follow the chain to its value.
+    """
     if not ref or not ref.startswith('{') or not ref.endswith('}'):
         return ref  # Already a value, not a reference
 
@@ -54,7 +58,7 @@ def resolve_token_reference(ref: str, tokens: dict) -> str:
             return None  # Invalid path
     # Return $value if it's a token object
     if isinstance(current, dict) and '$value' in current:
-        return current['$value']
+        return resolve_token_reference(current['$value'], tokens)
     return current
 
 
