@@ -53,7 +53,7 @@ export const AI_FOLDERS: Record<ConcreteAIType, string[]> = {
   claude: ['.claude'],
   cursor: ['.cursor', '.shared'],
   windsurf: ['.windsurf', '.shared'],
-  antigravity: ['.agents', '.shared'],
+  antigravity: ['.agents', '.agent', '.shared'],
   copilot: ['.github', '.shared'],
   kiro: ['.kiro', '.shared'],
   codex: ['.codex'],
