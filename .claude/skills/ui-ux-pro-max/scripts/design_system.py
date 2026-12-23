@@ -394,12 +394,16 @@ def _query_wants_dark(query: str) -> bool:
 
 
 def _light_mode_search_query(query: str) -> Optional[str]:
-    """Separate an explicit light-only request from the product search terms."""
+    """Separate an explicit light-only or dark-excluding request from product search terms."""
     query = query or ""
-    requests = [match for match in _THEME_QUERY_RE.finditer(query) if not match["negated"]]
-    if not requests or any(not match["light"] for match in requests):
+    matches = list(_THEME_QUERY_RE.finditer(query))
+    has_positive_dark = any(not match["negated"] and not match["light"] for match in matches)
+    has_positive_light = any(not match["negated"] and match["light"] for match in matches)
+    has_negated_dark = any(_is_negated_dark(match) for match in matches)
+    has_negated_light = any(match["negated"] and match["light"] for match in matches)
+    if has_positive_dark or has_negated_light or not (has_positive_light or has_negated_dark):
         return None
-    return _THEME_QUERY_RE.sub(" ", query).strip()
+    return " ".join(_THEME_QUERY_RE.sub(" ", query).split())
 
 
 def _style_suits_light_mode(style: dict) -> bool:
