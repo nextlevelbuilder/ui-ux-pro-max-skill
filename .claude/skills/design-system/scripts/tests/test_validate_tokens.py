@@ -52,6 +52,29 @@ def test_token_only_line_reports_no_violation(tmp_path):
     assert result.returncode == 0
 
 
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "@media (min-width: 768px)",
+        "@media screen and (min-width: 48rem) and (max-width: 1023px)",
+        "@container card (max-width: 400px)",
+        "@container (inline-size:640px)",
+    ],
+)
+def test_ignores_sizes_in_media_and_container_queries(tmp_path, condition):
+    """var() doesn't work in a query, so a token can't replace its size."""
+    result = _run(tmp_path, condition + " { .a { color: var(--color-primary); } }\n")
+    assert "No token violations" in result.stdout, result.stdout
+    assert result.returncode == 0
+
+
+def test_flags_a_size_behind_a_media_query(tmp_path):
+    result = _run(tmp_path, "@media (min-width: 768px) { .a { min-width: 320px; } }\n")
+    assert "320px" in result.stdout, result.stdout
+    assert "Found 1 potential" in result.stdout, result.stdout
+    assert result.returncode == 1
+
+
 def test_ignores_lines_inside_a_multiline_block_comment(tmp_path):
     """Only the code after the comment is scanned, not the comment body."""
     result = _run(
