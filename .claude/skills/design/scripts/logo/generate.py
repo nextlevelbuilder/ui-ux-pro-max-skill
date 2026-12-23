@@ -790,6 +790,7 @@ def generate_batch(
     muapi_model=MUAPI_MODEL,
     uberllm_model=UBERLLM_MODEL,
     worldrouter_model=WORLDROUTER_MODEL,
+    industry=None,
 ):
     """Generate multiple logo variants with different styles"""
 
@@ -800,7 +801,7 @@ def generate_batch(
         ("geometric", "Abstract geometric patterns, mathematical precision"),
         ("gradient", "Vibrant color transitions, modern digital feel"),
         ("abstract", "Conceptual symbolic representation"),
-        ("lettermark", "Stylized letter 'U' as monogram"),
+        ("lettermark", "Stylized first letter of the brand name as monogram"),
         ("negative-space", "Clever use of negative space, hidden meaning"),
         ("lineart", "Single stroke continuous line design"),
         ("3d", "Dimensional design with depth and shadows"),
@@ -848,7 +849,7 @@ def generate_batch(
         result = generate_logo(
             prompt=enhanced_prompt,
             style=style_key,
-            industry="tech",
+            industry=industry,
             brand_name=brand_name,
             output_path=output_path,
             use_pro=use_pro,
@@ -988,6 +989,7 @@ def main():
             muapi_model=args.muapi_model,
             uberllm_model=args.uberllm_model,
             worldrouter_model=args.worldrouter_model,
+            industry=args.industry,
         )
         if not results:
             sys.exit(1)
