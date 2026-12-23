@@ -25,6 +25,7 @@ deliverables succeed exits 0 and reports how many were generated.
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from datetime import datetime
@@ -103,6 +104,21 @@ DEFAULT_MODEL = "flash"
 
 # File extensions for the image types Gemini returns as inline data
 IMAGE_EXTENSIONS = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
+
+_UNSAFE_FILENAME_CHARS = re.compile(r"[^\w-]+", re.UNICODE)
+_MAX_SLUG_LENGTH = 48
+
+
+def _filename_slug(value, fallback):
+    """Return a single safe filename segment for a brand or deliverable name.
+
+    Path separators, dots, whitespace and Windows-reserved punctuation collapse
+    into '-', so the mockup always lands directly in output_dir with a filename
+    that is valid on Windows, macOS and Linux. Unicode letters are preserved.
+    """
+    slug = _UNSAFE_FILENAME_CHARS.sub("-", str(value or "").strip().lower())
+    slug = re.sub(r"-{2,}", "-", slug).strip("-_")
+    return slug[:_MAX_SLUG_LENGTH].rstrip("-_") or fallback
 
 
 def build_cip_prompt(deliverable, brand_name, style=None, industry=None, mockup=None, use_logo_image=False):
@@ -282,8 +298,8 @@ def generate_with_nano_banana(prompt_data, output_dir=None, model_key="flash", a
                     output_dir.mkdir(parents=True, exist_ok=True)
 
                     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                    brand_slug = prompt_data["brand"].lower().replace(" ", "-")
-                    deliverable_slug = prompt_data["deliverable"].lower().replace(" ", "-")
+                    brand_slug = _filename_slug(prompt_data.get("brand"), "brand")
+                    deliverable_slug = _filename_slug(prompt_data.get("deliverable"), "deliverable")
                     mime_type = (part.inline_data.mime_type or "").split(";")[0].strip().lower()
                     extension = IMAGE_EXTENSIONS.get(mime_type, ".png")
                     filename = f"{brand_slug}-{deliverable_slug}-{timestamp}{extension}"
@@ -304,7 +320,7 @@ def generate_with_nano_banana(prompt_data, output_dir=None, model_key="flash", a
         return None
 
 
-def generate_cip_set(brand_name, industry, style=None, deliverables=None, output_dir=None, model_key="flash", logo_path=None, aspect_ratio="1:1"):
+def generate_cip_set(brand_name, industry, style=None, deliverables=None, output_dir=None, model_key="flash", logo_path=None, aspect_ratio="1:1", mockup=None):
     """Generate a complete CIP set for a brand
 
     Args:
@@ -316,6 +332,7 @@ def generate_cip_set(brand_name, industry, style=None, deliverables=None, output
         model_key: 'flash' (fast) or 'pro' (quality)
         logo_path: Path to brand logo image for image editing mode
         aspect_ratio: Output aspect ratio
+        mockup: Optional mockup context override applied to every deliverable
     """
 
     # Load logo image if provided
@@ -339,6 +356,7 @@ def generate_cip_set(brand_name, industry, style=None, deliverables=None, output
             brand_name=brand_name,
             style=brief.get("style", {}).get("Style Name"),
             industry=industry,
+            mockup=mockup,
             use_logo_image=(logo_image is not None)
         )
 
@@ -479,7 +497,8 @@ Image Editing Mode:
         else:
             results = generate_cip_set(
                 args.brand, args.industry, args.style, deliverables, args.output,
-                model_key=args.model, logo_path=args.logo, aspect_ratio=args.ratio
+                model_key=args.model, logo_path=args.logo, aspect_ratio=args.ratio,
+                mockup=args.mockup,
             )
             if args.json:
                 print(json.dumps(results, indent=2))
