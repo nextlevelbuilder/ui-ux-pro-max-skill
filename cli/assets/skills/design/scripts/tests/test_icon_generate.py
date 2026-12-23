@@ -90,6 +90,21 @@ def test_generate_icon_uses_large_token_budget(gen, tmp_path):
     assert cfg.max_output_tokens >= 16384
 
 
+def test_generate_icon_creates_the_output_folder(gen, tmp_path):
+    client = gen.genai.Client.return_value
+    client.models.generate_content.return_value = _response(
+        '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>')
+    out = tmp_path / "assets" / "icons" / "crane.svg"
+    assert gen.generate_icon("crane", output_path=str(out)) == str(out)
+    assert out.read_text(encoding="utf-8").startswith("<svg")
+
+
+def test_generate_icon_sends_no_request_when_the_folder_cannot_be_created(gen, tmp_path):
+    (tmp_path / "icons").write_text("a file, not a folder", encoding="utf-8")
+    assert gen.generate_icon("crane", output_path=str(tmp_path / "icons" / "a.svg")) is None
+    gen.genai.Client.return_value.models.generate_content.assert_not_called()
+
+
 def test_generate_icon_reports_max_tokens(gen, capsys):
     client = gen.genai.Client.return_value
     client.models.generate_content.return_value = _response(

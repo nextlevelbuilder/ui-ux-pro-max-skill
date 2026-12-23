@@ -734,6 +734,9 @@ def generate_logo(
     print()
 
     try:
+        # Before the request: a logo that cannot be saved is still billed.
+        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+
         if provider == "atlas":
             _generate_with_atlas(
                 full_prompt,
