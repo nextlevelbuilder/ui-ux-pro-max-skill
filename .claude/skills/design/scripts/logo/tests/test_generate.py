@@ -44,6 +44,24 @@ def _fake_genai(client):
     return {"google": google, "google.genai": genai, "google.genai.types": types}
 
 
+class BrandFilenameTests(unittest.TestCase):
+    def test_default_filenames_drop_characters_windows_cannot_store(self):
+        with patch.object(logo_generate, "_generate_with_gemini") as generate:
+            generate.side_effect = lambda prompt, path, ratio, pro: path
+            single = logo_generate.generate_logo(
+                "p", brand_name="AC/DC: Why?", provider="gemini"
+            )
+            with tempfile.TemporaryDirectory() as out, patch.object(
+                logo_generate.time, "sleep"
+            ):
+                batch = logo_generate.generate_batch(
+                    "p", "Re:Work", 1, out, provider="gemini"
+                )
+
+        self.assertRegex(single, r"^ac_dc__why__\d{8}_\d{6}\.png$")
+        self.assertEqual(os.path.basename(batch[0]), "re_work_minimalist_01.png")
+
+
 class AtlasGenerationTests(unittest.TestCase):
     @patch.object(logo_generate, "_download_atlas_image")
     @patch.object(logo_generate.time, "sleep")
