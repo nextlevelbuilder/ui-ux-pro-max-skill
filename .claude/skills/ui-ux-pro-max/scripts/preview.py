@@ -166,6 +166,12 @@ def format_preview_html(design_system: dict) -> str:
     border = _css_color(colors.get("border"), foreground) or foreground
     ring = _css_color(colors.get("ring"), primary) or primary
     secondary_text = _css_color(_button_outline_text_color(colors), foreground) or foreground
+    # WCAG 1.4.11: an outline control's visible edge needs 3:1 against the page
+    # background. Secondary palette colors are often decorative pastels below
+    # that threshold, so fall back to the readable outline text color.
+    secondary_border = secondary
+    if (_contrast_ratio(secondary_border, background) or 0) < 3.0:
+        secondary_border = secondary_text
 
     heading_stack = f'"{_css_font(heading_font)}", system-ui, -apple-system, "Segoe UI", sans-serif'
     body_stack = f'"{_css_font(body_font)}", system-ui, -apple-system, "Segoe UI", sans-serif'
@@ -350,7 +356,7 @@ def format_preview_html(design_system: dict) -> str:
     .btn-secondary {{
       background: transparent;
       color: {secondary_text};
-      border-color: {secondary};
+      border-color: {secondary_border};
     }}
     .btn-accent {{ background: {accent}; color: {on_accent}; }}
     .btn-destructive {{ background: {destructive}; color: {on_destructive}; }}
