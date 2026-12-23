@@ -599,6 +599,56 @@ class ExitStatusTests(unittest.TestCase):
 
         self.assertEqual(generate_logo.call_count, 2)
 
+    @patch.object(
+        logo_generate,
+        "generate_batch",
+        return_value=["./logo_logos/logo_minimalist_01.png"],
+    )
+    def test_batch_without_brand_defaults_output_dir_and_brand_name(
+        self, generate_batch
+    ):
+        self._run_main("--prompt", "coffee shop logo", "--batch", "2")
+
+        generate_batch.assert_called_once()
+        kwargs = generate_batch.call_args.kwargs
+        self.assertEqual(kwargs["brand_name"], "Logo")
+        self.assertEqual(kwargs["output_dir"], "./logo_logos")
+
+    @patch.object(
+        logo_generate,
+        "generate_batch",
+        return_value=["./acme_coffee_logos/acme_coffee_minimalist_01.png"],
+    )
+    def test_batch_with_brand_uses_brand_slug_output_dir(self, generate_batch):
+        self._run_main("--brand", "Acme Coffee", "--batch", "2")
+
+        generate_batch.assert_called_once()
+        kwargs = generate_batch.call_args.kwargs
+        self.assertEqual(kwargs["brand_name"], "Acme Coffee")
+        self.assertEqual(kwargs["output_dir"], "./acme_coffee_logos")
+
+    @patch.object(logo_generate.time, "sleep")
+    @patch.object(
+        logo_generate, "generate_logo", return_value="logo_minimalist_01.png"
+    )
+    def test_generate_batch_with_none_brand_uses_default_slug(
+        self, generate_logo, sleep
+    ):
+        with patch("sys.stdout", new_callable=io.StringIO):
+            results = logo_generate.generate_batch(
+                prompt="coffee shop logo",
+                brand_name=None,
+                count=1,
+                output_dir=str(self.dir),
+            )
+
+        self.assertEqual(results, ["logo_minimalist_01.png"])
+        kwargs = generate_logo.call_args.kwargs
+        self.assertEqual(kwargs["brand_name"], "Logo")
+        self.assertEqual(
+            kwargs["output_path"], os.path.join(str(self.dir), "logo_minimalist_01.png")
+        )
+
     def test_list_styles_exits_0(self):
         self._run_main("--list-styles")
 
