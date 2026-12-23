@@ -1556,6 +1556,17 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
 # 260-character path limit, even with ".md" and the temp-file affixes added.
 MAX_SLUG_LENGTH = 80
 
+# Windows reserves these device names regardless of extension or case, so
+# "con", "con.md" and "design-system/con/MASTER.md" cannot be opened through
+# Win32 file APIs. Superscript digits (COM¹...) are reserved as well and
+# survive isalnum(), so they are listed explicitly.
+_WINDOWS_RESERVED_NAMES = frozenset(
+    {"con", "prn", "aux", "nul",
+     "com¹", "com²", "com³", "lpt¹", "lpt²", "lpt³"}
+    | {f"com{number}" for number in range(1, 10)}
+    | {f"lpt{number}" for number in range(1, 10)}
+)
+
 
 def safe_slug(name, fallback: str = "default") -> str:
     """Slugify a name into a single safe path segment.
@@ -1566,7 +1577,9 @@ def safe_slug(name, fallback: str = "default") -> str:
     (e.g. "../../etc") impossible — the slug can never leave its parent dir.
 
     Slugs longer than MAX_SLUG_LENGTH bytes are cut and end with a short hash of
-    the full slug, so long names still map to distinct, writable paths.
+    the full slug, so long names still map to distinct, writable paths. Windows
+    reserved device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9) get a leading
+    underscore so the slug stays usable as a folder or file name on Windows.
     """
     name = unicodedata.normalize("NFC", str(name).lower())
     # \w drops combining marks (Devanagari, Thai, Arabic vowel signs), which would
@@ -1579,7 +1592,10 @@ def safe_slug(name, fallback: str = "default") -> str:
     if len(raw) > MAX_SLUG_LENGTH:
         digest = hashlib.sha1(raw).hexdigest()[:8]
         slug = f"{raw[:MAX_SLUG_LENGTH - 9].decode('utf-8', 'ignore').rstrip('-')}-{digest}"
-    return slug or fallback
+    slug = slug or fallback
+    if slug.casefold() in _WINDOWS_RESERVED_NAMES:
+        slug = f"_{slug}"
+    return slug
 
 
 def _write_persisted_file(path: Path, content: str, force: bool) -> None:
