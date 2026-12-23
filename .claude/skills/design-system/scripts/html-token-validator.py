@@ -62,18 +62,27 @@ ASSET_DIRS = {
     'infographics': PROJECT_ROOT / 'assets' / 'infographics',
 }
 
-# Patterns that indicate hardcoded values (should use tokens)
+# Patterns that indicate hardcoded values (should use tokens). Matched
+# case-insensitively: CSS property names, functions and keywords are not
+# case-sensitive (font-family: VAR(--x) is valid CSS).
 FORBIDDEN_PATTERNS = [
     # Not after &: &#9670; is a character reference, not the color #9670.
     (r'(?<!&)#[0-9A-Fa-f]{3,8}\b', 'hex color'),
     (r'rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)', 'rgb color'),
     (r'rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*[\d.]+\s*\)', 'rgba color'),
-    (r'hsl\([^)]+\)', 'hsl color'),
+    (r'hsla?\([^)]+\)', 'hsl color'),
     # Any font-family that isn't a var() token or a CSS-wide keyword: one family
     # or a stack, quoted or not. The lookahead needs its own \s*: with only the
     # outer one, the match can take no spaces, see " var(" and flag a token.
     (r"font-family:(?!\s*(?:var\(|(?:inherit|initial|unset|revert)\b))\s*[^;}<>\n]+", 'hardcoded font'),
 ]
+
+# HTML/SVG color attributes that bypass <style> and style="" entirely.
+# href/id are deliberately absent: "#abc" there is a fragment, not a color.
+PRESENTATION_COLOR_ATTRIBUTES = frozenset({
+    'fill', 'stroke', 'stop-color', 'flood-color', 'lighting-color',
+    'color', 'bgcolor',
+})
 
 # Allowed rgba patterns (brand colors with transparency - CSS limitation)
 # These are derived from brand tokens but need rgba for transparency
@@ -124,9 +133,9 @@ def load_css_variables() -> Dict[str, str]:
 
 def is_inside_block(content: str, match_pos: int, open_tag: str, close_tag: str) -> bool:
     """Check whether the last opening marker precedes the match without a closing marker."""
-    pre = content[:match_pos]
-    tag_open = pre.rfind(open_tag)
-    tag_close = pre.rfind(close_tag)
+    pre = content[:match_pos].lower()
+    tag_open = pre.rfind(open_tag.lower())
+    tag_close = pre.rfind(close_tag.lower())
     return tag_open > tag_close
 
 
@@ -149,7 +158,7 @@ def get_context(content: str, pos: int, chars: int = 100) -> str:
 
 
 class _StyleParser(HTMLParser):
-    """Keep each style attribute and style block in its own validation context."""
+    """Keep each style attribute, color attribute and style block in its own context."""
 
     def __init__(self):
         super().__init__()
@@ -158,8 +167,12 @@ class _StyleParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         for name, value in attrs:
-            if name == 'style' and value:
+            if not value:
+                continue
+            if name == 'style':
                 self.sections.append(('inline style', value))
+            elif name in PRESENTATION_COLOR_ATTRIBUTES:
+                self.sections.append((f'{name} attribute', value))
         if tag in ('style', 'script'):
             self.block = tag
 
@@ -176,7 +189,7 @@ def _check_section(content: str, location: str, result: ValidationResult, verbos
     if location == '<script>' and not verbose:
         return
     for pattern, description in FORBIDDEN_PATTERNS:
-        for match in re.finditer(pattern, content):
+        for match in re.finditer(pattern, content, re.IGNORECASE):
             match_text = match.group()
             match_pos = match.start()
             context = get_context(content, match_pos)
@@ -202,11 +215,15 @@ def _check_section(content: str, location: str, result: ValidationResult, verbos
                     result.add_warning(f"Allowed brand rgba: {match_text}")
                 continue
 
+            # url(#id) is a paint-server or filter reference, not a color
+            if re.search(rf'url\(\s*["\']?{re.escape(match_text)}', context, re.IGNORECASE):
+                continue
+
             # Skip if part of var() reference (false positive)
-            if 'var(' in context and match_text in context:
+            if re.search(r'var\(', context, re.IGNORECASE) and match_text in context:
                 # Check if it's a fallback value in var()
                 var_pattern = rf'var\([^)]*{re.escape(match_text)}[^)]*\)'
-                if re.search(var_pattern, context):
+                if re.search(var_pattern, context, re.IGNORECASE):
                     continue
 
             result.add_error(f"Hardcoded {description} in {location}: {match_text}")
@@ -218,7 +235,8 @@ def validate_html(content: str, file_path: Path, verbose: bool = False) -> Valid
 
     Checks:
     1. design-tokens.css import present
-    2. No hardcoded colors in CSS (except in <script> for Chart.js)
+    2. No hardcoded colors in CSS, inline styles, or SVG/HTML color attributes
+       (except in <script> for Chart.js)
     3. No hardcoded fonts
     4. Uses var(--token-name) pattern
     """
