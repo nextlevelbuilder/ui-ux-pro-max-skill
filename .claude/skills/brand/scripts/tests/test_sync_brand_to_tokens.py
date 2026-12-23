@@ -368,11 +368,13 @@ def test_discovered_css_without_tokens_does_not_block_sync(tmp_path):
     assert (tmp_path / "assets" / "design-tokens.json").exists()
 
 
-def _sync_with_tokens(tmp_path: Path, tokens: dict) -> dict:
-    """Run a --force sync of the starter guidelines over the given token file."""
+def _sync_with_tokens(tmp_path: Path, tokens: dict, guidelines: str = "") -> dict:
+    """Run a --force sync of the (starter) guidelines over the given token file."""
     (tmp_path / "docs").mkdir()
     (tmp_path / "assets").mkdir()
-    shutil.copy(BRAND_STARTER, tmp_path / "docs" / "brand-guidelines.md")
+    (tmp_path / "docs" / "brand-guidelines.md").write_text(
+        guidelines or BRAND_STARTER.read_text(encoding="utf-8"), encoding="utf-8"
+    )
     tokens_path = tmp_path / "assets" / "design-tokens.json"
     tokens_path.write_text(json.dumps(tokens, indent=2), encoding="utf-8")
 
@@ -426,3 +428,55 @@ def test_sync_keeps_palettes_named_coral_purple_and_mint(tmp_path):
     assert "{primitive." not in css
     for index, hex_value in enumerate(palettes.values(), start=1):
         assert f"--color-chart-{index}: {hex_value};" in css
+
+
+GUIDELINES_WITHOUT_ACCENT = """# Brand Guidelines
+
+### Primary Colors
+
+| Name | Hex | Usage |
+|------|-----|-------|
+| Teal | #0F766E | Buttons |
+
+### Secondary Colors
+
+| Name | Hex | Usage |
+|------|-----|-------|
+| Violet | #7C3AED | Links |
+"""
+
+
+def test_sync_keeps_the_tokens_of_a_role_without_a_color(tmp_path):
+    """Without an accent color, the accent and success tokens pointed at no scale.
+
+    They reached design-tokens.css as `{primitive.color.accent.500}`, which is
+    not a valid CSS value, and replaced the colors the project had.
+    """
+    tokens = json.loads(TOKENS_STARTER.read_text(encoding="utf-8"))
+    tokens["semantic"]["color"]["accent"] = {"$value": "#F97316", "$type": "color"}
+    tokens["semantic"]["color"]["success"] = {"$value": "#16A34A", "$type": "color"}
+
+    synced = _sync_with_tokens(tmp_path, tokens, GUIDELINES_WITHOUT_ACCENT)
+
+    semantic = synced["semantic"]["color"]
+    assert semantic["primary"]["$value"] == "{primitive.color.primary.500}"
+    assert semantic["accent"]["$value"] == "#F97316"
+    assert semantic["success"]["$value"] == "#16A34A"
+    assert "accent-hover" not in semantic
+    css = (tmp_path / "assets" / "design-tokens.css").read_text(encoding="utf-8")
+    assert "{primitive." not in css
+    assert "--color-primary: #0F766E;" in css
+
+
+def test_sync_uses_an_accent_scale_that_the_token_file_already_has(tmp_path):
+    tokens = json.loads(TOKENS_STARTER.read_text(encoding="utf-8"))
+    tokens["primitive"]["color"]["accent"] = {
+        shade: {"$value": "#F97316", "$type": "color"} for shade in ("300", "500", "600")
+    }
+
+    synced = _sync_with_tokens(tmp_path, tokens, GUIDELINES_WITHOUT_ACCENT)
+
+    accent = synced["semantic"]["color"]["accent"]["$value"]
+    assert accent == "{primitive.color.accent.500}"
+    css = (tmp_path / "assets" / "design-tokens.css").read_text(encoding="utf-8")
+    assert "--color-accent: #F97316;" in css
