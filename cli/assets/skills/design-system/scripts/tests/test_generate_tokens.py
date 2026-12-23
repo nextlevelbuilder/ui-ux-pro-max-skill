@@ -94,3 +94,22 @@ class ReferenceTest(unittest.TestCase):
         self.assertEqual(light_values.get("--text-features"), "")
         self.assertEqual(light_values.get("--overlay-dim"), "0.5")
         self.assertEqual(dark_values.get("--overlay-dim"), "0")
+
+
+class TailwindConfigTest(unittest.TestCase):
+    def test_color_names_give_the_documented_class_names(self):
+        # `bg-primary-hover` needs the key `primary-hover`. With `primary.hover`,
+        # Tailwind only knows `bg-primary.hover` and drops the documented class.
+        config = subprocess.check_output(
+            [
+                "node", str(SKILL / "scripts/generate-tokens.cjs"),
+                "--config", str(SKILL / "templates/design-tokens-starter.json"),
+                "--format", "tailwind",
+            ],
+            encoding="utf-8",
+        )
+        colors = dict(re.findall(r"^\s*'([^']+)': '([^']+)',?$", config, re.MULTILINE))
+        self.assertEqual(colors.get("primary"), "var(--color-primary)")
+        self.assertEqual(colors.get("primary-hover"), "var(--color-primary-hover)")
+        self.assertEqual(colors.get("muted-foreground"), "var(--color-muted-foreground)")
+        self.assertEqual([name for name in colors if "." in name], [])
