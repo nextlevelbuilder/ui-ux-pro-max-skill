@@ -10,6 +10,7 @@ with detailed descriptions, concepts, and brand guidelines.
 import argparse
 import json
 import os
+import re
 import sys
 import base64
 from pathlib import Path
@@ -123,11 +124,20 @@ def get_image_base64(image_path):
         return None
 
 
-def get_deliverable_info(filename):
+def _names_deliverable(filename, key):
+    """True if filename holds key as whole words: "car" is in "car-sedan", not in "access-card"."""
+    words = re.escape(key).replace(r"\ ", "[-_]")
+    return re.search(rf"(?<![^\W\d_]){words}s?(?![^\W\d_])", filename) is not None
+
+
+def get_deliverable_info(filename, brand_name=""):
     """Extract deliverable type from filename and get info"""
     filename_lower = filename.lower()
+    # generate.py names files <brand>-<deliverable>-<timestamp>; the brand is not a deliverable.
+    brand_slug = brand_name.lower().replace(" ", "-")
+    deliverable = filename_lower.removeprefix(f"{brand_slug}-")
     for key, info in DELIVERABLE_INFO.items():
-        if key.replace(" ", "-") in filename_lower or key.replace(" ", "_") in filename_lower:
+        if _names_deliverable(deliverable, key):
             return info
     # Default info
     return {
@@ -358,7 +368,7 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
 
     # Add each deliverable
     for i, image_path in enumerate(images):
-        info = get_deliverable_info(image_path.stem)
+        info = get_deliverable_info(image_path.stem, brand_name)
         img_base64 = get_image_base64(image_path)
 
         if img_base64:
