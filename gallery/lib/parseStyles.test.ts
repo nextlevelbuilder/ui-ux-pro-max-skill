@@ -104,6 +104,29 @@ test("changing status clears only unavailable type and complexity filters", () =
   assert.deepEqual(withStatusFilter(styles, filters, ""), { ...filters, status: "" });
 });
 
+test("search finds every word in any order, across names and keywords", () => {
+  const styles = parseStylesCSV([
+    headers.join(","),
+    row("active", "minimalism"),
+    row("active", "glassmorphism"),
+    row("active", "liquid-glass"),
+  ].join("\n"));
+  styles[0].styleCategory = "Minimalism & Swiss Style";
+  styles[0].keywords = "Clean, simple, high contrast";
+  styles[2].keywords = "Fluid, simple";
+  const search = (text: string) =>
+    filterStyles(styles, { ...DEFAULT_FILTERS, search: text }).map((s) => s.styleId);
+
+  assert.deepEqual(search("swiss minimalism"), ["minimalism"]);
+  assert.deepEqual(search("Simple  CONTRAST"), ["minimalism"]);
+  assert.deepEqual(search("glass "), ["glassmorphism", "liquid-glass"]);
+  assert.deepEqual(search(" \t "), ["minimalism", "glassmorphism", "liquid-glass"]);
+
+  assert.deepEqual(search("glass"), ["glassmorphism", "liquid-glass"]);
+  assert.deepEqual(search("high contrast"), ["minimalism"]);
+  assert.deepEqual(search("swiss glass"), []);
+});
+
 test("parser rejects missing or unknown status", () => {
   assert.throws(
     () => parseStylesCSV([headers.join(","), row("", "missing-status")].join("\n")),

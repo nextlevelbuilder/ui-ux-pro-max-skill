@@ -47,7 +47,7 @@ export function filterStyles(
   styles: StyleData[],
   filters: Filters
 ): StyleData[] {
-  const query = filters.search.toLowerCase();
+  const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean);
 
   return styles.filter((s) => {
     if (filters.status && s.status !== filters.status) return false;
@@ -55,7 +55,7 @@ export function filterStyles(
     if (filters.complexity && s.complexity !== filters.complexity) return false;
     if (filters.era && s.eraOrigin !== filters.era) return false;
 
-    if (query) {
+    if (words.length) {
       const searchable = [
         s.styleId,
         s.styleCategory,
@@ -68,7 +68,7 @@ export function filterStyles(
       ]
         .join(" ")
         .toLowerCase();
-      if (!searchable.includes(query)) return false;
+      if (!words.every((word) => searchable.includes(word))) return false;
     }
 
     return true;
