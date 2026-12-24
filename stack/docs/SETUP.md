@@ -17,7 +17,7 @@ then prints the two steps that must happen inside Claude Code.
 ## 2. Install the taste plugin (inside Claude Code)
 
 ```
-/plugin install frontend-design@anthropics/claude-code
+/plugin install frontend-design@claude-plugins-official
 ```
 
 ## 3. Approve the MCP servers
