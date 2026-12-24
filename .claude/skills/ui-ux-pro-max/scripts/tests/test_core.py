@@ -262,6 +262,15 @@ class TestDomainDetection(unittest.TestCase):
     def test_router_prioritizes_chart_queries_over_generic_product_keywords(self):
         self.assertEqual(detect_domain("time series chart forecast"), "chart")
 
+    def test_multiword_keywords_accept_variable_whitespace(self):
+        for query, domain in (
+            ("time  series", "chart"),
+            ("font\tpairing", "typography"),
+            ("drag\nreorder react native", "web"),
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(detect_domain(query), domain)
+
     def test_hash_only_routes_color_for_a_valid_hex_literal(self):
         self.assertNotEqual(detect_domain("C# WPF desktop app"), "color")
         self.assertEqual(detect_domain("use #ff00aa as the accent"), "color")

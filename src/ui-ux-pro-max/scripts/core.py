@@ -937,7 +937,7 @@ def detect_domain(query, return_scores=False):
     more specific and score higher than short generic words). Ties are
     broken by a fixed domain priority order, not dict/insertion order.
     """
-    query_lower = _normalize(query.lower())
+    query_lower = " ".join(_normalize(query.lower()).split())
     domain_keywords = _domain_keywords()
 
     scores = {}
