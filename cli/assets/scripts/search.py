@@ -5,6 +5,7 @@ UI/UX Pro Max Search - BM25 search engine for UI/UX style guides
 Usage: python search.py "<query>" [--domain <domain>] [--stack <stack>] [--max-results 3]
        python search.py "<query>" --design-system [-p "Project Name"]
        python search.py "<query>" --design-system --tokens dtcg|css
+       python search.py "<query>" --design-system --contrast-audit
        python search.py "<query>" --design-system --persist [-p "Project Name"] --output-dir "<project-root>" [--page "dashboard"]
        python search.py "<query>" --design-system --persist --preview [-p "Project Name"] --output-dir "<project-root>"
        python search.py "<query>" --design-system --variance 8 --motion 9 --density 7
@@ -21,6 +22,12 @@ Design dials (1-10, only with --design-system):
 Token export (only with --design-system):
   --tokens dtcg  Print W3C Design Tokens JSON (color, font, semantic layers)
   --tokens css   Print :root CSS variables using the same names generate-tokens.cjs emits
+
+Contrast audit (only with --design-system):
+  --contrast-audit  Audit WCAG 2.1 AA/AAA contrast for semantic color pairs in
+                    light and dark modes; suggest hue-preserving replacement hex
+                    values for any pair that fails its AA threshold. Included in
+                    ascii/markdown/--json output, and in MASTER.md with --persist.
 
 Persistence (Master + Overrides pattern):
   --persist      Save design system to design-system/<project-slug>/MASTER.md
@@ -133,6 +140,8 @@ def _require_design_system(parser, args):
         parser.error("--lang, --direction, and --ui-direction require --design-system")
     if args.tokens:
         parser.error("--tokens requires --design-system")
+    if args.contrast_audit:
+        parser.error("--contrast-audit requires --design-system")
 
     design_system_only = [
         flag for flag, present in (
@@ -206,6 +215,8 @@ if __name__ == "__main__":
                         help="Set the preview UI chrome direction independently from mixed-script titles (requires --design-system)")
     parser.add_argument("--tokens", choices=["dtcg", "css"], default=None,
                         help="Export design tokens as W3C DTCG JSON or CSS variables (requires --design-system)")
+    parser.add_argument("--contrast-audit", action="store_true",
+                        help="Audit WCAG 2.1 contrast for generated color pairs and suggest accessible replacements (requires --design-system)")
     # Design dials (1-10), only applied with --design-system
     parser.add_argument("--variance", type=int, choices=range(1, 11), metavar="1-10", help="DESIGN_VARIANCE dial: 1=centered/minimal, 10=bold/asymmetric (only with --design-system)")
     parser.add_argument("--motion", type=int, choices=range(1, 11), metavar="1-10", help="MOTION_INTENSITY dial: 1=subtle, 10=complex; pulls a matching GSAP snippet from motion.csv (only with --design-system)")
@@ -254,6 +265,7 @@ if __name__ == "__main__":
                 lang=args.lang,
                 direction=args.direction,
                 ui_direction=args.ui_direction,
+                contrast_audit=args.contrast_audit,
             )
         except DataFileError as exc:
             exit_with_error(
@@ -270,6 +282,8 @@ if __name__ == "__main__":
                 payload["preview"] = result["preview"]
             if result.get("tokens") is not None:
                 payload["tokens"] = result["tokens"]
+            if args.contrast_audit:
+                payload["contrast_audit"] = result.get("contrast_audit")
             print(json_module.dumps(payload, indent=2, ensure_ascii=False))
         else:
             # Token export is meant to be redirected; keep a trailing newline

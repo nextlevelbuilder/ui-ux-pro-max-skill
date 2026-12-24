@@ -131,6 +131,20 @@ python scripts/search.py "<query>" --design-system --tokens css
 python scripts/search.py "<query>" --design-system --persist --tokens dtcg -p "Project Name" --output-dir "<project-root>"
 ```
 
+### Step 2b-contrast: WCAG Contrast Audit
+
+`--contrast-audit` is valid only with `--design-system`. It checks every key semantic foreground/background pair in both light and dark modes against WCAG 2.1 AA (4.5:1 normal text, 3:1 large text / UI) and AAA (7:1) thresholds, and for any pair that fails AA it suggests a deterministic, hue-preserving replacement hex:
+
+```bash
+python scripts/search.py "<query>" --design-system --contrast-audit
+python scripts/search.py "<query>" --design-system --contrast-audit -f markdown
+python scripts/search.py "<query>" --design-system --contrast-audit --json
+python scripts/search.py "<query>" --design-system --persist --contrast-audit -p "Project Name" --output-dir "<project-root>"
+```
+
+- ASCII and Markdown output append a Contrast Audit section; `--json` includes a `contrast_audit` object with `summary` and `pairs`.
+- With `--persist`, the Contrast Audit table is written into `MASTER.md`. Leaving `--contrast-audit` off keeps persisted Master files unchanged.
+
 **Retrieval when building a specific page:**
 1. Read `design-system/<project-slug>/MASTER.md`
 2. Check if `design-system/<project-slug>/pages/<page-name>.md` exists — if so, its rules override Master
@@ -221,7 +235,7 @@ Then synthesize the design system + detailed searches and implement.
 
 ## Output Formats
 
-`--design-system` supports `-f ascii` (default, terminal display), `-f markdown` (documentation), `--json` (machine-readable, includes the raw design system dict plus persistence status), and `--tokens dtcg|css` (W3C Design Tokens JSON or CSS variables; requires `--design-system`).
+`--design-system` supports `-f ascii` (default, terminal display), `-f markdown` (documentation), `--json` (machine-readable, includes the raw design system dict plus persistence status), `--tokens dtcg|css` (W3C Design Tokens JSON or CSS variables; requires `--design-system`), and `--contrast-audit` (WCAG 2.1 contrast report with hue-preserving replacement hex values; requires `--design-system`).
 
 ## Tips for Better Results
 

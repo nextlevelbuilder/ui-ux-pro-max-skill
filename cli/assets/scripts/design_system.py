@@ -1487,7 +1487,8 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
                            variance: int = None, motion: int = None, density: int = None,
                            force: bool = False, preview: bool = False,
                            token_format: str = None, lang: str = None,
-                           direction: str = None, ui_direction: str = None) -> dict:
+                           direction: str = None, ui_direction: str = None,
+                           contrast_audit: bool = False) -> dict:
     """
     Main entry point for design system generation.
 
@@ -1512,13 +1513,18 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
                document and persist writes tokens.json (and tokens.css for css)
                next to MASTER.md. Tokens are master-level only; --page does not
                emit page-specific token files.
+        contrast_audit: If True, audit WCAG 2.1 contrast for semantic color
+               pairs in light and dark modes, append a formatted section to
+               ascii/markdown text, include the audit in MASTER.md when
+               persisting, and return it under "contrast_audit".
 
     Returns:
         dict with keys: "text" (formatted design system or token string),
         "design_system" (raw dict, useful for --json callers), "tokens"
         (DTCG dict when token_format is set), "persistence" (result of
-        persist_design_system(), or None if persist=False), and "preview"
-        (result of write_preview_html(), or None if preview=False)
+        persist_design_system(), or None if persist=False), "preview"
+        (result of write_preview_html(), or None if preview=False), and
+        "contrast_audit" (audit dict when contrast_audit=True)
     """
     generator = DesignSystemGenerator()
     design_system = generator.generate(
@@ -1528,11 +1534,21 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
 
     tokens = build_design_tokens(design_system) if token_format else None
 
+    audit = None
+    if contrast_audit:
+        from contrast_audit import (
+            audit_design_system_contrast,
+            format_contrast_audit_ascii,
+            format_contrast_audit_markdown,
+        )
+        audit = audit_design_system_contrast(design_system)
+
     persistence_result = None
     if persist:
         persistence_result = persist_design_system(
             design_system, page, output_dir, query, force=force,
             token_format=token_format, tokens=tokens,
+            contrast_audit=audit,
         )
 
     preview_result = None
@@ -1548,16 +1564,23 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
         text = format_tokens_dtcg(tokens)
     elif output_format == "markdown":
         text = format_markdown(design_system)
+        if audit:
+            text = text.rstrip() + "\n\n" + format_contrast_audit_markdown(audit)
     else:
         text = format_ascii_box(design_system)
+        if audit:
+            text = text.rstrip() + "\n\n" + format_contrast_audit_ascii(audit)
 
-    return {
+    result = {
         "text": text,
         "design_system": design_system,
         "persistence": persistence_result,
         "preview": preview_result,
         "tokens": tokens,
     }
+    if contrast_audit:
+        result["contrast_audit"] = audit
+    return result
 
 
 # ============ PERSISTENCE FUNCTIONS ============
@@ -1616,7 +1639,8 @@ def _write_persisted_file(path: Path, content: str, force: bool) -> None:
 
 def persist_design_system(design_system: dict, page: str = None, output_dir: str = None,
                            page_query: str = None, force: bool = False,
-                           token_format: str = None, tokens: dict = None) -> dict:
+                           token_format: str = None, tokens: dict = None,
+                           contrast_audit: dict = None) -> dict:
     """
     Persist design system to design-system/<project>/ folder using Master + Overrides pattern.
 
@@ -1632,6 +1656,9 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
                next to MASTER.md (and tokens.css when css). Token files are
                master-level only; --page does not emit page-specific tokens.
         tokens: Optional pre-built DTCG dict; built from design_system when omitted.
+        contrast_audit: Optional WCAG contrast audit dict. When set, MASTER.md
+               includes the Contrast Audit table. Omit to keep persisted output
+               identical to previous --persist runs.
 
     Returns:
         dict with created file paths and status. status is "skipped_exists" if
@@ -1657,7 +1684,9 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
 
     # Exclusive creation makes the default no-overwrite contract safe when
     # multiple agents persist the same project concurrently.
-    master_content = format_master_md(design_system, token_format=token_format)
+    master_content = format_master_md(
+        design_system, token_format=token_format, contrast_audit=contrast_audit
+    )
     try:
         _write_persisted_file(master_file, master_content, force)
         created_files.append(str(master_file))
@@ -1712,7 +1741,8 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     }
 
 
-def format_master_md(design_system: dict, token_format: str = None) -> str:
+def format_master_md(design_system: dict, token_format: str = None,
+                     contrast_audit: dict = None) -> str:
     """Format design system as MASTER.md with hierarchical override logic."""
     project = design_system.get("project_name", "PROJECT")
     pattern = design_system.get("pattern", {})
@@ -1999,6 +2029,13 @@ def format_master_md(design_system: dict, token_format: str = None) -> str:
     lines.append("- ❌ **Instant state changes** — Always use transitions (150-300ms)")
     lines.append("- ❌ **Invisible focus states** — Focus states must be visible for a11y")
     lines.append("")
+
+    if contrast_audit:
+        from contrast_audit import format_contrast_audit_markdown
+        lines.append("---")
+        lines.append("")
+        lines.append(format_contrast_audit_markdown(contrast_audit).rstrip())
+        lines.append("")
     
     # Pre-Delivery Checklist
     lines.append("---")

@@ -474,6 +474,9 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech banking" --desig
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens dtcg
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens css
 
+# Audit WCAG 2.1 contrast and suggest accessible replacements (requires --design-system)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "saas dashboard" --design-system --contrast-audit
+
 # Domain-specific search
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "glassmorphism" --domain style
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "elegant serif" --domain typography
@@ -545,6 +548,9 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 # Persist machine-readable tokens next to MASTER.md (tokens are master-level only)
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens dtcg -p "MyApp"
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens css -p "MyApp"
+
+# Include the WCAG contrast audit table in MASTER.md
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --contrast-audit -p "MyApp"
 ```
 
 `--preview` requires `--design-system`. With `--persist` it writes `preview.html` next to `MASTER.md`. Without `--persist`, pass `--output-dir` to write `preview.html` there, or omit it to get a temp file whose path is printed. Existing files are skipped unless you also pass `--force`.
@@ -565,6 +571,8 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --d
 ```
 
 `--tokens dtcg` prints W3C Design Tokens JSON; `--tokens css` prints `:root` CSS variables named the same way as `cli/assets/skills/design-system/scripts/generate-tokens.cjs`. Both require `--design-system`. With `--persist`, `tokens.json` is written beside `MASTER.md` (and `tokens.css` when `--tokens css`). `--page` overrides do not emit token files.
+
+`--contrast-audit` requires `--design-system`. It audits semantic color pairs in light and dark modes against WCAG 2.1 AA/AAA and, for any pair that fails AA, suggests a deterministic hue-preserving replacement hex. ASCII and Markdown output append a Contrast Audit section; `--json` includes `contrast_audit`. With `--persist`, the table is written into `MASTER.md`. Omit the flag to keep persisted Master files unchanged.
 
 This creates a `design-system/` folder structure:
 
