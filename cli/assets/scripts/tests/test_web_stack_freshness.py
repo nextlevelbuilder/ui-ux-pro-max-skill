@@ -101,6 +101,19 @@ class TestWebStackFreshness(unittest.TestCase):
         self.assertTrue(all("base=radix" not in row["Applies To"]
                             for row in result["results"]))
 
+    def test_shadcn_base_ui_must_match_whole_words(self):
+        cases = {
+            "shadcn Radix asChild composition for a database UI": "radix",
+            "shadcn React Aria link semantics for a Firebase UI": "aria",
+        }
+        for query, base in cases.items():
+            with self.subTest(query=query):
+                result = search_stack(query, "shadcn")
+                self.assertIn(
+                    f"{CURRENT_APPLICABILITY['shadcn']}; base={base}",
+                    [row["Applies To"] for row in result["results"]],
+                )
+
     def test_common_old_major_syntaxes_select_legacy_guidance(self):
         cases = {
             "svelte": "svelte@4 props events",
