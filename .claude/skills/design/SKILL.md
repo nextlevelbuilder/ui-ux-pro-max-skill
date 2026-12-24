@@ -44,7 +44,7 @@ Script paths in this skill and its `references/` are relative to the directory t
 ## Logo Design (Built-in)
 
 55+ styles, 30 color palettes, 25 industry guides. Gemini Nano Banana, Atlas
-Cloud, MuAPI, MartLLM, and WorldRouter image generation.
+Cloud, MuAPI, MartLLM, WorldRouter, and AIGROW image generation.
 
 ### Logo: Generate Design Brief
 
@@ -72,6 +72,7 @@ python3 scripts/logo/generate.py --brand "TechFlow" --provider muapi
 python3 scripts/logo/generate.py --brand "TechFlow" --provider muapi --muapi-model nano-banana-pro
 python3 scripts/logo/generate.py --brand "TechFlow" --provider uberllm
 python3 scripts/logo/generate.py --brand "TechFlow" --provider worldrouter
+python3 scripts/logo/generate.py --brand "TechFlow" --provider aigrow
 ```
 
 **IMPORTANT:** When scripts fail, try to fix them directly.
@@ -322,6 +323,9 @@ export UBERLLM_API_KEY="your-key"  # https://martllm.com/signup
 
 # Optional WorldRouter provider (no extra Python package required)
 export WORLDROUTER_API_KEY="your-key"  # https://www.worldrouter.ai/dashboard/api-keys
+
+# Optional AIGROW provider (no extra Python package required)
+export AIGROW_API_KEY="your-key"  # https://aigrow.gg/dashboard/api
 ```
 
 MuAPI uses the asynchronous model endpoint and prediction result API. See the
@@ -347,6 +351,12 @@ aspect ratio is sent as a matching `size` (for example `1:1` becomes
 https://www.worldrouter.ai/models; a model that answers with a hosted URL is
 downloaded without the API key. `WORLDROUTER_BASE_URL` overrides the default
 `https://inference-api.worldrouter.ai/v1`.
+
+AIGROW uses the OpenAI-compatible `POST /v1/images/generations` route and returns
+the image in the answer. The default model is `gpt-image-2.6-flare`;
+`--aigrow-model` takes another image model id from https://aigrow.gg/v1/models.
+The API has three sizes: `1:1` becomes `1024x1024`, `16:9` and `4:3` become
+`1536x1024`, `9:16` and `3:4` become `1024x1536`.
 
 > **Note for Windows:** Use `python` instead of `pip` where needed (e.g., `python -m pip install ...`).
 
