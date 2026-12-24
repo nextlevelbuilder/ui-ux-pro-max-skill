@@ -2,6 +2,7 @@
 """Freshness and generation-isolation contracts for web stack guidance."""
 
 import csv
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -148,6 +149,25 @@ class TestWebStackFreshness(unittest.TestCase):
                 row = result["results"][0]
                 self.assertEqual(row["Status"], "active")
                 self.assertIn(expected, row["Guideline"].casefold())
+
+    def test_rsc_security_floor_excludes_releases_with_a_known_rce(self):
+        # First releases without GHSA-xqc2-xf4c-x3h3, per minor line.
+        patched = {"19.0": 9, "19.1": 10, "19.2": 9, "19.3": 1}
+        # Short queries sit closest to the score floor: a longer row loses them.
+        queries = ("RSC", "security", "rsc vulnerability", "react server components",
+                   "server components security version")
+        for query in queries:
+            with self.subTest(query=query):
+                results = search_stack(query, "react", max_results=1)["results"]
+                self.assertEqual([(row["Category"], row["Severity"]) for row in results],
+                                 [("Security", "Critical")])
+                row = results[0]
+                for field in ("Guideline", "Do", "Code Good"):
+                    versions = re.findall(r"(19\.\d+)\.(\d+)", row[field])
+                    self.assertTrue(versions, field)
+                    for line, patch in versions:
+                        self.assertGreaterEqual(int(patch), patched[line], field)
+                self.assertIn("npm audit", row["Do"])
 
     def test_stack_without_curated_legacy_rows_keeps_nonlegacy_fallback(self):
         result = search_stack(
