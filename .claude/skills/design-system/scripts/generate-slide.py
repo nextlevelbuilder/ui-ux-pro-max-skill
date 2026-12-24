@@ -33,9 +33,32 @@ def _safe_url(url, default='#'):
 # Paths
 SCRIPT_DIR = Path(__file__).parent
 DATA_DIR = SCRIPT_DIR.parent / "data"
-TOKENS_CSS = Path(__file__).resolve().parents[4] / "assets" / "design-tokens.css"
-TOKENS_JSON = Path(__file__).resolve().parents[4] / "assets" / "design-tokens.json"
-OUTPUT_DIR = Path(__file__).resolve().parents[4] / "assets" / "designs" / "slides"
+
+
+# The skill can be installed outside the project it operates on (user level or
+# as a plugin), so resolve the project root from the working directory, as
+# fetch-background.py does. DESIGN_SYSTEM_PROJECT_ROOT overrides it.
+def _find_project_root():
+    override = os.environ.get('DESIGN_SYSTEM_PROJECT_ROOT')
+    if override:
+        return Path(override).resolve()
+    start = Path.cwd().resolve()
+    markers = (
+        Path('assets') / 'design-tokens.json',
+        Path('assets') / 'design-tokens.css',
+        Path('package.json'),
+        Path('.git'),
+    )
+    for candidate in (start, *start.parents):
+        if any((candidate / marker).exists() for marker in markers):
+            return candidate
+    return start
+
+
+PROJECT_ROOT = _find_project_root()
+TOKENS_CSS = PROJECT_ROOT / "assets" / "design-tokens.css"
+TOKENS_JSON = PROJECT_ROOT / "assets" / "design-tokens.json"
+OUTPUT_DIR = PROJECT_ROOT / "assets" / "designs" / "slides"
 
 # ============ BRAND-COMPLIANT SLIDE TEMPLATE ============
 # ALL values reference CSS variables from design-tokens.css
