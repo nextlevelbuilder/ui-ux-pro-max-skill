@@ -46,6 +46,11 @@ const LEGACY_LAYOUTS: Record<string, { skillFiles: string[]; skillsParents: stri
     skillFiles: ['.github/prompts/ui-ux-pro-max.prompt.md'],
     skillsParents: ['.github/prompts'],
   },
+  // Kiro got steering files, which it loads into every request, before Agent Skills.
+  kiro: {
+    skillFiles: ['.kiro/steering/ui-ux-pro-max/SKILL.md'],
+    skillsParents: ['.kiro/steering'],
+  },
 };
 
 // Map AIType to platform config file name
@@ -288,8 +293,8 @@ async function* subSkillsToCopy(skillsParentDir: string, force: boolean): AsyncG
 /**
  * Paths of an earlier layout of aiType that exist under baseDir: the old skill
  * file, the orchestrator folder and the bundled sub-skills left next to it.
- * A sub-skill folder only counts when it holds a SKILL.md, so a user's own
- * folder of the same name (e.g. `.github/prompts/design`) is left alone.
+ * A user's own folder that shares a sub-skill name (e.g.
+ * `.kiro/steering/design`) is left alone.
  */
 export async function findLegacyInstallPaths(baseDir: string, aiType: string): Promise<string[]> {
   const layout = LEGACY_LAYOUTS[aiType];
@@ -304,7 +309,7 @@ export async function findLegacyInstallPaths(baseDir: string, aiType: string): P
     if (await exists(join(baseDir, orchestratorDir))) found.push(orchestratorDir);
     for (const name of await listBundledSubSkills()) {
       const subSkillDir = `${parent}/${name}`;
-      if (await exists(join(baseDir, subSkillDir, 'SKILL.md'))) found.push(subSkillDir);
+      if (await isBundledSubSkill(join(baseDir, subSkillDir))) found.push(subSkillDir);
     }
   }
   return found;
@@ -368,9 +373,8 @@ function resolveInstallPaths(
     : skillDir;
 
   // The skills parent is the orchestrator's parent dir (skills/ for most
-  // platforms, steering/ for kiro) — derived, not hardcoded. For platforms
-  // with a separate dataPath (amazonq), the orchestrator's data dir is the
-  // anchor.
+  // platforms) — derived, not hardcoded. For platforms with a separate
+  // dataPath (amazonq), the orchestrator's data dir is the anchor.
   const skillsParentDir = join(
     effectiveDir,
     root,
@@ -420,7 +424,7 @@ export async function generatePlatformFiles(
   // the orchestrator so all 7 skills are delivered.
   await copySubSkills(skillsParentDir, force);
 
-  // The new layout replaces an earlier one (copilot's .github/prompts/ install).
+  // The new layout replaces an earlier one (see LEGACY_LAYOUTS).
   for (const path of await removeLegacyInstall(baseDir, aiType)) {
     console.log(`  Removed legacy install: ${join(baseDir, path)}`);
   }
