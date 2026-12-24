@@ -11,7 +11,7 @@ Usage:
 
     # With persistence (Master + Overrides pattern)
     result = generate_design_system("SaaS dashboard", "My Project", persist=True, output_dir="/path/to/project")
-    result["persistence"]  # {"status": "success"|"skipped_exists", "created_files": [...], ...}
+    result["persistence"]  # {"status": "success"|"skipped_exists"|"partial_error"|"error", "created_files": [...], ...}
     result = generate_design_system("SaaS dashboard", "My Project", persist=True, page="dashboard", output_dir="/path/to/project")
 """
 
@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 import io
 import tempfile
@@ -1595,8 +1596,30 @@ def safe_slug(name, fallback: str = "default") -> str:
     return slug or fallback
 
 
-def _write_persisted_file(path: Path, content: str, force: bool) -> None:
-    """Write fully to a temp file, then publish atomically."""
+def _regular_target(path: Path) -> bool:
+    """Return False for absent targets and reject directories, links and devices."""
+    try:
+        mode = path.lstat().st_mode
+    except FileNotFoundError:
+        return False
+    if not stat.S_ISREG(mode):
+        raise OSError("Target is not a regular file")
+    return True
+
+
+def _write_output(path: Path, content: str, force: bool, result: dict) -> None:
+    """Record each publication independently, without undoing earlier writes."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if _regular_target(path) and not force:
+            return
+        _write_persisted_file(path, content, force, result["created_files"])
+    except OSError as exc:
+        result.setdefault("errors", []).append({"path": str(path), "reason": str(exc)})
+
+
+def _write_persisted_file(path: Path, content: str, force: bool, created_files: list) -> None:
+    """Record atomic publication before temporary file cleanup can fail."""
     temp_name = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -1612,7 +1635,13 @@ def _write_persisted_file(path: Path, content: str, force: bool) -> None:
         else:
             # A same-filesystem hard link atomically publishes only if the
             # destination is absent. Losing writers get FileExistsError.
-            os.link(temp_name, path)
+            try:
+                os.link(temp_name, path)
+            except FileExistsError:
+                if _regular_target(path):
+                    return
+                raise
+        created_files.append(str(path))
     finally:
         if temp_name and os.path.exists(temp_name):
             os.unlink(temp_name)
@@ -1653,67 +1682,46 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
 
     master_file = design_system_dir / "MASTER.md"
 
-    created_files = []
-
-    # Create directories
-    design_system_dir.mkdir(parents=True, exist_ok=True)
-    pages_dir.mkdir(parents=True, exist_ok=True)
-
-    # Exclusive creation makes the default no-overwrite contract safe when
-    # multiple agents persist the same project concurrently.
+    result = {
+        "design_system_dir": str(design_system_dir),
+        "master_file": str(master_file),
+        "created_files": [],
+    }
     master_content = format_master_md(design_system, token_format=token_format)
-    try:
-        _write_persisted_file(master_file, master_content, force)
-        created_files.append(str(master_file))
-    except FileExistsError:
-        pass
+    _write_output(master_file, master_content, force, result)
 
     if token_format:
         token_doc = tokens if tokens is not None else build_design_tokens(design_system)
         json_path = design_system_dir / "tokens.json"
-        try:
-            _write_persisted_file(json_path, format_tokens_dtcg(token_doc), force)
-            created_files.append(str(json_path))
-        except FileExistsError:
-            pass
+        _write_output(json_path, format_tokens_dtcg(token_doc), force, result)
         if token_format == "css":
             css_path = design_system_dir / "tokens.css"
-            try:
-                _write_persisted_file(css_path, format_tokens_css(token_doc), force)
-                created_files.append(str(css_path))
-            except FileExistsError:
-                pass
+            _write_output(css_path, format_tokens_css(token_doc), force, result)
 
     # If page is specified, create page override file with intelligent content
     if page:
         page_file = pages_dir / f"{safe_slug(page, 'page')}.md"
         page_content = format_page_override_md(design_system, page, page_query)
+        _write_output(page_file, page_content, force, result)
+    else:
+        # Preserve the empty pages directory for projects without an override.
         try:
-            _write_persisted_file(page_file, page_content, force)
-            created_files.append(str(page_file))
-        except FileExistsError:
-            pass
+            pages_dir.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            result.setdefault("errors", []).append({"path": str(pages_dir), "reason": str(exc)})
 
-    if not created_files:
-        existing = master_file if master_file.exists() else design_system_dir
-        return {
-            "status": "skipped_exists",
-            "design_system_dir": str(design_system_dir),
-            "master_file": str(master_file),
-            "created_files": [],
-            "message": (
-                f"{existing} already exists and was not modified. "
-                "Read it first to check for prior design decisions, then "
-                "re-run with force=True / --force to overwrite."
-            ),
-        }
-
-    return {
-        "status": "success",
-        "design_system_dir": str(design_system_dir),
-        "master_file": str(master_file),
-        "created_files": created_files
-    }
+    if result.get("errors"):
+        result["status"] = "partial_error" if result["created_files"] else "error"
+    elif result["created_files"]:
+        result["status"] = "success"
+    else:
+        result["status"] = "skipped_exists"
+        result["message"] = (
+            f"{master_file} already exists and was not modified. "
+            "Read it first to check for prior design decisions, then "
+            "re-run with force=True / --force to overwrite."
+        )
+    return result
 
 
 def format_master_md(design_system: dict, token_format: str = None) -> str:

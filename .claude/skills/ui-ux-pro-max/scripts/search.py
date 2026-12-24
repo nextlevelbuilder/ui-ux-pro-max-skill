@@ -261,6 +261,8 @@ if __name__ == "__main__":
                 {"error": str(exc)} if args.json else None,
             )
 
+        writes = [item for item in (result["persistence"], result["preview"]) if item]
+        failed = any(item["status"] in ("error", "partial_error") for item in writes)
         if args.json:
             payload = {
                 "design_system": result["design_system"],
@@ -271,6 +273,8 @@ if __name__ == "__main__":
             if result.get("tokens") is not None:
                 payload["tokens"] = result["tokens"]
             print(json_module.dumps(payload, indent=2, ensure_ascii=False))
+            if failed:
+                sys.exit(1)
         else:
             # Token export is meant to be redirected; keep a trailing newline
             # matching generate-tokens.cjs stdout without doubling print()'s.
@@ -280,6 +284,14 @@ if __name__ == "__main__":
             else:
                 print(text)
 
+            if failed:
+                for item in writes:
+                    for path in item["created_files"]:
+                        print(f"Written: {path}", file=sys.stderr)
+                    for error in item.get("errors", []):
+                        print(f"Error writing {error['path']}: {error['reason']}", file=sys.stderr)
+                sys.exit(1)
+
             if args.persist:
                 persistence = result["persistence"] or {}
                 persist_stream = sys.stderr if args.tokens else sys.stdout
@@ -287,7 +299,7 @@ if __name__ == "__main__":
                 if persistence.get("status") == "skipped_exists":
                     print(f"⚠️  {persistence.get('message', 'MASTER.md already exists; not overwritten.')}",
                           file=persist_stream)
-                else:
+                elif persistence.get("status") == "success":
                     ds_dir = persistence.get("design_system_dir", "design-system/<project>")
                     print(f"✅ Design system persisted to {ds_dir}/", file=persist_stream)
                     for f in persistence.get("created_files", []):
@@ -306,7 +318,7 @@ if __name__ == "__main__":
                 if preview.get("status") == "skipped_exists":
                     print(f"⚠️  {preview.get('message', 'preview.html already exists; not overwritten.')}",
                           file=preview_stream)
-                else:
+                elif preview.get("status") == "success":
                     print(f"✅ Design system preview: {preview.get('preview_file')}",
                           file=preview_stream)
                 print("=" * 60, file=preview_stream)
