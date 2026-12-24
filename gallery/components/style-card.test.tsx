@@ -3,6 +3,7 @@ import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { hasTextSelectionIn, isNestedControlClick } from "../lib/nestedControl";
+import { InteractiveChecklist } from "./InteractiveChecklist";
 import { StyleCardTitle } from "./StyleCardTitle";
 import { StyleStatusBadge } from "./StyleStatusBadge";
 
@@ -41,6 +42,30 @@ test("style card title is plain text when nothing can be opened", () => {
   const markup = renderToStaticMarkup(<StyleCardTitle name="Minimalism" />);
 
   assert.match(markup, /^<h3[^>]*>Minimalism<\/h3>$/);
+});
+
+test("plain checklists give each semicolon-separated step its own checkbox", () => {
+  // Fluent 2 and other platform styles use this format in data/styles.csv.
+  const steps = [
+    "Use official tokens and components",
+    "preserve platform conventions",
+    "test keyboard, contrast, zoom, motion preferences, and responsive behavior",
+  ];
+  const markup = renderToStaticMarkup(<InteractiveChecklist checklist={steps.join("; ")} />);
+
+  assert.equal(markup.match(/type="checkbox"/g)?.length, 3);
+  assert.match(markup, /0 of 3 completed/);
+  for (const step of steps) assert.ok(markup.includes(`>${step}</span>`));
+});
+
+test("marked checklists preserve punctuation within each step", () => {
+  const markup = renderToStaticMarkup(
+    <InteractiveChecklist checklist="☐ Test keyboard, touch; include zoom, ☐ Verify contrast" />,
+  );
+
+  assert.equal(markup.match(/type="checkbox"/g)?.length, 2);
+  assert.match(markup, />Test keyboard, touch; include zoom<\/span>/);
+  assert.match(markup, />Verify contrast<\/span>/);
 });
 
 test("clicks on the card's own controls do not open the detail dialog", () => {

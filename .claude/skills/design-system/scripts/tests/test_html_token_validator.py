@@ -95,3 +95,34 @@ def test_generated_solution_slide_passes():
     html = generator.generate_deck([{"type": "solution"}], "Deck")
     result = validator.validate_html(html, Path("deck.html"))
     assert result.errors == []
+
+
+@pytest.mark.parametrize(
+    "attribute",
+    [
+        "style='color: #abc'",
+        'STYLE = "color: #abc"',
+        'style="' + "padding: var(--space-1); " * 5 + 'color: #abc"',
+    ],
+)
+def test_inline_color_is_checked_throughout_the_attribute(attribute):
+    assert _hex_errors(f"<span {attribute}>Title</span>") == [
+        "Hardcoded hex color in inline style: #abc"
+    ]
+
+
+def test_inline_style_does_not_turn_nearby_text_or_attributes_into_css():
+    html = '<a style="color: var(--color-link)" href="#abc">Issue #123</a>'
+    assert _hex_errors(html) == []
+
+
+def test_fallback_only_exempts_the_attribute_that_uses_it():
+    html = '<i style="color: var(--color-link, #abc)"></i><b style="color: #abc">Title</b>'
+    assert _hex_errors(html) == ["Hardcoded hex color in inline style: #abc"]
+
+
+def test_style_markup_in_comments_and_script_strings_is_ignored():
+    html = """<!-- <span style="color: #abc"> -->
+    <script>const sample = '<b style="color: #def">';</script>
+    <style>b { color: #123; }</style>"""
+    assert _hex_errors(html) == ["Hardcoded hex color in <style>: #123"]

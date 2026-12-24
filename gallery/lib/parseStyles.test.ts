@@ -79,6 +79,31 @@ test("changing status clears an unavailable era and retains an available era", (
   assert.deepEqual(withStatusFilter(styles, filters, ""), { ...filters, status: "" });
 });
 
+test("changing status clears only unavailable type and complexity filters", () => {
+  const styles = parseStylesCSV([
+    headers.join(","),
+    row("active", "liquid-glass"),
+    row("supplemental", "mobile-style"),
+    row("deprecated", "legacy-layout", "landing"),
+  ].join("\n"));
+  styles[0].type = "Platform/Material";
+  styles[0].complexity = "High";
+  styles[1].complexity = "High";
+
+  const filters = {
+    ...DEFAULT_FILTERS, search: "clean", type: "Platform/Material", complexity: "High",
+  };
+  const supplemental = withStatusFilter(styles, filters, "supplemental");
+  assert.deepEqual(supplemental, { ...filters, status: "supplemental", type: "" });
+  assert.deepEqual(filterStyles(styles, supplemental).map((s) => s.styleId), ["mobile-style"]);
+
+  const general = { ...supplemental, type: "General" };
+  const deprecated = withStatusFilter(styles, general, "deprecated");
+  assert.deepEqual(deprecated, { ...general, status: "deprecated", complexity: "" });
+  assert.deepEqual(filterStyles(styles, deprecated).map((s) => s.styleId), ["legacy-layout"]);
+  assert.deepEqual(withStatusFilter(styles, filters, ""), { ...filters, status: "" });
+});
+
 test("parser rejects missing or unknown status", () => {
   assert.throws(
     () => parseStylesCSV([headers.join(","), row("", "missing-status")].join("\n")),

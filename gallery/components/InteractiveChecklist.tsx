@@ -7,9 +7,11 @@ interface InteractiveChecklistProps {
 }
 
 function parseItems(raw: string): string[] {
+  // Plain checklists use semicolons. In marked lists, punctuation can belong to a step.
+  const separator = raw.trimStart().startsWith("☐") ? /,\s*(?=☐)/ : ";";
   return raw
-    .split(/,\s*(?=☐)/)
-    .map((s) => s.replace(/^☐\s*/, "").trim())
+    .split(separator)
+    .map((s) => s.trim().replace(/^☐\s*/, ""))
     .filter(Boolean);
 }
 
