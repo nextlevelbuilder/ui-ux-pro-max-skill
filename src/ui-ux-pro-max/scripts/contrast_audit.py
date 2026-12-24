@@ -271,19 +271,37 @@ def _from_csv_palette(palette):
     return colors
 
 
-def _infer_mode(colors, explicit=None):
-    if explicit in ("light", "dark"):
-        return explicit
-    if _palette_is_dark({"Background": (colors or {}).get("background", "")}):
-        return "dark"
-    return "light"
+def _infer_mode(colors, fallback=None):
+    """Classify a palette by actual background luminance.
+
+    `color_mode` on a generated design system is product/style intent and can
+    disagree with the resolved hex surfaces (fintech, crypto, and gaming
+    palettes ship dark backgrounds while color_mode stays "light"). Trusting
+    that field labels a dark native palette as light, marks light as already
+    seen, and skips deriving a real light counterpart — so both audit modes
+    end up dark.
+
+    Luminance is the source of truth whenever the background hex is
+    measurable. `fallback` (typically color_mode, or "dark"/"light" for
+    explicit counterpart palettes) is only a tiebreaker when luminance
+    cannot be computed. The dark/light gap in shipped data is wide, so a
+    measurable surface is never ambiguous.
+    """
+    background = (colors or {}).get("background", "")
+    if _relative_luminance(background) is None:
+        return fallback if fallback in ("light", "dark") else "light"
+    return "dark" if _palette_is_dark({"Background": background}) else "light"
 
 
 def _collect_palettes(design_system):
     """Return [(mode, colors), ...] for the native palette and the other mode.
 
-    Explicit `dark_colors` / `light_colors` win when present. Otherwise the
-    missing mode is derived with the same helpers the generator uses.
+    Each palette is labeled by background luminance so a "light" row always
+    has light surfaces. Explicit `dark_colors` / `light_colors` fill the
+    matching empty slot (also classified by luminance, with the key as
+    fallback when the hex is unparseable). Otherwise the missing mode is
+    derived with the same helpers the generator uses, and only kept if the
+    derived surfaces actually match the intended mode.
     """
     colors = dict(design_system.get("colors") or {})
     palettes = []
@@ -297,15 +315,23 @@ def _collect_palettes(design_system):
 
     native_mode = _infer_mode(colors, design_system.get("color_mode"))
     add(native_mode, colors)
-    add("dark", design_system.get("dark_colors") or {})
-    add("light", design_system.get("light_colors") or {})
+    explicit_dark = design_system.get("dark_colors") or {}
+    if explicit_dark:
+        add(_infer_mode(explicit_dark, "dark"), explicit_dark)
+    explicit_light = design_system.get("light_colors") or {}
+    if explicit_light:
+        add(_infer_mode(explicit_light, "light"), explicit_light)
 
     if colors:
         csv_palette = _to_csv_palette(colors)
         if "dark" not in seen:
-            add("dark", _from_csv_palette(_derive_dark_palette(csv_palette)))
+            derived_dark = _from_csv_palette(_derive_dark_palette(csv_palette))
+            if _infer_mode(derived_dark) == "dark":
+                add("dark", derived_dark)
         if "light" not in seen:
-            add("light", _from_csv_palette(_derive_light_palette(csv_palette)))
+            derived_light = _from_csv_palette(_derive_light_palette(csv_palette))
+            if _infer_mode(derived_light) == "light":
+                add("light", derived_light)
     return palettes
 
 

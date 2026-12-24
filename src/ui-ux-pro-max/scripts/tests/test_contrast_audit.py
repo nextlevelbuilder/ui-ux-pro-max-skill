@@ -33,6 +33,7 @@ from contrast_audit import (  # noqa: E402
 )
 from design_system import (  # noqa: E402
     _contrast_ratio,
+    _palette_is_dark,
     generate_design_system,
 )
 
@@ -64,9 +65,31 @@ DARK_COLORS = {
     "border": "#334155",
 }
 
+# Generator mismatch: some product palettes are dark while color_mode stays "light".
+FINTECH_LIKE_COLORS = {
+    "primary": "#2563EB",
+    "secondary": "#3B82F6",
+    "accent": "#F59E0B",
+    "cta": "#F59E0B",
+    "on_accent": "#000000",
+    "on_cta": "#000000",
+    "background": "#0F172A",
+    "foreground": "#F8FAFC",
+    "text": "#F8FAFC",
+    "border": "#334155",
+}
+
 
 def _gray(level):
     return "#{:02X}{:02X}{:02X}".format(level, level, level)
+
+
+def _backgrounds_by_mode(audit, pair="Text on Background"):
+    return {
+        row["mode"]: row["background"]
+        for row in audit["pairs"]
+        if row["pair"] == pair
+    }
 
 
 def _hue_degrees(hex_color):
@@ -300,6 +323,79 @@ class TestLightAndDarkPalettes(unittest.TestCase):
         self.assertEqual(text_light["background"], "#F8FAFC")
         self.assertEqual(text_light["foreground"], "#0F172A")
 
+    def test_dark_native_palette_is_not_labeled_light_from_color_mode(self):
+        audit = audit_design_system_contrast({
+            "color_mode": "light",
+            "colors": FINTECH_LIKE_COLORS,
+        })
+        modes = {row["mode"] for row in audit["pairs"]}
+        self.assertEqual(modes, {"light", "dark"})
+        backgrounds = _backgrounds_by_mode(audit)
+        self.assertFalse(_palette_is_dark({"Background": backgrounds["light"]}))
+        self.assertTrue(_palette_is_dark({"Background": backgrounds["dark"]}))
+        self.assertNotEqual(backgrounds["light"], backgrounds["dark"])
+        self.assertEqual(backgrounds["dark"], "#0F172A")
+        self.assertEqual(backgrounds["light"], "#F8FAFC")
+        for row in audit["pairs"]:
+            if row["pair"] == "CTA text on CTA":
+                continue
+            is_dark_surface = _palette_is_dark({"Background": row["background"]})
+            self.assertEqual(row["mode"] == "dark", is_dark_surface, row)
+
+    def test_light_native_palette_is_not_labeled_dark_from_color_mode(self):
+        audit = audit_design_system_contrast({
+            "color_mode": "dark",
+            "colors": LIGHT_COLORS,
+        })
+        backgrounds = _backgrounds_by_mode(audit)
+        self.assertFalse(_palette_is_dark({"Background": backgrounds["light"]}))
+        self.assertTrue(_palette_is_dark({"Background": backgrounds["dark"]}))
+        self.assertEqual(backgrounds["light"], "#FFFFFF")
+        self.assertNotEqual(backgrounds["light"], backgrounds["dark"])
+
+    def test_light_explicit_dark_colors_do_not_duplicate_the_light_palette(self):
+        audit = audit_design_system_contrast({
+            "color_mode": "light",
+            "colors": LIGHT_COLORS,
+            "dark_colors": dict(LIGHT_COLORS),
+        })
+        backgrounds = _backgrounds_by_mode(audit)
+        self.assertEqual(backgrounds["light"], "#FFFFFF")
+        self.assertNotEqual(backgrounds["light"], backgrounds["dark"])
+        self.assertTrue(_palette_is_dark({"Background": backgrounds["dark"]}))
+
+    def test_unparseable_background_falls_back_to_color_mode(self):
+        audit = audit_design_system_contrast({
+            "color_mode": "dark",
+            "colors": {
+                "primary": "#60A5FA",
+                "background": "not-a-hex",
+                "foreground": "#F8FAFC",
+                "text": "#F8FAFC",
+                "border": "#334155",
+            },
+        })
+        modes = {row["mode"] for row in audit["pairs"]}
+        self.assertIn("light", modes)
+        light_bg = _backgrounds_by_mode(audit)["light"]
+        self.assertFalse(_palette_is_dark({"Background": light_bg}))
+
+    def test_generated_fintech_banking_audits_real_light_and_dark_surfaces(self):
+        result = generate_design_system(
+            "fintech banking", "Ledger", contrast_audit=True
+        )
+        ds = result["design_system"]
+        self.assertTrue(
+            _palette_is_dark({"Background": ds["colors"]["background"]}),
+            ds["colors"]["background"],
+        )
+        backgrounds = _backgrounds_by_mode(result["contrast_audit"])
+        self.assertIn("light", backgrounds)
+        self.assertIn("dark", backgrounds)
+        self.assertFalse(_palette_is_dark({"Background": backgrounds["light"]}))
+        self.assertTrue(_palette_is_dark({"Background": backgrounds["dark"]}))
+        self.assertNotEqual(backgrounds["light"], backgrounds["dark"])
+
     def test_explicit_dark_colors_are_used_instead_of_derived(self):
         custom_dark = dict(DARK_COLORS)
         custom_dark["text"] = "#FEE2E2"
@@ -315,6 +411,18 @@ class TestLightAndDarkPalettes(unittest.TestCase):
         )
         self.assertEqual(text_dark["foreground"], "#FEE2E2")
         self.assertEqual(text_dark["background"], "#0F172A")
+
+    def test_explicit_light_colors_fill_light_when_native_is_dark(self):
+        custom_light = dict(LIGHT_COLORS)
+        custom_light["background"] = "#FEF3C7"
+        audit = audit_design_system_contrast({
+            "color_mode": "light",
+            "colors": FINTECH_LIKE_COLORS,
+            "light_colors": custom_light,
+        })
+        backgrounds = _backgrounds_by_mode(audit)
+        self.assertEqual(backgrounds["light"], "#FEF3C7")
+        self.assertEqual(backgrounds["dark"], "#0F172A")
 
     def test_failing_pair_on_audit_includes_suggestion(self):
         audit = audit_design_system_contrast({
