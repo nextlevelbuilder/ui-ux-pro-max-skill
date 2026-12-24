@@ -526,6 +526,24 @@ def _button_outline_text_color(colors: dict) -> str:
     return colors.get("foreground") or primary
 
 
+class DataFileError(Exception):
+    """A data file the design system depends on is missing or unreadable."""
+
+
+def _read_csv_rows(filepath: Path) -> list:
+    """Read every row of a required CSV, raising DataFileError on failure."""
+    if not filepath.is_file():
+        raise DataFileError(f"Required data file not found: {filepath}")
+    try:
+        with open(filepath, 'r', encoding='utf-8', newline='') as f:
+            rows = list(csv.DictReader(f))
+    except (OSError, UnicodeDecodeError, csv.Error) as exc:
+        raise DataFileError(f"Unable to read required data file: {filepath}") from exc
+    if not rows:
+        raise DataFileError(f"Required data file is empty: {filepath}")
+    return rows
+
+
 # ============ DESIGN SYSTEM GENERATOR ============
 class DesignSystemGenerator:
     """Generates design system recommendations from aggregated searches."""
@@ -538,44 +556,28 @@ class DesignSystemGenerator:
 
     def _load_reasoning(self) -> list:
         """Load reasoning rules from CSV."""
-        filepath = DATA_DIR / REASONING_FILE
-        if not filepath.exists():
-            return []
-        with open(filepath, 'r', encoding='utf-8') as f:
-            return list(csv.DictReader(f))
+        return _read_csv_rows(DATA_DIR / REASONING_FILE)
 
     def _load_styles(self) -> list:
-        filepath = DATA_DIR / "styles.csv"
-        if not filepath.exists():
-            return []
-        with open(filepath, 'r', encoding='utf-8') as f:
-            return list(csv.DictReader(f))
+        return _read_csv_rows(DATA_DIR / "styles.csv")
 
     @staticmethod
     def _typography_row(pairing_name: str) -> dict:
         """Return the typography.csv row with this Font Pairing Name ({} if absent)."""
-        filepath = DATA_DIR / "typography.csv"
-        if not filepath.exists():
-            return {}
-        with open(filepath, 'r', encoding='utf-8') as f:
-            for row in csv.DictReader(f):
-                if row.get("Font Pairing Name", "").strip().casefold() == pairing_name.casefold():
-                    return row
+        for row in _read_csv_rows(DATA_DIR / "typography.csv"):
+            if row.get("Font Pairing Name", "").strip().casefold() == pairing_name.casefold():
+                return row
         return {}
 
     def _load_landing_patterns(self) -> dict:
-        filepath = DATA_DIR / "landing.csv"
-        if not filepath.exists():
-            return {}
-        with open(filepath, 'r', encoding='utf-8') as f:
-            lookup = {}
-            for row in csv.DictReader(f):
-                identities = [row.get("Pattern ID", ""), row.get("Pattern Name", "")]
-                identities.extend(row.get("Aliases", "").split("|"))
-                for identity in identities:
-                    if identity.strip():
-                        lookup[identity.strip().casefold()] = row
-            return lookup
+        lookup = {}
+        for row in _read_csv_rows(DATA_DIR / "landing.csv"):
+            identities = [row.get("Pattern ID", ""), row.get("Pattern Name", "")]
+            identities.extend(row.get("Aliases", "").split("|"))
+            for identity in identities:
+                if identity.strip():
+                    lookup[identity.strip().casefold()] = row
+        return lookup
 
     @staticmethod
     def _build_style_lookup(styles: list) -> dict:
@@ -636,6 +638,9 @@ class DesignSystemGenerator:
                     domain, config["max_results"])
             else:
                 results[domain] = search(query, domain, config["max_results"])
+        for result in results.values():
+            if result.get("error"):
+                raise DataFileError(result["error"])
         return results
 
     def _find_reasoning_rule(self, category: str) -> dict:
@@ -757,6 +762,8 @@ class DesignSystemGenerator:
 
         # Step 1: First search product to get category
         product_result = search(search_query, "product", 1)
+        if product_result.get("error"):
+            raise DataFileError(product_result["error"])
         product_results = product_result.get("results", [])
         category = "General"
         if product_results:
@@ -843,6 +850,8 @@ class DesignSystemGenerator:
         motion_snippet = {}
         if motion_info:
             motion_result = search(f"{query} {motion_info['tier']}", "gsap", 5)
+            if motion_result.get("error"):
+                raise DataFileError(motion_result["error"])
             motion_matches = motion_result.get("results", [])
             tiered = [m for m in motion_matches if m.get("Intensity Tier") == motion_info["tier"]]
             if tiered:
