@@ -135,7 +135,7 @@ STACK_OFFICIAL_HOSTS = {
     "winui": {"learn.microsoft.com"},
     "wpf": {"learn.microsoft.com"},
     "uno": {"platform.uno"},
-    "javafx": {"openjfx.io", "mkpaz.github.io", "www.w3.org"},
+    "javafx": {"openjfx.io", "mkpaz.github.io", "github.com", "www.w3.org"},
     "threejs": {"threejs.org", "github.com", "www.npmjs.com", "www.w3.org"},
     "laravel": {"laravel.com"},
     "pyside6-qss": {"doc.qt.io", "qfluentwidgets.com"},
