@@ -33,6 +33,12 @@ python3 src/ui-ux-pro-max/scripts/search.py "<query>" --design-system --variance
 `--preview` (only with `--design-system`) writes a self-contained `preview.html` of the generated system. With `--persist` it lands next to `MASTER.md`; without `--persist` it writes to `--output-dir` or a temp file.
 `--variance` biases style selection (centered/minimal → bold/asymmetric), `--motion` attaches a matching GSAP snippet from `motion.csv`, `--density` overrides the spacing-scale tokens (spacious → dense/dashboard). Any dial left unset behaves exactly as before.
 
+**Contrast audit (optional, only with `--design-system`):**
+```bash
+python3 src/ui-ux-pro-max/scripts/search.py "<query>" --design-system --contrast-audit
+```
+`--contrast-audit` checks semantic color pairs in light and dark modes against WCAG 2.1 AA/AAA and suggests hue-preserving replacement hex values for pairs that fail AA. ASCII/Markdown output append a Contrast Audit section; `--json` includes `contrast_audit`; with `--persist` the table is written into `MASTER.md`.
+
 **RTL filter (optional, `style` and `product` only):**
 ```bash
 python3 src/ui-ux-pro-max/scripts/search.py "<query>" --domain style --rtl[=full|partial|caveats]

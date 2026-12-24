@@ -145,6 +145,20 @@ python3 {{SCRIPT_PATH}} "<query>" --design-system --tokens css
 python3 {{SCRIPT_PATH}} "<query>" --design-system --persist --tokens dtcg -p "Project Name" --output-dir "<project-root>"
 ```
 
+### Step 2b-contrast: WCAG Contrast Audit
+
+`--contrast-audit` is valid only with `--design-system`. It checks every key semantic foreground/background pair in both light and dark modes against WCAG 2.1 AA (4.5:1 normal text, 3:1 large text / UI) and AAA (7:1) thresholds, and for any pair that fails AA it suggests a deterministic, hue-preserving replacement hex:
+
+```bash
+python3 {{SCRIPT_PATH}} "<query>" --design-system --contrast-audit
+python3 {{SCRIPT_PATH}} "<query>" --design-system --contrast-audit -f markdown
+python3 {{SCRIPT_PATH}} "<query>" --design-system --contrast-audit --json
+python3 {{SCRIPT_PATH}} "<query>" --design-system --persist --contrast-audit -p "Project Name" --output-dir "<project-root>"
+```
+
+- ASCII and Markdown output append a Contrast Audit section; `--json` includes a `contrast_audit` object with `summary` and `pairs`.
+- With `--persist`, the Contrast Audit table is written into `MASTER.md`. Leaving `--contrast-audit` off keeps persisted Master files unchanged.
+
 **How hierarchical retrieval works:**
 1. Read `design-system/<project-slug>/MASTER.md`
 2. When building a specific page (e.g., "Checkout"), check `design-system/<project-slug>/pages/checkout.md`
@@ -308,6 +322,9 @@ python3 {{SCRIPT_PATH}} "fintech crypto" --design-system -f markdown
 # Design tokens (requires --design-system)
 python3 {{SCRIPT_PATH}} "fintech crypto" --design-system --tokens dtcg
 python3 {{SCRIPT_PATH}} "fintech crypto" --design-system --tokens css
+
+# WCAG contrast audit (requires --design-system)
+python3 {{SCRIPT_PATH}} "fintech crypto" --design-system --contrast-audit
 ```
 
 ---
