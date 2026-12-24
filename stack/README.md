@@ -33,6 +33,11 @@ cd ui-ux-pro-max-skill/stack
 claude
 ```
 
+> `.claude/settings.json` pre-approves only the three bundled MCP servers (`playwright`,
+> `chrome-devtools`, `shadcn`) via `enabledMcpjsonServers`. Servers you add to `.mcp.json`
+> later still ask for approval; remove that setting if you prefer to approve each bundled
+> server interactively.
+
 Then just ask for UI work. Claude will plan → commit to a look → build → **screenshot and
 iterate** → run `/design-review`. See `docs/WORKFLOW.md` for a full walkthrough.
 
@@ -50,7 +55,7 @@ iterate** → run `/design-review`. See `docs/WORKFLOW.md` for a full walkthroug
 ├── .mcp.json                     # Playwright + Chrome DevTools + shadcn MCP servers
 ├── CLAUDE.md                     # The design loop Claude follows (the "brain")
 ├── .claude/
-│   ├── settings.json             # Enables the MCP servers + safe permissions
+│   ├── settings.json             # Pre-approves the 3 bundled MCP servers + safe permissions
 │   ├── agents/design-review.md   # 7-phase design-review subagent
 │   └── commands/
 │       ├── design-review.md      # /design-review — audit a URL/page
