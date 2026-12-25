@@ -116,8 +116,11 @@ def format_output(result, full=False):
     for i, row in enumerate(result['results'], 1):
         output.append(f"### Result {i}")
         for key, value in row.items():
+            # Keep the legacy import in structured data for existing clients.
+            if key == "CSS Import" and row.get("HTML Link"):
+                continue
             value_str = str(value)
-            if not full and key not in UNTRUNCATED_COLS and len(value_str) > TRUNCATE_AT:
+            if not full and key != "HTML Link" and key not in UNTRUNCATED_COLS and len(value_str) > TRUNCATE_AT:
                 value_str = value_str[:TRUNCATE_AT] + "..."
             output.append(f"- **{key}:** {value_str}")
         output.append("")

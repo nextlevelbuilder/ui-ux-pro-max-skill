@@ -6,6 +6,7 @@ UI/UX Pro Max Core - BM25 search engine for UI/UX style guides
 
 import csv
 import difflib
+from html import escape
 import re
 from pathlib import Path
 from math import log
@@ -1161,6 +1162,14 @@ def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False, rtl=N
             ),
             cache_variant="active-only" if search_domain == "style" else "",
         )
+
+    if search_domain == "typography":
+        for row in results:
+            url = row.get("Google Fonts URL", "")
+            if url:
+                if "display=" not in url:
+                    url += "&display=swap"
+                row["HTML Link"] = f"<link rel='stylesheet' href='{escape(url)}'>"
 
     if search_domain == "icons" and _contains_phrase(_normalize(query.lower()), "lucide"):
         results = []
