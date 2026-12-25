@@ -206,6 +206,28 @@ class TestWebStackFreshness(unittest.TestCase):
         )
         self.assertNotIn("catch(e) {}", _rows("react")[39]["Code Good"].casefold())
 
+    def test_laravel_examples_separate_arguments_with_commas(self):
+        rows = {row["No"]: row for row in _rows("laravel")}
+        cases = [
+            ("3", "Code Good", "['title' => '', 'variant' => 'primary']"),
+            ("4", "Code Good", "['btn', 'btn-primary' => $primary, 'btn-disabled' => $disabled]"),
+            ("8", "Do", "['resources/css/app.css', 'resources/js/app.js']"),
+            ("8", "Code Good", "['resources/css/app.css', 'resources/js/app.js']"),
+            ("17", "Do", "Inertia::render('Dashboard', ['data' => $data])"),
+            ("17", "Code Good", "Inertia::render('Users/Index', ['users' => $users])"),
+            ("33", "Code Good", "componentNamespace('Modules\\\\Shop\\\\Views', 'shop')"),
+            ("40", "Code Good", "User::with('posts', 'avatar')"),
+            ("41", "Code Good", "remember('sidebar', 3600, fn() =>"),
+            ("44", "Code Good", "view('users.show', compact('user'))"),
+            ("47", "Code Good", "@can('update', $post)"),
+            ("47", "Code Good", "route('posts.edit', $post)"),
+            ("48", "Code Good", "['required', 'image', 'mimes:jpg,png', 'max:2048']"),
+            ("49", "Code Good", "('file.download', now()->addMinutes(30), ['file' => $id])"),
+        ]
+        for number, column, expected in cases:
+            with self.subTest(row=number, column=column):
+                self.assertIn(expected, rows[number][column])
+
 
 if __name__ == "__main__":
     unittest.main()
