@@ -342,6 +342,8 @@ uipro init --dry-run        # Preview install actions without writing files
 uipro uninstall             # Remove skill (auto-detect platform)
 uipro uninstall --ai claude # Remove specific platform
 uipro uninstall --global    # Remove from global install
+uipro uninstall --dry-run   # List what would be removed without removing it
+uipro uninstall --ai claude --yes # Remove without asking (scripts, CI)
 ```
 
 ## Prerequisites
