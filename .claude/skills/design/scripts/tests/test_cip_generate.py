@@ -91,6 +91,13 @@ def test_mockup_extension_follows_returned_image_type(cip, tmp_path, mime_type, 
     assert Path(filepath).read_bytes() == data
 
 
+def test_flash_defaults_to_stable_nano_banana_21(load_cip):
+    assert load_cip().MODELS == {
+        "flash": "gemini-nano-banana-2.1",
+        "pro": "gemini-3-pro-image",
+    }
+
+
 def test_pro_uses_the_ga_model(cip, tmp_path):
     cip.client.models.generate_content.return_value = _image_response("image/png", PNG)
     cip.generate_with_nano_banana(PROMPT_DATA, tmp_path, model_key="pro")
