@@ -19,6 +19,11 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPTS_DIR="$REPO_ROOT/src/ui-ux-pro-max/scripts"
 SEARCH="$SCRIPTS_DIR/search.py"
 
+# The classic python.org installer on Windows has no python3.exe; `python3` then is the
+# Microsoft Store placeholder, which exits with an error.
+PYTHON=python3
+"$PYTHON" -c '' >/dev/null 2>&1 || PYTHON=python
+
 QUERY_OVERRIDE="${1:-}"
 EXPECTED_COUNT="${EXPECTED_STACK_COUNT:-23}"
 
@@ -62,7 +67,7 @@ STACKS=()
 while IFS= read -r line; do
   line="${line%$'\r'}"  # strip CR on Windows where python's print emits CRLF
   [ -n "$line" ] && STACKS+=("$line")
-done < <(PYTHONPATH="$SCRIPTS_DIR" python3 -c "
+done < <(PYTHONPATH="$SCRIPTS_DIR" "$PYTHON" -c "
 from core import AVAILABLE_STACKS
 for s in AVAILABLE_STACKS:
     print(s)
@@ -92,12 +97,12 @@ for s in "${STACKS[@]}"; do
     continue
   fi
 
-  payload=$(python3 "$SEARCH" "$query" --stack "$s" -n 1 --json 2>/dev/null || true)
-  count=$(printf '%s' "$payload" | python3 -c "import json,sys; data=json.load(sys.stdin); print(data.get('count',0) if not data.get('error') else 0)" 2>/dev/null || echo 0)
+  payload=$("$PYTHON" "$SEARCH" "$query" --stack "$s" -n 1 --json 2>/dev/null || true)
+  count=$(printf '%s' "$payload" | "$PYTHON" -c "import json,sys; data=json.load(sys.stdin); print(data.get('count',0) if not data.get('error') else 0)" 2>/dev/null || echo 0)
   if [ "${count:-0}" -gt 0 ]; then
     printf '  PASS  %-18s %d\n' "$s" "$count"
   else
-    diagnostics=$(PYTHONPATH="$SCRIPTS_DIR" python3 -c 'import json,sys; from core import search_stack; print(json.dumps(search_stack(sys.argv[2], sys.argv[1], max_results=1, diagnostics=True).get("diagnostics", {}), sort_keys=True))' "$s" "$query" 2>/dev/null || true)
+    diagnostics=$(PYTHONPATH="$SCRIPTS_DIR" "$PYTHON" -c 'import json,sys; from core import search_stack; print(json.dumps(search_stack(sys.argv[2], sys.argv[1], max_results=1, diagnostics=True).get("diagnostics", {}), sort_keys=True))' "$s" "$query" 2>/dev/null || true)
     printf '  FAIL  %-18s 0 query=%q diagnostics=%s\n' "$s" "$query" "${diagnostics:-unavailable}"
     fail=$((fail + 1))
   fi
