@@ -193,6 +193,22 @@ class TestCurrentReactGuidance(unittest.TestCase):
         self.assertFalse(any("uselatest" in " ".join(row.values()).casefold()
                              for row in rows))
 
+    def test_package_import_examples_use_paths_that_export_the_component(self):
+        good = {row["Issue"]: row["Code Example Good"]
+                for row in read_rows("react-performance.csv")}
+        cases = {
+            # lucide-react 1.62 added this path; dist/ has no type declarations.
+            "Barrel Imports": "from 'lucide-react/icons/check'",
+            # The default export of @vercel/analytics is an object, not a component.
+            "Defer Third Party":
+                "import('@vercel/analytics/react').then((m) => m.Analytics)",
+            # A local module with a default component needs no .then().
+            "Dynamic Imports": "dynamic(() => import('./monaco'), { ssr: false })",
+        }
+        for issue, expected in cases.items():
+            with self.subTest(issue=issue):
+                self.assertIn(expected, good[issue])
+
 
 if __name__ == "__main__":
     unittest.main()
