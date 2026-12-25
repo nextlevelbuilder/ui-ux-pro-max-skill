@@ -124,7 +124,7 @@ STACK_OFFICIAL_HOSTS = {
     "angular": {"angular.dev"},
     "html-tailwind": {"tailwindcss.com"},
     "shadcn": {"ui.shadcn.com"},
-    "nuxtjs": {"nuxt.com"},
+    "nuxtjs": {"nuxt.com", "vuejs.org"},
     "nuxt-ui": {"ui.nuxt.com"},
     "react-native": {"reactnative.dev", "react.dev"},
     "flutter": {"api.flutter.dev", "docs.flutter.dev"},
