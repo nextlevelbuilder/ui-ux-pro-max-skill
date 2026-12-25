@@ -92,6 +92,14 @@ class TestChineseTypographySelection(unittest.TestCase):
         self.assertEqual(self._fonts("medical clinic booking", lang="zh-TW")[1:], ("Noto Serif TC", "Noto Sans TC"))
         self.assertEqual(self._fonts("medical clinic booking", lang="zh-CN")[1:], ("Noto Sans SC", "Noto Sans SC"))
 
+    def test_explicit_script_overrides_region_for_font_selection(self):
+        for tag in ("zh-Hans-TW", "zh-Hans-HK", "zh-Hans-MO"):
+            with self.subTest(tag=tag):
+                self.assertEqual(self._fonts("medical clinic booking", lang=tag),
+                                 (tag, "Noto Sans SC", "Noto Sans SC"))
+        self.assertEqual(self._fonts("medical clinic booking", lang="zh-Hant-CN"),
+                         ("zh-Hant-CN", "Noto Serif TC", "Noto Sans TC"))
+
     def test_chinese_project_name_selects_fonts(self):
         self.assertEqual(self._fonts("medical clinic", project_name="仁心診所")[:2], ("zh-Hant", "Noto Serif TC"))
 
