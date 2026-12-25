@@ -686,6 +686,52 @@ def _get_bm25(filepath, search_cols, data, signature=None, cache_variant=""):
 
 
 # ============ SEARCH FUNCTIONS ============
+_SIBILANT_ENDINGS = ("s", "x", "z", "ch", "sh")
+# Words whose -s form means something else ("news" is not the plural of "new").
+_NUMBER_EXCEPTIONS = frozenset({
+    "new", "news", "good", "goods", "glass", "glasses", "doe", "does"})
+
+
+def _number_variants(token):
+    """Regular English singular/plural counterparts of a token, likeliest first."""
+    if (len(token) < 3 or not token.isascii() or not token.isalpha()
+            or token in _NUMBER_EXCEPTIONS):
+        return []
+    variants = []
+    if len(token) > 3 and token.endswith("s") and not token.endswith(("ss", "us", "is")):
+        if token.endswith("ies"):
+            variants.append(token[:-3] + "y")
+        variants.append(token[:-1])
+        if (len(token) > 4 and token.endswith("es")
+                and token[:-2].endswith(_SIBILANT_ENDINGS)):
+            variants.append(token[:-2])
+    if token.endswith("y") and token[-2] not in "aeiou":
+        variants.append(token[:-1] + "ies")
+    elif token.endswith(_SIBILANT_ENDINGS):
+        variants.append(token + "es")
+    else:
+        variants.append(token + "s")
+    return variants
+
+
+def _match_number_forms(query, index):
+    """Swap query words the corpus lacks for the singular/plural form it has.
+
+    Words the corpus already knows are never touched, so a query that is fully
+    covered keeps its exact ranking."""
+    vocabulary = index.idf
+    tokens, rewrites = [], []
+    for token in index.tokenize(query):
+        known = token if token in vocabulary else next(
+            (form for form in _number_variants(token) if form in vocabulary), token)
+        if known != token:
+            rewrites.append(f"{token}->{known}")
+        tokens.append(known)
+    if not rewrites:
+        return query, []
+    return " ".join(tokens), rewrites
+
+
 def _query_coverage(index, query):
     tokens = set(index.tokenize(query))
     if not tokens:
@@ -738,6 +784,8 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
 
     bm25 = _get_bm25(filepath, search_cols, data, signature, cache_variant)
     search_query, rewrites = _rewrite_query_for_domain(query, routing_domain, bm25)
+    search_query, number_rewrites = _match_number_forms(search_query, bm25)
+    rewrites = sorted({*rewrites, *number_rewrites})
     ranked = bm25.score(search_query)
     threshold = threshold or _NO_THRESHOLD
     top_score = ranked[0][1] if ranked else 0.0
