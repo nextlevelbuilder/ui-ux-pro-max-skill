@@ -219,6 +219,48 @@ class TestEndToEndCoherence(unittest.TestCase):
         self.assertNotEqual(light["style"]["light_mode"], "not-recommended")
         self.assertFalse(_palette_is_dark({"Background": light["colors"]["background"]}))
 
+    def test_theme_and_page_words_do_not_change_the_product(self):
+        generator = DesignSystemGenerator()
+        for product, query in (
+            ("saas dashboard", "saas dashboard dark mode"),
+            ("analytics dashboard", "analytics dashboard dark mode"),
+            ("telemedicine platform", "dark mode telemedicine platform"),
+            ("dentist app", "dentist app dark mode"),
+            ("restaurant platform", "dark mode restaurant platform"),
+            ("bakery", "bakery landing page dark mode"),
+            ("hotel", "Create a landing page with dark mode for a hotel"),
+            ("hotel", "hotel landing page"),
+            ("personal portfolio", "personal portfolio landing page"),
+            ("telemedicine platform", "telemedicine platform web page"),
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(generator.generate(query)["category"],
+                                 generator.generate(product)["category"])
+
+    def test_products_the_request_names_still_match(self):
+        generator = DesignSystemGenerator()
+        for query, category in (
+            ("music app dark mode", "Music Streaming"),
+            ("budget app dark mode", "Personal Finance Tracker"),
+            ("stock trading app dark mode", "Financial Dashboard"),
+            ("notes website with dark mode", "Notes & Writing App"),
+            ("Design a modern fitness app with dark mode and clean typography", "Fitness/Gym App"),
+            ("conference landing page", "Conference / Symposium Landing Page"),
+            ("linktree landing page", "Link-in-Bio Page Builder"),
+            ("smart home page", "Smart Home/IoT Dashboard"),
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(generator.generate(query)["category"], category)
+
+    def test_dark_mode_without_a_known_product_gets_a_dark_palette(self):
+        generator = DesignSystemGenerator()
+        for query in ("restaurant website dark mode", "midnight restaurant"):
+            with self.subTest(query=query):
+                ds = generator.generate(query)
+                self.assertEqual(ds["category"], "General")
+                self.assertEqual(ds["color_mode"], "dark")
+                self.assertTrue(_palette_is_dark({"Background": ds["colors"]["background"]}))
+
     def test_explicit_light_theme_overrides_a_dark_product_default(self):
         generator = DesignSystemGenerator()
         default = generator.generate("developer tool")
