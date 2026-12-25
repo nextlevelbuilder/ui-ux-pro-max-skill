@@ -25,6 +25,10 @@ RTL_LEVELS = ("full", "partial", "caveats")
 RTL_LEVEL_CHOICES = ("all",) + RTL_LEVELS
 RTL_DOMAINS = frozenset({"style", "product"})
 
+# Rule severities, lowest first. A mixed value such as "Low-Medium" counts as
+# its lower part, so a minimum never lets a weaker rule through.
+SEVERITY_LEVELS = ("low", "medium", "high", "critical")
+
 CSV_CONFIG = {
     "style": {
         "file": "styles.csv",
@@ -1082,17 +1086,47 @@ def _rtl_row_filter(level):
     return lambda row: row.get("rtl_level") == level
 
 
-def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False, rtl=None):
+def _severity_filter(min_severity, output_cols, source):
+    """Row predicate for a minimum severity, or None when it is not set."""
+    if min_severity is None:
+        return None
+    level = str(min_severity).strip().casefold()
+    if level not in SEVERITY_LEVELS:
+        raise ValueError(
+            f"unsupported severity {min_severity!r}; expected one of "
+            f"{', '.join(SEVERITY_LEVELS)}"
+        )
+    if "Severity" not in output_cols:
+        supported = sorted(name for name, config in CSV_CONFIG.items()
+                           if "Severity" in config["output_cols"])
+        raise ValueError(
+            f"--min-severity needs --stack or --domain {', '.join(supported)}; "
+            f"got {source}"
+        )
+    accepted = SEVERITY_LEVELS[SEVERITY_LEVELS.index(level):]
+    return lambda row: all(part in accepted
+                           for part in row.get("Severity", "").casefold().split("-"))
+
+
+def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False, rtl=None,
+           min_severity=None):
     """Main search function with auto-domain detection.
 
     rtl: None (off) or one of "all", "full", "partial", "caveats". When set,
     only styles/products whose rtl_level matches are ranked and returned; the
     filter runs before max_results truncation, so a narrow level cannot mask
     matching rows. Requires an explicit style/product domain.
+
+    min_severity: None (off) or one of SEVERITY_LEVELS. Keeps only rules of at
+    least that severity, also before truncation. Requires an explicit domain
+    whose rows have a severity.
     """
     if not _valid_max_results(max_results):
         return {"error": "max_results must be an integer from 1 to 20", "domain": domain}
     rtl_level = _normalize_rtl_level(rtl, domain)
+    severity_filter = _severity_filter(
+        min_severity, CSV_CONFIG.get(domain, {}).get("output_cols", ()),
+        domain or "no explicit domain")
     auto_detected = domain is None
     runner_up = None
     style_rows = None
@@ -1154,10 +1188,11 @@ def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False, rtl=N
                 (lambda row: row.get("Status", "active") == "active")
                 if search_domain == "style" else None
             ),
-            # RTL is metadata, not a ranking signal: score the full corpus,
-            # then drop non-matching rows before max_results truncation.
+            # RTL and severity are metadata, not ranking signals: score the full
+            # corpus, then drop non-matching rows before max_results truncation.
+            # No domain has both columns, so at most one of the filters is set.
             ranked_filter=(
-                _rtl_row_filter(rtl_level) if rtl_level is not None else None
+                _rtl_row_filter(rtl_level) if rtl_level is not None else severity_filter
             ),
             cache_variant="active-only" if search_domain == "style" else "",
         )
@@ -1177,6 +1212,10 @@ def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False, rtl=N
         out["auto_detected"] = True
         if runner_up:
             out["runner_up_domain"] = runner_up
+    if severity_filter is not None:
+        out["min_severity"] = min_severity
+        # Rules matched, but all of them were below the requested severity.
+        out["only_weaker_matches"] = not results and diagnostic.get("reason") == "matched"
     if redirect is not None:
         out["redirect"] = redirect
     if diagnostic.get("error"):
@@ -1296,13 +1335,15 @@ def _legacy_successor_guidance(rows, query, stack, row_filter):
     return matches[0] if len(matches) == 1 else None
 
 
-def search_stack(query, stack, max_results=MAX_RESULTS, diagnostics=False):
-    """Search stack-specific guidelines"""
+def search_stack(query, stack, max_results=MAX_RESULTS, diagnostics=False,
+                 min_severity=None):
+    """Search stack-specific guidelines. min_severity works as in search()."""
     if not _valid_max_results(max_results):
         return {"error": "max_results must be an integer from 1 to 20", "stack": stack}
     if stack not in STACK_CONFIG:
         return {"error": f"Unknown stack: {stack}. Available: {', '.join(AVAILABLE_STACKS)}"}
 
+    severity_filter = _severity_filter(min_severity, _STACK_COLS["output_cols"], stack)
     filepath = DATA_DIR / STACK_CONFIG[stack]["file"]
 
     if not filepath.exists():
@@ -1313,6 +1354,8 @@ def search_stack(query, stack, max_results=MAX_RESULTS, diagnostics=False):
     threshold = _NO_THRESHOLD if cache_variant == "legacy-only" else _STACK_THRESHOLD
     exact = (_legacy_successor_guidance(rows, query, stack, row_filter)
              or _exact_stack_identifier(rows, query, row_filter))
+    if exact is not None and severity_filter is not None and not severity_filter(exact):
+        exact = None
     if exact is not None:
         results = [_project_row(exact, _STACK_COLS["output_cols"])]
         bm25 = None
@@ -1321,7 +1364,7 @@ def search_stack(query, stack, max_results=MAX_RESULTS, diagnostics=False):
         results, bm25, diagnostic = _search_csv_detailed(
             filepath, _STACK_COLS["search_cols"], _STACK_COLS["output_cols"], query,
             max_results, threshold, row_filter=row_filter,
-            cache_variant=cache_variant)
+            ranked_filter=severity_filter, cache_variant=cache_variant)
 
     out = {
         "domain": "stack",
@@ -1331,6 +1374,10 @@ def search_stack(query, stack, max_results=MAX_RESULTS, diagnostics=False):
         "count": len(results),
         "results": results,
     }
+    if severity_filter is not None:
+        out["min_severity"] = min_severity
+        # Rules matched, but all of them were below the requested severity.
+        out["only_weaker_matches"] = not results and diagnostic.get("reason") == "matched"
     if diagnostic.get("error"):
         out["error"] = diagnostic["error"]
     if not results:

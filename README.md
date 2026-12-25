@@ -528,6 +528,20 @@ is applied after ranking but before `-n/--max-results` truncation, so a narrow
 limit never hides a matching row. It is rejected with `--design-system` and
 `--stack`.
 
+### Only Serious Rules (`--min-severity`)
+
+Every UX, app interface, React and stack rule has a severity. Use
+`--min-severity low|medium|high|critical` to skip the weaker rules, for example
+in a review:
+
+```bash
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "form" --domain ux --min-severity high
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "images" --stack nextjs --min-severity high
+```
+
+It needs `--stack` or `--domain ux`, `web` or `react`, and also runs before the
+`-n/--max-results` limit.
+
 ### Persist Design System (Master + Overrides Pattern)
 
 Save your design system to files for **hierarchical retrieval across sessions**:
