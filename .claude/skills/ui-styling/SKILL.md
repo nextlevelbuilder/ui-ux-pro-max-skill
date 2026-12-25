@@ -223,9 +223,18 @@ python scripts/shadcn_add.py button card dialog
 ```
 
 ### tailwind_config_gen.py
-Generate tailwind.config.js with custom theme:
+Generate tailwind.config.ts with custom theme:
 ```bash
 python scripts/tailwind_config_gen.py --colors brand:blue --fonts display:Inter
+```
+
+Tailwind CSS v4 does not load this file by itself. In a v4 project, also load
+it below the `@import` lines of the main CSS file, with a path relative to that
+file:
+```css
+/* src/index.css */
+@import "tailwindcss";
+@config "../tailwind.config.ts";
 ```
 
 The generator refuses to create or replace a config when any sibling
