@@ -182,6 +182,7 @@ python scripts/search.py "<keyword>" --domain <domain> [-n <max_results>]
 | React/Next.js performance | `react` | `"rerender memo list" --domain react` |
 | App/native interface guidelines | `web` | `"accessibilityLabel touch safe-areas" --domain web` |
 | RTL compatibility | `style`, `product` | `"dashboard" --domain style --rtl=full` |
+| Only serious rules | `ux`, `web`, `react`, or `--stack` | `"form" --domain ux --min-severity high` |
 
 Domain is auto-detected from the query if `--domain` is omitted — but auto-detection can misroute overlapping terms (e.g. "font" matches both `typography` and `google-fonts`). If results look off-topic, pass `--domain` explicitly.
 
