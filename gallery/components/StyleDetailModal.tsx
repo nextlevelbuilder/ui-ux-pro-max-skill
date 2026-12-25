@@ -21,7 +21,7 @@ interface StyleDetailModalProps {
 }
 
 export function StyleDetailModal({ style, onClose }: StyleDetailModalProps) {
-  const { theme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -78,7 +78,7 @@ export function StyleDetailModal({ style, onClose }: StyleDetailModalProps) {
     };
   }, []);
 
-  const isDark = mounted ? theme === "dark" : false;
+  const isDark = mounted ? resolvedTheme === "dark" : false;
   const cardStyle = generatePreviewStyle(style, isDark);
   const bgGradient = generateBackgroundGradient(style.extractedColors, isDark);
 

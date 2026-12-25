@@ -13,11 +13,11 @@ interface StylePreviewProps {
 }
 
 export function StylePreview({ style }: StylePreviewProps) {
-  const { theme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const isDark = mounted ? theme === "dark" : false;
+  const isDark = mounted ? resolvedTheme === "dark" : false;
   const cardStyle = generatePreviewStyle(style, isDark);
   const bgGradient = generateBackgroundGradient(style.extractedColors, isDark);
   const accentColor = style.extractedColors[0] || (isDark ? "#6366f1" : "#3b82f6");
