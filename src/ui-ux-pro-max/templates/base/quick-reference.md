@@ -115,6 +115,7 @@
 - `third-party-scripts` - Load third-party scripts async/defer; audit and remove unnecessary ones (MD)
 - `reduce-reflows` - Avoid frequent layout reads/writes; batch DOM reads then writes
 - `content-jumping` - Reserve space for async content to avoid layout jumps (Core Web Vitals: CLS)
+- `lcp-image` - Keep visible images eager. Set fetchpriority="high" only on the likely LCP image and include intrinsic width and height.
 - `lazy-load-below-fold` - Use loading="lazy" for below-the-fold images and heavy media
 - `virtualize-lists` - Virtualize lists with 50+ items to improve memory efficiency and scroll performance
 - `main-thread-budget` - Keep per-frame work under ~16ms for 60fps; move heavy tasks off main thread (HIG, MD)
