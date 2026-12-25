@@ -927,6 +927,7 @@ class DesignSystemGenerator:
                 "best_for": best_typography.get("Best For", ""),
                 "google_fonts_url": best_typography.get("Google Fonts URL", ""),
                 "css_import": best_typography.get("CSS Import", ""),
+                "html_link": best_typography.get("HTML Link", ""),
                 "tailwind_config": best_typography.get("Tailwind Config", ""),
                 "category": best_typography.get("Category", ""),
             },
@@ -1156,8 +1157,8 @@ def format_ascii_box(design_system: dict) -> str:
         add_wrapped(f"Best For: {typography.get('best_for', '')}")
     if typography.get("google_fonts_url"):
         add_wrapped(f"Google Fonts: {typography.get('google_fonts_url', '')}")
-    if typography.get("css_import"):
-        lines.append(ansi_ljust(f"│     CSS Import: {typography.get('css_import', '')[:67]}...", BOX_WIDTH) + "│")
+    if typography.get("html_link"):
+        add_wrapped("Load the Google Fonts URL above with <link rel='stylesheet'> in <head>.")
 
     # Key Effects section
     if effects:
@@ -1274,10 +1275,10 @@ def format_markdown(design_system: dict) -> str:
         lines.append(f"- **Best For:** {typography.get('best_for', '')}")
     if typography.get("google_fonts_url"):
         lines.append(f"- **Google Fonts:** {typography.get('google_fonts_url', '')}")
-    if typography.get("css_import"):
-        lines.append(f"- **CSS Import:**")
-        lines.append(f"```css")
-        lines.append(f"{typography.get('css_import', '')}")
+    if typography.get("html_link"):
+        lines.append(f"- **HTML Link:**")
+        lines.append(f"```html")
+        lines.append(f"{typography.get('html_link', '')}")
         lines.append(f"```")
     lines.append("")
 
@@ -1791,10 +1792,10 @@ def format_master_md(design_system: dict, token_format: str = None) -> str:
     if typography.get("google_fonts_url"):
         lines.append(f"- **Google Fonts:** [{typography.get('heading', '')} + {typography.get('body', '')}]({typography.get('google_fonts_url', '')})")
     lines.append("")
-    if typography.get("css_import"):
-        lines.append("**CSS Import:**")
-        lines.append("```css")
-        lines.append(typography.get("css_import", ""))
+    if typography.get("html_link"):
+        lines.append("**HTML Link:**")
+        lines.append("```html")
+        lines.append(typography.get("html_link", ""))
         lines.append("```")
         lines.append("")
     
