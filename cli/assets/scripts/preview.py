@@ -18,7 +18,7 @@ from design_system import (
     _button_outline_text_color,
     _contrast_ratio,
     _palette_is_dark,
-    _write_persisted_file,
+    _write_output,
     resolve_preview_locale,
     safe_slug,
 )
@@ -532,38 +532,40 @@ def write_preview_html(design_system: dict, persist: bool = False,
     html = format_preview_html(design_system)
 
     if not persist and not output_dir:
-        handle = tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", suffix=".html",
-            prefix="design-system-preview-", delete=False,
-        )
+        path = None
         try:
-            handle.write(html)
-            handle.flush()
-            os.fsync(handle.fileno())
-        finally:
-            handle.close()
-        return {
-            "status": "success",
-            "preview_file": handle.name,
-            "created_files": [handle.name],
-        }
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", suffix=".html",
+                prefix="design-system-preview-", delete=False,
+            ) as handle:
+                path = handle.name
+                handle.write(html)
+                handle.flush()
+                os.fsync(handle.fileno())
+        except OSError as exc:
+            if path is not None:
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
+            path = exc.filename or path or "design-system-preview-*.html"
+            return {
+                "status": "error", "preview_file": path, "created_files": [],
+                "errors": [{"path": path, "reason": str(exc)}],
+            }
+        return {"status": "success", "preview_file": path, "created_files": [path]}
 
     path = preview_destination(design_system, persist=persist, output_dir=output_dir)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        _write_persisted_file(path, html, force)
-    except FileExistsError:
-        return {
-            "status": "skipped_exists",
-            "preview_file": str(path),
-            "created_files": [],
-            "message": (
-                f"{path} already exists and was not modified. "
-                "Re-run with force=True / --force to overwrite."
-            ),
-        }
-    return {
-        "status": "success",
-        "preview_file": str(path),
-        "created_files": [str(path)],
-    }
+    result = {"preview_file": str(path), "created_files": []}
+    _write_output(path, html, force, result)
+    if result.get("errors"):
+        result["status"] = "partial_error" if result["created_files"] else "error"
+    elif result["created_files"]:
+        result["status"] = "success"
+    else:
+        result["status"] = "skipped_exists"
+        result["message"] = (
+            f"{path} already exists and was not modified. "
+            "Re-run with force=True / --force to overwrite."
+        )
+    return result
