@@ -200,7 +200,7 @@ Her kural şunları içerir:
 - **194 renk paleti** - 194 ürün türüyle bire bir eşleşen, sektöre özel paletler
 - **74 yazı tipi eşleşmesi** - Google Fonts içe aktarımlarıyla seçilmiş tipografi kombinasyonları
 - **25 grafik türü** - Dashboard ve analiz ekranları için öneriler
-- **22 teknoloji yığını** - React, Next.js, Astro, Vue, Nuxt.js, Nuxt UI, Svelte, SwiftUI, React Native, Flutter, HTML+Tailwind, shadcn/ui, Jetpack Compose, Angular, Laravel, Three.js, JavaFX, WPF, WinUI 3, UWP, Avalonia, Uno Platform
+- **23 teknoloji yığını** - React, Next.js, Astro, Vue, Nuxt.js, Nuxt UI, Svelte, SwiftUI, React Native, Flutter, HTML+Tailwind, shadcn/ui, Jetpack Compose, Angular, Laravel, Three.js, JavaFX, WPF, WinUI 3, UWP, Avalonia, Uno Platform, PySide6/Qt
 - **141 UX yönergesi** - En iyi uygulamalar, anti-pattern'ler, erişilebilirlik kuralları, dayanıklı metin yerleşimi, kısa etiketler, iptal edilebilir etkileşimler, web haritaları (kaynak gösterimi, harita erişilebilirliği, koroplet haritalar, açılır pencereler, kümeleme) ve form hatalarını ele alma (düzeltilen hataları temizleme, girilen veriyi koruma, kaydedilmemiş değişiklik uyarıları, geri alma, diyalog odağı). Bkz. [IME uyumlu Enter kısayolları](docs/ime-composition.md).
 - **194 akıl yürütme kuralı** - Sektöre özel tasarım sistemi üretimi (v2.0'da YENİ)
 
@@ -248,7 +248,7 @@ Pek çok kullanıcı açık kaynak sürümle premium sürüm arasındaki farkı 
 * **Tamamen açık kaynak:** Bireysel geliştiriciler, hobi amaçlı kullananlar ve standart projeler için ideal.
 * **Temel UI/UX bilgisi:** 80 aranabilir UI stiline (51 aktif), 194 ürün türüne, renk paletlerine ve seçilmiş yazı tipi eşleşmelerine tam erişim.
 * **Akıllı öneriler:** Çok isabetli tasarım eşleştirmesi için yerleşik BM25 arama motoru.
-* **Çoklu platform desteği:** 22 büyük framework için yığına özel yönergeler (React, Vue, Tailwind, iOS, Android vb.).
+* **Çoklu platform desteği:** 23 büyük framework için yığına özel yönergeler (React, Vue, Tailwind, iOS, Android vb.).
 * **Tasarım sistemi üretimi:** Size özel UI kurallarını, kalıplarını ve mantığını CLI ile anında üretin.
 
 ### 🟡 Premium sürüm
