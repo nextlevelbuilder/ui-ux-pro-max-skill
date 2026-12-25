@@ -751,6 +751,11 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
         ranked = [(idx, score) for idx, score in ranked
                   if ranked_filter(data[idx])]
 
+    search_tokens = set(bm25.tokenize(search_query))
+    top_row = bm25._term_freqs[ranked[0][0]] if ranked else {}
+    top_row_coverage = (sum(token in top_row for token in search_tokens)
+                        / len(search_tokens)) if search_tokens else 0.0
+
     results = []
     if not abstain:
         for idx, score in ranked[:max_results]:
@@ -762,7 +767,8 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
     diagnostic = {"normalized_query": _normalize(query), "search_query": search_query,
                   "query_rewrites": rewrites, "top_score": top_score,
                   "runner_up_score": runner_up_score, "margin": top_score - runner_up_score,
-                  "token_coverage": coverage, "abstained": abstain,
+                  "token_coverage": coverage, "top_row_coverage": top_row_coverage,
+                  "abstained": abstain,
                   "calibration_version": _SEARCH_CALIBRATION_VERSION,
                   "reason": "low-confidence" if abstain else "matched"}
     return results, bm25, diagnostic
@@ -930,13 +936,8 @@ _DOMAIN_TIEBREAK_RANK = {
 }
 
 
-def detect_domain(query, return_scores=False):
-    """Auto-detect the most relevant domain from query.
-
-    Matches are weighted by keyword length (multi-word/longer phrases are
-    more specific and score higher than short generic words). Ties are
-    broken by a fixed domain priority order, not dict/insertion order.
-    """
+def _domain_scores(query):
+    """Routing-keyword evidence per domain; all zero when no keyword matches."""
     query_lower = _normalize(query.lower())
     domain_keywords = _domain_keywords()
 
@@ -951,7 +952,17 @@ def detect_domain(query, return_scores=False):
         scores[domain] = total
     if re.search(r"(?<!\w)#[0-9a-f]{3,8}(?!\w)", query_lower, re.IGNORECASE):
         scores["color"] += 2.0
+    return scores
 
+
+def detect_domain(query, return_scores=False):
+    """Auto-detect the most relevant domain from query.
+
+    Matches are weighted by keyword length (multi-word/longer phrases are
+    more specific and score higher than short generic words). Ties are
+    broken by a fixed domain priority order, not dict/insertion order.
+    """
+    scores = _domain_scores(query)
     ranked = sorted(
         scores.items(),
         key=lambda item: (item[1], -_DOMAIN_TIEBREAK_RANK.get(item[0], 999)),
@@ -1082,6 +1093,36 @@ def _rtl_row_filter(level):
     return lambda row: row.get("rtl_level") == level
 
 
+# Where a query without a routing keyword is looked up. Order only breaks ties:
+# guidance first, then the catalogs whose names match almost any word. The Google
+# Fonts catalog is left out: it is slow to index, its designer names match
+# unrelated words, and "typography" already covers font names.
+_UNROUTED_DOMAIN_ORDER = (
+    "ux", "web", "react", "chart", "landing", "typography", "icons", "gsap",
+    "product", "color",
+)
+
+
+def _search_unrouted(query, max_results):
+    """Answer a query that names no domain from the domain that covers it best.
+
+    A domain only qualifies when it clears its own thresholds and its best row
+    contains more than half of the query words, so off-topic text still finds
+    nothing. Returns (domain, results, index, diagnostic) or None."""
+    best, best_coverage = None, 0.5
+    for domain in _UNROUTED_DOMAIN_ORDER:
+        config = CSV_CONFIG[domain]
+        results, bm25, diagnostic = _search_csv_detailed(
+            DATA_DIR / config["file"], config["search_cols"], config["output_cols"],
+            query, max_results, _SEARCH_THRESHOLDS[domain], domain)
+        coverage = diagnostic.get("top_row_coverage", 0.0)
+        if results and coverage > best_coverage:
+            best, best_coverage = (domain, results, bm25, diagnostic), coverage
+            if coverage == 1.0:
+                break
+    return best
+
+
 def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False, rtl=None):
     """Main search function with auto-domain detection.
 
@@ -1165,6 +1206,13 @@ def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False, rtl=N
     if search_domain == "icons" and _contains_phrase(_normalize(query.lower()), "lucide"):
         results = []
         diagnostic.update({"abstained": True, "reason": "unsupported-library"})
+
+    if (auto_detected and not results and redirect is None
+            and not diagnostic.get("error") and not any(_domain_scores(query).values())):
+        unrouted = _search_unrouted(query, max_results)
+        if unrouted is not None:
+            domain, results, bm25, diagnostic = unrouted
+            config = CSV_CONFIG[domain]
 
     out = {
         "domain": domain,
