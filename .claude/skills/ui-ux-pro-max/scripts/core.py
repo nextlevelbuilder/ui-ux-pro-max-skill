@@ -750,6 +750,13 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
     if ranked_filter is not None:
         ranked = [(idx, score) for idx, score in ranked
                   if ranked_filter(data[idx])]
+    if routing_domain == "google-fonts":
+        # Popular families list more scripts and designers, so BM25 length
+        # normalization ranks them below fonts that only share a word.
+        name = " ".join(re.findall(r"\w+", query.casefold()))
+        bare_name = re.sub(r"\b(?:google )?fonts?(?: family)?\b", "", name).strip()
+        ranked.sort(key=lambda item: data[item[0]].get("Family", "").casefold()
+                    not in (name, bare_name))
 
     results = []
     if not abstain:
