@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Tests for --tokens dtcg|css export from the design-system generator.
+Tests for --tokens dtcg|css|tailwind export from the design-system generator.
 
 Stdlib-only (unittest, not pytest) to match test_core.py -- this project ships
 with zero external dependencies. The generate-tokens.cjs round-trip is skipped
@@ -32,6 +32,7 @@ from design_system import (  # noqa: E402
     build_design_tokens,
     format_tokens_css,
     format_tokens_dtcg,
+    format_tokens_tailwind,
     generate_design_system,
 )
 
@@ -212,6 +213,18 @@ class PersistTokenTest(unittest.TestCase):
             master = (folder / "MASTER.md").read_text(encoding="utf-8")
             self.assertIn("tokens.css", master)
 
+    def test_persist_tailwind_writes_json_and_theme(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            generate_design_system(
+                "fintech dashboard", "Ledgerly", persist=True, output_dir=tmp,
+                token_format="tailwind",
+            )
+            folder = Path(tmp) / "design-system" / "ledgerly"
+            self.assertIn("@theme {", (folder / "theme.css").read_text(encoding="utf-8"))
+            self.assertTrue((folder / "tokens.json").exists())
+            self.assertFalse((folder / "tokens.css").exists())
+            self.assertIn("theme.css", (folder / "MASTER.md").read_text(encoding="utf-8"))
+
     def test_page_overrides_do_not_write_page_tokens(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = generate_design_system(
@@ -249,6 +262,39 @@ class PersistTokenTest(unittest.TestCase):
             self.assertNotEqual(tokens_json.read_text(encoding="utf-8"), original)
 
 
+class TailwindThemeTest(unittest.TestCase):
+    DECLARATION = re.compile(r"^  (--[\w-]+): (.+);$", re.MULTILINE)
+
+    def blocks(self, css):
+        return {selector: dict(self.DECLARATION.findall(body))
+                for selector, body in re.findall(r"^(@theme|:root) \{\n(.*?)^\}", css,
+                                                 re.MULTILINE | re.DOTALL)}
+
+    def test_theme_has_every_css_token_with_the_same_value(self):
+        for query, density in (("saas dashboard", None), ("fintech dark mode", 9)):
+            with self.subTest(query=query):
+                tokens = generate_design_system(
+                    query, density=density, token_format="tailwind")["tokens"]
+                blocks = self.blocks(format_tokens_tailwind(tokens))
+                merged = {**blocks["@theme"], **blocks.get(":root", {})}
+                self.assertEqual(dict(self.DECLARATION.findall(format_tokens_css(tokens))), merged)
+
+    def test_only_names_tailwind_turns_into_safe_classes_are_in_the_theme(self):
+        text = generate_design_system(
+            "saas dashboard", density=9, token_format="tailwind")["text"]
+        blocks = self.blocks(text)
+        self.assertIn("--color-primary", blocks["@theme"])
+        self.assertIn("--font-heading", blocks["@theme"])
+        self.assertTrue(all(name.startswith(("--color-", "--font-")) for name in blocks["@theme"]))
+        self.assertIn("--space-md", blocks[":root"])
+        # --spacing-md in a theme would change max-w-md from 28rem to a few pixels.
+        self.assertNotIn("--spacing-", text)
+
+    def test_no_empty_root_block_without_spacing(self):
+        text = generate_design_system("saas dashboard", token_format="tailwind")["text"]
+        self.assertNotIn(":root", text)
+
+
 class TokenCliTest(unittest.TestCase):
     def run_search(self, *args):
         return subprocess.run(
@@ -282,6 +328,13 @@ class TokenCliTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn(":root {", proc.stdout)
         self.assertIn("--color-primary:", proc.stdout)
+
+    def test_cli_tailwind_stdout_has_a_theme(self):
+        proc = self.run_search(
+            "fintech dashboard", "--design-system", "--tokens", "tailwind",
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("@theme {", proc.stdout)
 
     def test_json_payload_includes_tokens(self):
         proc = self.run_search(

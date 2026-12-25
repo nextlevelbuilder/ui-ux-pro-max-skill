@@ -473,6 +473,7 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech banking" --desig
 # Export design tokens (requires --design-system)
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens dtcg
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens css
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens tailwind
 
 # Domain-specific search
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "glassmorphism" --domain style
@@ -564,7 +565,7 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "clinic" --design-system 
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --design-system --preview -p "Dashboard — العربية" --ui-direction ltr
 ```
 
-`--tokens dtcg` prints W3C Design Tokens JSON; `--tokens css` prints `:root` CSS variables named the same way as `cli/assets/skills/design-system/scripts/generate-tokens.cjs`. Both require `--design-system`. With `--persist`, `tokens.json` is written beside `MASTER.md` (and `tokens.css` when `--tokens css`). `--page` overrides do not emit token files.
+`--tokens dtcg` prints W3C Design Tokens JSON; `--tokens css` prints `:root` CSS variables named the same way as `cli/assets/skills/design-system/scripts/generate-tokens.cjs`; `--tokens tailwind` prints the same names as a Tailwind CSS v4 `@theme`, so `bg-primary` and `font-heading` work after one `@import`. All three require `--design-system`. With `--persist`, `tokens.json` is written beside `MASTER.md` (and `tokens.css` when `--tokens css`, `theme.css` when `--tokens tailwind`). `--page` overrides do not emit token files.
 
 This creates a `design-system/` folder structure:
 
@@ -575,6 +576,7 @@ design-system/
     ├── preview.html        # Static preview of the generated palette, type, and components
     ├── tokens.json         # W3C Design Tokens (when persisted with --tokens)
     ├── tokens.css          # CSS variables (when persisted with --tokens css)
+    ├── theme.css           # Tailwind CSS v4 theme (when persisted with --tokens tailwind)
     └── pages/
         └── dashboard.md    # Page-specific overrides (only deviations from Master)
 ```
