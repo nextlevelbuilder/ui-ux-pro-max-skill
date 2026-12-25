@@ -11,7 +11,7 @@ test('a sole .agents directory detects every consumer and still suggests codex',
   const { detected, suggested } = detectAIType(scratch);
 
   // All four .agents consumers are detected, OpenClaw included.
-  expect(detected).toEqual(['antigravity', 'codex', 'universal', 'openclaw']);
+  expect(detected).toEqual(['antigravity', 'codex', 'universal', 'openclaw', 'zed']);
   // The shared folder must not degrade the suggestion to "all" now that a
   // fourth consumer exists — it stays on the .agents-family default.
   expect(suggested).toBe('codex');
@@ -71,7 +71,7 @@ test('.agents alongside .claude suggests all', async () => {
 
   const { detected, suggested } = detectAIType(scratch);
 
-  expect(detected).toEqual(['claude', 'antigravity', 'codex', 'universal', 'openclaw']);
+  expect(detected).toEqual(['claude', 'antigravity', 'codex', 'universal', 'openclaw', 'zed']);
   expect(suggested).toBe('all');
 });
 

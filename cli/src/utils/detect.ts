@@ -25,6 +25,7 @@ const AGENTS_SHARED_TYPES: readonly ConcreteAIType[] = [
   'codex',
   'universal',
   'openclaw',
+  'zed',
 ];
 
 export function detectAIType(cwd: string = process.cwd()): DetectionResult {
@@ -53,6 +54,9 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   }
   if (existsSync(join(cwd, '.codex')) && !detected.includes('codex')) {
     detected.push('codex');
+  }
+  if (existsSync(join(cwd, '.zed')) && !detected.includes('zed')) {
+    detected.push('zed');
   }
   if (existsSync(join(cwd, '.roo'))) {
     detected.push('roocode');
@@ -177,6 +181,8 @@ export function getAITypeDescription(aiType: AIType): string {
       return 'MiniMax Code (.minimax/skills/)';
     case 'amazonq':
       return 'Amazon Q Developer (.amazonq/rules/)';
+    case 'zed':
+      return 'Zed (.agents/skills/)';
     case 'openclaw':
       return 'OpenClaw (.agents/skills/)';
     case 'autoclaw':
