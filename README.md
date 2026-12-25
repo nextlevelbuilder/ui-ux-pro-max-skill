@@ -369,6 +369,7 @@ Build a landing page for my SaaS product
 ```
 
 > **Trae**: Switch to **SOLO** mode first. The skill will activate for UI/UX requests.
+> **Codex CLI**: Start your prompt with `$ui-ux-pro-max`, for example `$ui-ux-pro-max Build a landing page for my SaaS product`. Since version 0.176.0 the model sees [only the names of installed skills, not their descriptions](https://learn.chatgpt.com/docs/build-skills), so a request that does not name the skill may not activate it. To show the descriptions again, set `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml` and restart Codex.
 > **GitHub Copilot**: Discovers Agent Skills from `.github/skills/*/SKILL.md` (or `~/.copilot/skills/` globally). Workspace-level guidance is provided via `.github/copilot-instructions.md`.
 > **Antigravity**: Discovers Agent Skills from `.agents/skills/*/SKILL.md` (or `~/.agents/skills/` globally). Workspace-level guidance is provided via `AGENTS.md`.
 
