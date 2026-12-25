@@ -154,6 +154,7 @@
 - `container-width` - Consistent max-width on desktop (max-w-6xl / 7xl)
 - `z-index-management` - Define layered z-index scale (e.g. 0 / 10 / 20 / 40 / 100 / 1000)
 - `fixed-element-offset` - Fixed navbar/bottom bar must reserve safe padding for underlying content
+- `smooth-scroll` - Enable smooth anchor scrolling only inside `@media (prefers-reduced-motion: no-preference)`.
 - `scroll-behavior` - Avoid nested scroll regions that interfere with the main scroll experience
 - `viewport-units` - Prefer min-h-dvh over 100vh on mobile
 - `orientation-support` - Keep layout readable and operable in landscape mode
