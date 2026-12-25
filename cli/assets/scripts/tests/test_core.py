@@ -201,8 +201,8 @@ class TestSearchDomains(unittest.TestCase):
 
     def test_score_floor_still_rejects_queries_no_single_row_contains(self):
         # Known words that never meet in the best row, and an empty query.
-        for query, stack in (("make it good", "laravel"), ("safe area", "react-native"),
-                             ("push up form", "vue"), ("", "react")):
+        for query, stack in (("make it work", "react"), ("keep simple", "react-native"),
+                             ("safe data", "vue"), ("", "react")):
             with self.subTest(stack=stack, query=query):
                 self.assertEqual(0, search_stack(query, stack)["count"])
         # --design-system uses the top product as the project category.
