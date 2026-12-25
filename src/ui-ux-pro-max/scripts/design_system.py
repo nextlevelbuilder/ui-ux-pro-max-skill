@@ -1829,7 +1829,14 @@ def format_master_md(design_system: dict, token_format: str = None) -> str:
     lines.append("| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |")
     lines.append("")
     
-    # Component Specs section
+    # Component Specs section. Surfaces follow the generated palette so a dark
+    # system does not ship a white modal under near-white text.
+    background = colors.get("background") or "#FFFFFF"
+    foreground = colors.get("foreground") or "#1E293B"
+    card = colors.get("card") or background
+    card_foreground = colors.get("card_foreground") or foreground
+    border = colors.get("border") or foreground
+    ring = colors.get("ring") or colors.get("primary") or "#2563EB"
     lines.append("---")
     lines.append("")
     lines.append("## Component Specs")
@@ -1874,7 +1881,8 @@ def format_master_md(design_system: dict, token_format: str = None) -> str:
     lines.append("")
     lines.append("```css")
     lines.append(".card {")
-    lines.append(f"  background: {colors.get('background', '#FFFFFF')};")
+    lines.append(f"  background: {card};")
+    lines.append(f"  color: {card_foreground};")
     lines.append("  border-radius: 12px;")
     lines.append("  padding: 24px;")
     lines.append("  box-shadow: var(--shadow-md);")
@@ -1894,17 +1902,19 @@ def format_master_md(design_system: dict, token_format: str = None) -> str:
     lines.append("")
     lines.append("```css")
     lines.append(".input {")
+    lines.append(f"  background: {background};")
+    lines.append(f"  color: {foreground};")
     lines.append("  padding: 12px 16px;")
-    lines.append("  border: 1px solid #E2E8F0;")
+    lines.append(f"  border: 1px solid {border};")
     lines.append("  border-radius: 8px;")
     lines.append("  font-size: 16px;")
     lines.append("  transition: border-color 200ms ease;")
     lines.append("}")
     lines.append("")
     lines.append(".input:focus {")
-    lines.append(f"  border-color: {colors.get('primary', '#2563EB')};")
+    lines.append(f"  border-color: {ring};")
     lines.append("  outline: none;")
-    lines.append(f"  box-shadow: 0 0 0 3px {colors.get('primary', '#2563EB')}20;")
+    lines.append(f"  box-shadow: 0 0 0 3px {ring}20;")
     lines.append("}")
     lines.append("```")
     lines.append("")
@@ -1919,7 +1929,8 @@ def format_master_md(design_system: dict, token_format: str = None) -> str:
     lines.append("}")
     lines.append("")
     lines.append(".modal {")
-    lines.append("  background: white;")
+    lines.append(f"  background: {card};")
+    lines.append(f"  color: {card_foreground};")
     lines.append("  border-radius: 16px;")
     lines.append("  padding: 32px;")
     lines.append("  box-shadow: var(--shadow-xl);")

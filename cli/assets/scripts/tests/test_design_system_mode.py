@@ -296,6 +296,54 @@ class TestLightResultOutputCoherence(unittest.TestCase):
         self.assertGreaterEqual(_contrast_ratio(secondary.group(1), colors["background"]), 4.5)
 
 
+class TestMasterComponentPalette(unittest.TestCase):
+    """MASTER.md component CSS must use the generated palette, not fixed light colors."""
+
+    @staticmethod
+    def _rule(master, selector):
+        body = re.search(re.escape(selector) + r" \{\n(.*?)\n\}", master, re.S).group(1)
+        return dict(line.strip().rstrip(";").split(": ", 1) for line in body.splitlines())
+
+    def test_components_use_palette_surfaces_in_both_modes(self):
+        generator = DesignSystemGenerator()
+        for query, mode in (
+            ("fintech banking app dark mode", "dark"),
+            ("Podcast Platform", "dark"),
+            ("SaaS dashboard light mode", "light"),
+        ):
+            with self.subTest(query=query):
+                ds = generator.generate(query)
+                colors = ds["colors"]
+                self.assertEqual(ds["color_mode"], mode)
+                self.assertNotEqual(colors["card"], colors["background"])
+                master = format_master_md(ds)
+                for selector in (".card", ".modal"):
+                    rule = self._rule(master, selector)
+                    self.assertEqual(rule["background"], colors["card"])
+                    self.assertEqual(rule["color"], colors["card_foreground"])
+                    self.assertGreaterEqual(
+                        _contrast_ratio(rule["color"], rule["background"]), 4.5)
+                field = self._rule(master, ".input")
+                self.assertEqual(field["background"], colors["background"])
+                self.assertEqual(field["color"], colors["foreground"])
+                self.assertEqual(field["border"], f"1px solid {colors['border']}")
+                focus = self._rule(master, ".input:focus")
+                self.assertEqual(focus["border-color"], colors["ring"])
+                self.assertGreaterEqual(
+                    _contrast_ratio(focus["border-color"], colors["background"]), 3)
+
+    def test_components_fall_back_when_card_roles_are_missing(self):
+        ds = DesignSystemGenerator().generate("fintech banking app dark mode")
+        ds["colors"].update(card="", card_foreground="", border="")
+        master = format_master_md(ds)
+        for selector in (".card", ".modal"):
+            rule = self._rule(master, selector)
+            self.assertEqual(rule["background"], ds["colors"]["background"])
+            self.assertEqual(rule["color"], ds["colors"]["foreground"])
+        self.assertEqual(self._rule(master, ".input")["border"],
+                         f"1px solid {ds['colors']['foreground']}")
+
+
 class TestHexToAnsi(unittest.TestCase):
     def test_unparseable_color_returns_empty_without_raising(self):
         with patch.dict(os.environ, {"COLORTERM": "truecolor"}):
