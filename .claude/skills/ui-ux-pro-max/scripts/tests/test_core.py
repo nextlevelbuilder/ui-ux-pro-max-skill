@@ -182,6 +182,36 @@ class TestSearchDomains(unittest.TestCase):
             with self.subTest(kind="stack", name=stack):
                 self.assertEqual(search_stack(query, stack, max_results=1)["count"], 0)
 
+    def test_query_fully_contained_in_the_best_row_is_answered_below_the_score_floor(self):
+        cases = (
+            (search_stack, "react", "forms", "Guideline", "Controlled components for forms"),
+            (search_stack, "vue", "state", "Guideline", "Use Pinia for global state"),
+            (search, "icons", "trash", "Icon Name", "trash"),
+            (search, "style", "playful", "Style Category", "Memphis Design"),
+            (search, "landing", "video hero", "Pattern Name", "Video-First Hero"),
+            (search, "react", "waterfall", "Issue", "API Route Optimization"),
+        )
+        for lookup, target, query, field, expected in cases:
+            with self.subTest(target=target, query=query):
+                result = lookup(query, target, diagnostics=True)
+                floor = (core._STACK_THRESHOLD if lookup is search_stack
+                         else core._SEARCH_THRESHOLDS[target])["min_score"]
+                self.assertLessEqual(result["diagnostics"]["top_score"], floor)
+                self.assertIn(expected, [row[field] for row in result["results"]])
+
+    def test_score_floor_still_rejects_queries_no_single_row_contains(self):
+        # Known words that never meet in the best row, and an empty query.
+        for query, stack in (("make it good", "laravel"), ("safe area", "react-native"),
+                             ("push up form", "vue"), ("", "react")):
+            with self.subTest(stack=stack, query=query):
+                self.assertEqual(0, search_stack(query, stack)["count"])
+        # --design-system uses the top product as the project category.
+        self.assertEqual(0, search("portfolio", "product")["count"])
+
+    def test_typo_suggestions_offer_words_that_are_answered_below_the_score_floor(self):
+        self.assertEqual("state", search_stack("stat", "react")["suggestions"][0])
+        self.assertGreater(search_stack("state", "react")["count"], 0)
+
     def test_typo_suggestions_are_deterministic_and_retryable(self):
         first = search("testimonal", domain="landing", max_results=3)
         second = search("testimonal", domain="landing", max_results=3)
