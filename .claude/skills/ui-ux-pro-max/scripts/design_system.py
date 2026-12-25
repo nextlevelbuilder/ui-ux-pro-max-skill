@@ -1485,6 +1485,43 @@ def format_tokens_css(tokens: dict) -> str:
     return css
 
 
+# Theme namespaces that Tailwind CSS v4 turns into classes with the token's name.
+_TAILWIND_THEME_PREFIXES = ("--color-", "--font-")
+
+
+def format_tokens_tailwind(tokens: dict) -> str:
+    """Tailwind CSS v4 theme with the same names and values as format_tokens_css()."""
+    semantic = _flatten_tokens(tokens.get("semantic") or {}, tokens, [])
+    theme = {name: value for name, value in semantic.items()
+             if name.startswith(_TAILWIND_THEME_PREFIXES)}
+    other = {name: value for name, value in semantic.items() if name not in theme}
+    body = "\n".join(f"  {name}: {value};" for name, value in theme.items())
+    css = (
+        "/* Tailwind CSS v4 theme - Auto-generated */\n"
+        "/* Do not edit directly - modify tokens.json instead */\n"
+        "/* Import after Tailwind, then use bg-primary, text-on-primary, font-heading */\n"
+        "\n"
+        f"@theme {{\n{body}\n}}\n"
+    )
+    if other:
+        # In @theme these would be --spacing-sm and so on, and Tailwind would
+        # then also use them for max-w-sm and other container sizes.
+        css += (
+            "\n"
+            "/* Not in @theme, because spacing names also change sizes like max-w-md. */\n"
+            "/* Use them as p-(--space-md) or gap-(--space-lg). */\n"
+            f"{_root_block(other)}\n"
+        )
+    return css
+
+
+# CSS file written next to tokens.json for each --tokens format that has one.
+_TOKEN_CSS_FILES = {
+    "css": ("tokens.css", format_tokens_css),
+    "tailwind": ("theme.css", format_tokens_tailwind),
+}
+
+
 # ============ MAIN ENTRY POINT ============
 def generate_design_system(query: str, project_name: str = None, output_format: str = "ascii",
                            persist: bool = False, page: str = None, output_dir: str = None,
@@ -1512,9 +1549,9 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
         direction: Optional preview text direction ("ltr" or "rtl")
         ui_direction: Optional preview UI chrome direction ("ltr" or "rtl"),
                independent of mixed-script project titles
-        token_format: Optional "dtcg" or "css". When set, "text" is the token
-               document and persist writes tokens.json (and tokens.css for css)
-               next to MASTER.md. Tokens are master-level only; --page does not
+        token_format: Optional "dtcg", "css" or "tailwind". When set, "text" is
+               the token document and persist writes tokens.json (and tokens.css
+               for css, theme.css for tailwind) next to MASTER.md. Tokens are master-level only; --page does not
                emit page-specific token files.
 
     Returns:
@@ -1546,8 +1583,8 @@ def generate_design_system(query: str, project_name: str = None, output_format: 
             design_system, persist=persist, output_dir=output_dir, force=force
         )
 
-    if token_format == "css":
-        text = format_tokens_css(tokens)
+    if token_format in _TOKEN_CSS_FILES:
+        text = _TOKEN_CSS_FILES[token_format][1](tokens)
     elif token_format == "dtcg":
         text = format_tokens_dtcg(tokens)
     elif output_format == "markdown":
@@ -1632,8 +1669,9 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
         force: If True, overwrite an existing MASTER.md. If False (default) and
                MASTER.md already exists, persistence is skipped so prior design
                decisions aren't silently discarded.
-        token_format: Optional "dtcg" or "css". When set, also write tokens.json
-               next to MASTER.md (and tokens.css when css). Token files are
+        token_format: Optional "dtcg", "css" or "tailwind". When set, also write
+               tokens.json next to MASTER.md (and tokens.css when css, theme.css
+               when tailwind). Token files are
                master-level only; --page does not emit page-specific tokens.
         tokens: Optional pre-built DTCG dict; built from design_system when omitted.
 
@@ -1676,10 +1714,11 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
             created_files.append(str(json_path))
         except FileExistsError:
             pass
-        if token_format == "css":
-            css_path = design_system_dir / "tokens.css"
+        if token_format in _TOKEN_CSS_FILES:
+            css_name, format_css = _TOKEN_CSS_FILES[token_format]
+            css_path = design_system_dir / css_name
             try:
-                _write_persisted_file(css_path, format_tokens_css(token_doc), force)
+                _write_persisted_file(css_path, format_css(token_doc), force)
                 created_files.append(str(css_path))
             except FileExistsError:
                 pass
@@ -1749,6 +1788,8 @@ def format_master_md(design_system: dict, token_format: str = None) -> str:
         lines.append("**Token files:** `tokens.json` (W3C Design Tokens Community Group JSON).")
         if token_format == "css":
             lines.append("**CSS variables:** `tokens.css` (`:root` custom properties).")
+        elif token_format == "tailwind":
+            lines.append("**Tailwind CSS v4 theme:** `theme.css` (`@theme` variables).")
         lines.append("Token files are master-level only; `--page` overrides do not emit tokens.")
     if any(dials.get(k) is not None for k in ("variance", "motion", "density")):
         dial_parts = []
