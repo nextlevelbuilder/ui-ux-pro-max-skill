@@ -70,7 +70,7 @@ CLI prompts for framework, TypeScript, paths, and theme preferences. This config
 
 **Add components:**
 ```bash
-npx shadcn@latest add button card dialog form
+npx shadcn@latest add button card dialog field input
 ```
 
 **Use components with utility styling:**
@@ -270,12 +270,12 @@ python scripts/tailwind_config_gen.py --colors brand:blue --force
 
 ## Common Patterns
 
-**Form with validation:**
+**Form with validation** (also needs `npm install react-hook-form @hookform/resolvers zod`):
 ```tsx
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 
@@ -291,20 +291,35 @@ export function LoginForm() {
   })
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(console.log)} className="space-y-6">
-        <FormField control={form.control} name="email" render={({ field }) => (
-          <FormItem>
-            <FormLabel>Email</FormLabel>
-            <FormControl>
-              <Input type="email" {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )} />
-        <Button type="submit" className="w-full">Sign In</Button>
-      </form>
-    </Form>
+    <form onSubmit={form.handleSubmit(console.log)} className="space-y-6">
+      <Controller control={form.control} name="email" render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <Input
+            {...field}
+            id="email"
+            type="email"
+            aria-invalid={fieldState.invalid}
+            aria-describedby={fieldState.error ? "email-error" : undefined}
+          />
+          <FieldError id="email-error" errors={[fieldState.error]} />
+        </Field>
+      )} />
+      <Controller control={form.control} name="password" render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <Input
+            {...field}
+            id="password"
+            type="password"
+            aria-invalid={fieldState.invalid}
+            aria-describedby={fieldState.error ? "password-error" : undefined}
+          />
+          <FieldError id="password-error" errors={[fieldState.error]} />
+        </Field>
+      )} />
+      <Button type="submit" className="w-full">Sign In</Button>
+    </form>
   )
 }
 ```
