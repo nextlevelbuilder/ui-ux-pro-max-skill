@@ -1991,8 +1991,7 @@
           "Soft UI Evolution"
         ],
         "patternNames": [
-          "Hero + Features + CTA",
-          "Feature-Rich Showcase"
+          "Dashboard Overview"
         ],
         "colorMode": "light"
       },
@@ -2031,9 +2030,7 @@
           "Soft UI Evolution"
         ],
         "patternNames": [
-          "Social Proof-Focused",
-          "Hero + Testimonials + CTA",
-          "Trust & Authority + Conversion"
+          "Dashboard Overview"
         ],
         "colorMode": "light"
       },
@@ -2114,9 +2111,7 @@
           "Minimalism & Swiss Style"
         ],
         "patternNames": [
-          "Trust & Authority",
-          "Trust & Authority + Conversion",
-          "Enterprise Gateway"
+          "Dashboard Overview"
         ],
         "colorMode": "dark"
       },

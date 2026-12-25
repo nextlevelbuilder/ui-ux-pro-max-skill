@@ -215,6 +215,25 @@ _LANDING_PATTERN_MARKERS = (
     "lead magnet", "webinar", "pricing",
 )
 
+_DASHBOARD_PATTERN = {
+    "Pattern Name": "Dashboard Overview",
+    "Section Order": "Navigation > Filters > Key metrics > Trends > Recent activity and details",
+    "Primary CTA Placement": "Contextual actions beside the relevant metric or detail",
+    "Color Strategy": "Neutral surfaces, clear status labels and distinguishable chart series",
+    "Conversion Optimization": "Make changes easy to spot and provide a direct path to details.",
+}
+
+
+def _dashboard_request(query):
+    if _matches_phrase(query, _LANDING_QUERY_MARKERS + ("product page", "sales page", "marketing website")) or any(
+        term in query for term in ("落地页", "营销页", "官网", "宣传页")
+    ):
+        return False
+    return _matches_phrase(query, ("dashboard", "dashboards")) or any(
+        term in query for term in ("仪表盘", "数据看板", "数据大屏")
+    )
+
+
 _APP_SHELL_PATTERN = {
     "Pattern Name": "App Shell (Sidebar + Filterable Data Table + Detail Panel)",
     "Section Order": (
@@ -843,7 +862,14 @@ class DesignSystemGenerator:
         )
         pattern_derivation = None
         resolved_pattern = best_landing
-        if dense_app_mode and _pattern_is_landing(best_landing, reasoning.get("pattern", "")):
+        dashboard = _dashboard_request(query)
+        internal = dense_app_mode or _matches_phrase(query, ("internal",)) or "内部" in query
+        if dashboard and not internal:
+            resolved_pattern = _DASHBOARD_PATTERN
+            pattern_derivation = "dashboard"
+        elif dashboard or (
+            dense_app_mode and _pattern_is_landing(best_landing, reasoning.get("pattern", ""))
+        ):
             resolved_pattern = _APP_SHELL_PATTERN
             pattern_derivation = "app_shell"
         dial_conflicts = _collect_dial_conflicts(density_info, best_style)
