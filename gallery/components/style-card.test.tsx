@@ -3,9 +3,11 @@ import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { hasTextSelectionIn, isNestedControlClick } from "../lib/nestedControl";
+import { previewColors } from "../lib/previewColors";
 import { InteractiveChecklist } from "./InteractiveChecklist";
 import { StyleCardTitle } from "./StyleCardTitle";
 import { StyleStatusBadge } from "./StyleStatusBadge";
+import { UIControlsShowcase } from "./UIControlsShowcase";
 
 // Stands in for a DOM element: closest() returns a marker node when the
 // element itself, or one of the ancestors listed in `path`, matches one of the
@@ -95,6 +97,71 @@ test("a click that ends a text selection does not open the detail dialog", () =>
   assert.equal(hasTextSelectionIn({ isCollapsed: true, anchorNode: inside }, card), false);
   assert.equal(hasTextSelectionIn({ isCollapsed: false, anchorNode: elsewhere }, card), false);
   assert.equal(hasTextSelectionIn(null, card), false);
+});
+
+function showcase(accentColor: string, secondaryColor: string, isDark = false) {
+  return renderToStaticMarkup(
+    <UIControlsShowcase
+      accentColor={accentColor}
+      secondaryColor={secondaryColor}
+      borderRadius="8px"
+      boxShadow="none"
+      isDark={isDark}
+    />,
+  );
+}
+
+function textColor(markup: string, text: string) {
+  return markup.match(new RegExp(`[;"]color:([^;"]+)[^>]*>${text}<`))?.[1];
+}
+
+test("preview labels stay readable on light and neon fills", () => {
+  // Neubrutalism and Neumorphism in data/styles.csv.
+  for (const [accent, secondary] of [["#FFEB3B", "#FF5252"], ["#C8E0F4", "#F5E0E8"]]) {
+    const markup = showcase(accent, secondary);
+
+    assert.equal(textColor(markup, "Primary"), "#000000");
+    assert.equal(textColor(markup, "Secondary"), "#000000");
+    assert.match(markup, /stroke="#000000"/);
+    for (const text of ["Outline", "Design", "65", "Home"]) {
+      assert.equal(textColor(markup, text), "#1e293b", text);
+    }
+    // The same accent is readable as text on the dark screen.
+    assert.equal(textColor(showcase(accent, secondary, true), "Outline"), accent);
+  }
+});
+
+test("preview labels keep white on dark fills and a readable accent as text", () => {
+  const markup = showcase("#6750A4", "#7D5260");
+
+  assert.match(textColor(markup, "Primary") ?? "", /^#fff/);
+  assert.match(textColor(markup, "Secondary") ?? "", /^#fff/);
+  assert.match(markup, /stroke="#fff/);
+  assert.equal(textColor(markup, "Outline"), "#6750A4");
+});
+
+test("preview controls skip palette colors that match the screen", () => {
+  const pick = (palette: string[], isDark = false) =>
+    Object.values(previewColors(palette, isDark));
+
+  // Minimalism, E-Ink and Bento Box Grid list the page background as a color.
+  assert.deepEqual(pick(["#000000", "#FFFFFF", "#F5F1E8", "#808080"]), ["#000000", "#808080"]);
+  assert.deepEqual(pick(["#FDFBF7", "#F5F5F5", "#1A1A1A", "#4A4A4A"]), ["#1A1A1A", "#4A4A4A"]);
+  assert.deepEqual(pick(["#FFFFFF", "#F5F5F5"]), pick([]));
+  // 3D & Hyperrealism starts with a navy that only the dark screen hides.
+  assert.deepEqual(pick(["#001F3F", "#228B22", "#800020"], true), ["#228B22", "#800020"]);
+});
+
+test("preview controls keep the first two palette colors that can be seen", () => {
+  for (const palette of [["#FFEB3B", "#FF5252", "#2196F3"], ["#C8E0F4", "#F5E0E8", "#E8E8E8"]]) {
+    for (const isDark of [false, true]) {
+      assert.deepEqual(Object.values(previewColors(palette, isDark)), palette.slice(0, 2));
+    }
+  }
+  assert.deepEqual(previewColors(["#FFFFFF", "#F5F5F5"], true), {
+    accentColor: "#FFFFFF",
+    secondaryColor: "#F5F5F5",
+  });
 });
 
 test("style status badge renders corresponding semantic colors for status types", () => {
