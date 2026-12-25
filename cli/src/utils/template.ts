@@ -383,6 +383,29 @@ function resolveInstallPaths(
 }
 
 /**
+ * AI types whose skill file (current or legacy layout) exists in the project
+ * or, for global installs, the home directory. One AI type per skill file.
+ */
+export async function findInstalledPlatforms(targetDir: string, isGlobal = false): Promise<string[]> {
+  const installed = new Map<string, string>();
+
+  for (const [aiType, config] of await loadAllPlatformConfigs()) {
+    const { baseDir, skillFilePath } = resolveInstallPaths(config, targetDir, isGlobal);
+    const legacyFiles = LEGACY_LAYOUTS[aiType]?.skillFiles ?? [];
+    const candidates = [skillFilePath, ...legacyFiles.map(file => join(baseDir, file))];
+    if (!candidates.some(path => existsSync(path))) continue;
+
+    // Several platforms share .agents/skills. Prefer the one that inlines the
+    // Quick Reference (codex), so a refresh never drops it.
+    if (!installed.has(skillFilePath) || config.sections.quickReference) {
+      installed.set(skillFilePath, aiType);
+    }
+  }
+
+  return [...installed.values()];
+}
+
+/**
  * Generate platform files for a specific AI type
  * All platforms use self-contained installation with data and scripts
  * When isGlobal=true, installs to ~/home directory with absolute script paths
