@@ -49,6 +49,19 @@ export function parseCssKeywords(
   return result;
 }
 
+// The CSS column is written for people: "12-16px", "0px (cards) or 9999px (buttons)",
+// "natural soft". Keep the first option without its note, use the middle of a range,
+// and drop prose, so that the preview falls back to its default instead of to nothing.
+function toCssValue(text: string, shape: RegExp): string | undefined {
+  const value = text
+    .split(" or ")[0]
+    .replace(/ \([^)]*\)$/, "")
+    .replace(/([\d.]+)-([\d.]+)(?=px|rem|em|%)/g, (_, min, max) =>
+      String((Number(min) + Number(max)) / 2)
+    );
+  return shape.test(value) ? value : undefined;
+}
+
 export function generatePreviewStyle(
   style: { extractedColors: string[]; cssProperties: Record<string, string> },
   isDark: boolean
@@ -60,12 +73,15 @@ export function generatePreviewStyle(
 
   // Apply border-radius
   if (props.borderRadius) {
-    baseStyle.borderRadius = props.borderRadius;
+    baseStyle.borderRadius = toCssValue(props.borderRadius, /^\d\S*$/);
   }
 
   // Apply box-shadow
   if (props.boxShadow) {
-    baseStyle.boxShadow = props.boxShadow;
+    baseStyle.boxShadow = toCssValue(
+      props.boxShadow,
+      /^(none|(inset )?-?\d\S* -?\d.*)$/
+    );
   }
 
   // Apply backdrop-filter
@@ -84,9 +100,12 @@ export function generatePreviewStyle(
     baseStyle.fontWeight = props.fontWeight;
   }
 
-  // Apply border
+  // Apply border, if it names a color: without one it is drawn in the text color
   if (props.border) {
-    baseStyle.border = props.border;
+    baseStyle.border = toCssValue(
+      props.border,
+      /^(none|\d\S* (solid|dashed|dotted|double) .+)$/
+    );
   }
 
   // Apply transition
