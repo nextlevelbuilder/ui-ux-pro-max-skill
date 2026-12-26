@@ -26,6 +26,13 @@ on:
       - 'src/ui-ux-pro-max/templates/**'
       - '.github/workflows/tests.yml'
       - '.github/workflows/refresh-catalogs.yml'
+      # Also cover the repository script tests and every file they read, plus
+      # the translated READMEs that validate-agent-guide.py checks.
+      - 'README*.md'
+      - 'CONTRIBUTING.md'
+      - 'CODE_OF_CONDUCT.md'
+      - 'scripts/tests/**'
+      - 'stack/**'
   push:
     branches: [main]
   workflow_dispatch:
@@ -54,6 +61,9 @@ jobs:
 
       - name: Run skill regression tests
         run: python3 -m pytest .claude/skills -v
+
+      - name: Run repository script tests
+        run: python3 -m pytest scripts/tests -v
 
       - name: Install Playwright deps
         working-directory: cli
