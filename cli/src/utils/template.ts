@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
-import { readFile, mkdir, writeFile, cp, access, readdir, lstat, rm } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { readFile, mkdir, writeFile, cp, access, readdir, lstat, realpath, rm } from 'node:fs/promises';
+import { join, dirname, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
@@ -41,6 +41,16 @@ export interface PlatformConfig {
  * Paths are relative to the install base (project or home directory).
  */
 const LEGACY_LAYOUTS: Record<string, { skillFiles: string[]; skillsParents: string[] }> = {
+  // Global Windsurf and OpenCode installs used the local folder name under the
+  // home directory. Local installs still do; findLegacyInstallPaths skips those.
+  windsurf: {
+    skillFiles: ['.windsurf/skills/ui-ux-pro-max/SKILL.md'],
+    skillsParents: ['.windsurf/skills'],
+  },
+  opencode: {
+    skillFiles: ['.opencode/skills/ui-ux-pro-max/SKILL.md'],
+    skillsParents: ['.opencode/skills'],
+  },
   // Copilot used a prompt file in .github/prompts/ before it loaded Agent Skills.
   copilot: {
     skillFiles: ['.github/prompts/ui-ux-pro-max.prompt.md'],
@@ -106,7 +116,14 @@ export async function loadPlatformConfig(aiType: string): Promise<PlatformConfig
  * home directory (global).
  */
 export function platformRoot(config: PlatformConfig, isGlobal: boolean): string {
-  return (isGlobal && config.folderStructure.globalRoot) || config.folderStructure.root;
+  const { root, globalRoot } = config.folderStructure;
+  if (!isGlobal || !globalRoot) return root;
+
+  // OpenCode does not read ~/.config when XDG_CONFIG_HOME points elsewhere, but
+  // it can still find the folder used before, so stay there.
+  const xdgConfigHome = process.env.XDG_CONFIG_HOME;
+  const configMoved = !!xdgConfigHome && resolve(xdgConfigHome) !== join(homedir(), '.config');
+  return configMoved && globalRoot.startsWith('.config/') ? root : globalRoot;
 }
 
 /**
@@ -291,7 +308,11 @@ async function* subSkillsToCopy(skillsParentDir: string, force: boolean): AsyncG
  * A sub-skill folder only counts when it holds a SKILL.md, so a user's own
  * folder of the same name (e.g. `.github/prompts/design`) is left alone.
  */
-export async function findLegacyInstallPaths(baseDir: string, aiType: string): Promise<string[]> {
+export async function findLegacyInstallPaths(
+  baseDir: string,
+  aiType: string,
+  isGlobal = false
+): Promise<string[]> {
   const layout = LEGACY_LAYOUTS[aiType];
   if (!layout) return [];
 
@@ -304,17 +325,37 @@ export async function findLegacyInstallPaths(baseDir: string, aiType: string): P
     if (await exists(join(baseDir, orchestratorDir))) found.push(orchestratorDir);
     for (const name of await listBundledSubSkills()) {
       const subSkillDir = `${parent}/${name}`;
-      if (await exists(join(baseDir, subSkillDir, 'SKILL.md'))) found.push(subSkillDir);
+      if (await isBundledSubSkill(join(baseDir, subSkillDir))) found.push(subSkillDir);
     }
   }
-  return found;
+
+  // Skip what the current layout uses (local installs, or one folder linked to
+  // the other) and anything behind a link, which another assistant may use.
+  const config = await loadPlatformConfig(aiType);
+  const skillsDir = join(
+    baseDir,
+    platformRoot(config, isGlobal),
+    dirname(config.folderStructure.skillPath)
+  );
+  const legacy: string[] = [];
+  for (const path of found) {
+    const parent = layout.skillsParents.find(dir => path.startsWith(`${dir}/`)) ?? '';
+    const current = await realpath(join(skillsDir, path.slice(parent.length))).catch(() => null);
+    const real = await realpath(join(baseDir, path));
+    if (real === join(await realpath(baseDir), path) && real !== current) legacy.push(path);
+  }
+  return legacy;
 }
 
 /**
  * Remove an earlier layout of aiType from baseDir. Returns the removed paths.
  */
-export async function removeLegacyInstall(baseDir: string, aiType: string): Promise<string[]> {
-  const found = await findLegacyInstallPaths(baseDir, aiType);
+export async function removeLegacyInstall(
+  baseDir: string,
+  aiType: string,
+  isGlobal = false
+): Promise<string[]> {
+  const found = await findLegacyInstallPaths(baseDir, aiType, isGlobal);
   for (const path of found) {
     await rm(join(baseDir, path), { recursive: true, force: true });
   }
@@ -450,6 +491,14 @@ export async function generatePlatformFiles(
 
   // Write SKILL.md last so an interrupted asset copy leaves retries unblocked.
   await writeFile(skillFilePath, skillContent, 'utf-8');
+
+  // OpenCode can still load an old global copy, so remove it only once the new one is complete.
+  if (isGlobal) {
+    for (const path of await removeLegacyInstall(baseDir, aiType, isGlobal)) {
+      console.log(`  Removed legacy install: ${join(baseDir, path)}`);
+    }
+  }
+
   createdFolders.push(platformRoot(config, isGlobal));
 
   return createdFolders;
@@ -486,7 +535,7 @@ export async function planPlatformInstallActions(
     );
   }
 
-  for (const path of await findLegacyInstallPaths(baseDir, aiType)) {
+  for (const path of await findLegacyInstallPaths(baseDir, aiType, isGlobal)) {
     actions.push(`Would remove legacy install: ${join(baseDir, path)}`);
   }
 
