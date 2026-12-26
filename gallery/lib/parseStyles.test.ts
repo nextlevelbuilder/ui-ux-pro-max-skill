@@ -178,6 +178,22 @@ test("preview turns ranges, notes and alternatives into one CSS value", () => {
   assert.equal(previewOf("box-shadow: 4px 0 0 #000 (pixel border)").boxShadow, "4px 0 0 #000");
 });
 
+test("preview turns annotated font weights into CSS weights", () => {
+  function weight(value: string) {
+    return generatePreviewStyle(
+      { extractedColors: [], cssProperties: parseCssKeywords("font-weight: " + value) },
+      false,
+    ).fontWeight;
+  }
+  // Brutalism, Swiss Modernism 2.0 and Bauhaus in data/styles.csv
+  assert.equal(weight("700+"), "700");
+  assert.equal(weight("400-700"), "550");
+  assert.equal(weight("900 uppercase tracking-tighter (headlines)"), "900");
+  assert.equal(weight("700"), "700");
+  assert.equal(weight("bold"), "bold");
+  assert.equal(weight("var(--weight)"), "var(--weight)");
+});
+
 test("preview drops prose so that the default applies", () => {
   // from Y2K Aesthetic, Soft UI Evolution, Brutalism and others in data/styles.csv
   const none = { borderRadius: undefined, boxShadow: undefined, border: undefined };
