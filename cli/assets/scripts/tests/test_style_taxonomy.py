@@ -13,7 +13,7 @@ DATA_DIR = SCRIPTS_DIR.parent / "data"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 from core import search  # noqa: E402
-from design_system import _style_is_dark_primary  # noqa: E402
+from design_system import DesignSystemGenerator, _palette_is_dark, _style_is_dark_primary, generate_design_system  # noqa: E402
 
 
 def read_rows(name):
@@ -72,6 +72,64 @@ class TestStyleTaxonomy(unittest.TestCase):
     def test_style_arbitration_does_not_steal_product_intent(self):
         result = search("design a financial dashboard for my bank", max_results=1)
         self.assertEqual("product", result["domain"])
+
+    def test_design_system_uses_the_style_named_in_the_query(self):
+        generator = DesignSystemGenerator()
+        default = generator.generate("law firm website")["style"]["name"]
+        cases = [
+            ("glassmorphism law firm website", {}, "Glassmorphism"),
+            ("glassmorphism law firm website", {"variance": 9}, "Glassmorphism"),
+            ("dark mode claymorphism law firm website", {}, "Claymorphism"),
+            ("law firm website, retro futurism", {}, "Retro-Futurism"),
+            ("adobe spectrum law firm website", {}, "Adobe Spectrum"),
+            ("not brutalism but glassmorphism law firm website", {}, "Glassmorphism"),
+            ("no-code glassmorphism law firm website", {}, "Glassmorphism"),
+            ("law firm website, don't use glassmorphism", {}, default),
+            ("law firm website without glassmorphism or claymorphism", {}, default),
+            ("non-glassmorphism law firm website", {}, default),
+            ("no-glassmorphism law firm website", {}, default),
+            ("neo-brutalism law firm website", {}, default),
+            ("glassmorphism and flat design law firm website", {}, default),
+            ("vaporwave law firm website", {}, default),
+            ("flat fee law firm website design", {}, default),
+            ("polaris law firm website", {}, default),
+            ("law firm website with minimal text", {}, default),
+            ("law firm website, everything except glassmorphism", {}, default),
+            ("glassmorphism law firm website with real-time chat", {}, "Glassmorphism"),
+        ]
+        for query, dials, expected in cases:
+            with self.subTest(query=query, dials=dials):
+                result = generator.generate(query, **dials)
+                self.assertEqual(expected, result["style"]["name"])
+                self.assertEqual([], result["dial_conflicts"])
+
+    def test_design_system_says_when_a_named_style_is_not_used(self):
+        for query, name in (
+                ("light mode cyberpunk ui bank", "Cyberpunk UI"),
+                ("cyberpunk ui bakery without dark mode", "Cyberpunk UI"),
+                ("retro-futurism real estate agency without dark mode", "Retro-Futurism"),
+                ("glassmorphism admin dashboard", "Glassmorphism")):
+            for output_format in ("ascii", "markdown"):
+                with self.subTest(query=query, output_format=output_format):
+                    self.assertIn(
+                        f"Requested style '{name}'",
+                        generate_design_system(query, output_format=output_format)["text"])
+
+    def test_named_style_mode_matches_the_palette(self):
+        generator = DesignSystemGenerator()
+        for query, mode in (
+                ("claymorphism music streaming app", "dark"),
+                ("claymorphism music streaming app without dark mode", "light"),
+                ("glassmorphism cybersecurity platform without dark mode", "light"),
+                ("e-ink paper music streaming app", "light")):
+            with self.subTest(query=query):
+                result = generator.generate(query)
+                self.assertEqual(mode, result["color_mode"])
+                self.assertEqual(
+                    mode == "dark",
+                    _palette_is_dark({"Background": result["colors"]["background"]}))
+                if mode == "light":
+                    self.assertNotIn("light mode", result["anti_patterns"].lower())
 
     def test_family_variants_and_mobile_intent_remain_distinct(self):
         expected_parents = {

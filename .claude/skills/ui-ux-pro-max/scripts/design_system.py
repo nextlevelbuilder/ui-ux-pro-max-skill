@@ -377,6 +377,14 @@ def _is_negated_dark(match) -> bool:
     return bool(match["negated"]) and not match["light"]
 
 
+_NEGATED_CLAUSE_RE = re.compile(
+    r"(?:\b(?:no(?!-)|not|never|without|avoid(?:ing)?|less|dont|cannot|skip|stop|except"
+    r"|exclud(?:e|ing)|anything\s+but|instead\s+of|rather\s+than)\b"
+    r"|n['’]t\b)(?:(?!\bbut\b)[^,.;])*", re.IGNORECASE)
+_AMBIGUOUS_STYLE_ALIASES = {
+    "fui", "hud", "material you", "minimal", "parallax", "polaris", "spectrum"}
+
+
 def _strip_negated_dark(query: str) -> str:
     """Drop "without dark mode"-style phrases so they do not read as a dark request."""
     if not query or not any(_is_negated_dark(match) for match in _THEME_QUERY_RE.finditer(query)):
@@ -698,6 +706,22 @@ class DesignSystemGenerator:
             "severity": rule.get("Severity", "MEDIUM")
         }
 
+    def _named_style(self, query: str) -> dict:
+        text = _THEME_QUERY_RE.sub(" ", _NEGATED_CLAUSE_RE.sub(" ", query or ""))
+        text = " ".join(re.split(r"[\s-]+", text.casefold()))
+        names = {
+            " ".join(re.split(r"[\s-]+", name)): style
+            for name, style in self.style_lookup.items()
+            if style.get("Status") != "deprecated" and name not in _AMBIGUOUS_STYLE_ALIASES
+        }
+        pattern = "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True))
+        found = {
+            names[name]["Style ID"]: names[name]
+            for name in re.findall(rf"(?<!\w)(?<!no )(?<!non )(?<!neo )(?:{pattern})(?!\w)", text)
+            if names[name].get("Status", "active") == "active"
+        }
+        return next(iter(found.values())) if len(found) == 1 else {}
+
     def _select_best_match(self, results: list, priority_keywords: list,
                            exclude_blur: bool = False) -> dict:
         """Select best matching result based on priority keywords."""
@@ -782,6 +806,10 @@ class DesignSystemGenerator:
         effective_style_priority = list(style_priority)
         if variance_info:
             effective_style_priority = variance_info["style_keywords"] + effective_style_priority
+        named_style = self._named_style(query)
+        rejects_dark = _strip_negated_dark(query) != query
+        if named_style and not (rejects_dark and not _style_suits_light_mode(named_style)):
+            effective_style_priority.insert(0, named_style["Style Category"])
 
         density_value = density_info["value"] if density_info else None
         dense_app_mode = _query_wants_app_shell(query, density=density_value)
@@ -826,6 +854,11 @@ class DesignSystemGenerator:
         )
         best_color = _select_palette_for_mode(
             color_results, color_mode, category, explicit_light=explicit_light)
+        if named_style and color_mode == "light" and _palette_is_dark(best_color):
+            if rejects_dark or best_style.get("Dark Mode ✓") == "not-recommended":
+                best_color = _derive_light_palette(best_color)
+            else:
+                color_mode = "dark"
         best_typography = typography_results[0] if typography_results else {}
 
         preview_lang, preview_direction = resolve_preview_locale(query, lang=lang)
@@ -847,6 +880,11 @@ class DesignSystemGenerator:
             resolved_pattern = _APP_SHELL_PATTERN
             pattern_derivation = "app_shell"
         dial_conflicts = _collect_dial_conflicts(density_info, best_style)
+        if named_style and best_style.get("Style ID") != named_style["Style ID"]:
+            dial_conflicts.append(
+                f"Requested style '{named_style['Style Category']}' was not used, because it "
+                "does not suit a dense interface or light mode."
+            )
 
         # MOTION_INTENSITY dial: pull a matching GSAP skeleton from motion.csv
         # (domain key is "gsap", not "motion" - PR #296 already owns the "motion"
@@ -932,7 +970,7 @@ class DesignSystemGenerator:
             },
             "key_effects": combined_effects,
             "anti_patterns": _filter_anti_patterns_for_mode(
-                reasoning.get("anti_patterns", ""), color_mode, explicit_light=explicit_light
+                reasoning.get("anti_patterns", ""), color_mode, explicit_light=explicit_light or best_color.get("_mode_derivation") == "derived-light"
             ),
             "decision_rules": reasoning.get("decision_rules", {}),
             "activated_rules": reasoning.get("activated_rules", []),
@@ -1099,8 +1137,9 @@ def format_ascii_box(design_system: dict) -> str:
     lines.append("╚" + "═" * w + "╝")
     lines.append("┌" + "─" * w + "┐")
 
-    # Design Dials section (only if at least one dial was set)
-    if any(dials.get(k) is not None for k in ("variance", "motion", "density")):
+    # Design Dials section (only if a dial was set or there is a note)
+    if design_system.get("dial_conflicts") or any(
+            dials.get(k) is not None for k in ("variance", "motion", "density")):
         lines.append(section_header("DESIGN DIALS", BOX_WIDTH))
         if dials.get("variance") is not None:
             lines.append(ansi_ljust(f"│  Variance: {dials['variance']}/10 — {dials['variance_label']}", BOX_WIDTH) + "│")
@@ -1213,8 +1252,9 @@ def format_markdown(design_system: dict) -> str:
     lines.append(f"## Design System: {project}")
     lines.append("")
 
-    # Design Dials section (only if at least one dial was set)
-    if any(dials.get(k) is not None for k in ("variance", "motion", "density")):
+    # Design Dials section (only if a dial was set or there is a note)
+    if design_system.get("dial_conflicts") or any(
+            dials.get(k) is not None for k in ("variance", "motion", "density")):
         lines.append("### Design Dials")
         if dials.get("variance") is not None:
             lines.append(f"- **Variance:** {dials['variance']}/10 — {dials['variance_label']}")
