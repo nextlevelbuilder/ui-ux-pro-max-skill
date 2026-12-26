@@ -229,6 +229,13 @@ export async function initCommand(
       // Use new template-based generation (default)
       copiedFolders = await templateInstall(cwd, aiType, spinner, isGlobal, options.force);
       installMethod = 'template';
+
+      if (copiedFolders.length === 0) {
+        spinner.warn('Nothing was installed: the skill files already exist');
+        const globalFlag = isGlobal ? ' --global' : '';
+        logger.info(`To overwrite them, rerun: ${chalk.cyan(`uipro init --ai ${aiType} --force${globalFlag}`)}`);
+        return;
+      }
     }
 
     const methodMessage = {
