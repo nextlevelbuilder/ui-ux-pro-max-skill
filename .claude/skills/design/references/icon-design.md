@@ -1,12 +1,12 @@
 # Icon Design Reference
 
-AI-powered SVG icon generation using Gemini 3.1 Pro Preview. 15 styles, 12 categories, multi-size export.
+AI-powered SVG icon generation using Gemini 4 Hydrogen. 15 styles, 12 categories, multi-size export.
 
 ## Scripts
 
 | Script | Purpose |
 |--------|---------|
-| `scripts/icon/generate.py` | Generate SVG icons with Gemini 3.1 Pro Preview |
+| `scripts/icon/generate.py` | Generate SVG icons with Gemini 4 Hydrogen |
 
 ## Commands
 
@@ -102,7 +102,7 @@ python3 scripts/icon/generate.py --list-categories
 
 ## Model
 
-- **gemini-3.1-pro-preview**: Best thinking, token efficiency, factual consistency
+- **gemini-4-hydrogen**: Fast, balanced Gemini 4 model for SVG XML generation (override with `GEMINI_ICON_MODEL`)
 - Text-only output (SVG is XML text) — no image generation API needed
 - Supports structured output for consistent SVG formatting
 

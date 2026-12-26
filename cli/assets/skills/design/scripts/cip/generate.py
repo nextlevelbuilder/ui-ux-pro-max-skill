@@ -6,7 +6,7 @@ CIP Design Generator - Generate corporate identity mockups using Gemini Nano Ban
 Uses Gemini's native image generation (Nano Banana Flash/Pro) for high-quality mockups.
 Supports text-and-image-to-image generation for using actual brand logos.
 
-- gemini-2.5-flash-image: Fast generation, cost-effective (default)
+- gemini-nano-banana-2.1: High-efficiency Nano Banana 2.1 generation (default)
 - gemini-3-pro-image: Pro quality, 4K text rendering
 
 Set GEMINI_FLASH_IMAGE_MODEL or GEMINI_PRO_IMAGE_MODEL to use another Gemini
@@ -96,7 +96,7 @@ load_env()
 
 # Model options (read after load_env so .env files can override the ids)
 MODELS = {
-    "flash": os.environ.get("GEMINI_FLASH_IMAGE_MODEL") or "gemini-2.5-flash-image",  # Nano Banana Flash - fast, default
+    "flash": os.environ.get("GEMINI_FLASH_IMAGE_MODEL") or "gemini-nano-banana-2.1",  # Nano Banana 2.1 - fast, default
     "pro": os.environ.get("GEMINI_PRO_IMAGE_MODEL") or "gemini-3-pro-image"  # Nano Banana Pro - quality, 4K text
 }
 DEFAULT_MODEL = "flash"
@@ -210,7 +210,7 @@ def generate_with_nano_banana(prompt_data, output_dir=None, model_key="flash", a
     2. Image editing: Text-and-image-to-image using provided logo (logo_image=PIL.Image)
 
     Models:
-    - flash: gemini-2.5-flash-image (fast, cost-effective) - DEFAULT
+    - flash: gemini-nano-banana-2.1 (high-efficiency Nano Banana 2.1) - DEFAULT
     - pro: gemini-3-pro-image (quality, 4K text rendering)
 
     Args:
@@ -410,7 +410,7 @@ Examples:
   python generate.py --brand "MyBrand" --logo logo.png --deliverable "vehicle" --output ./mockups --ratio 16:9
 
 Models:
-  flash (default): gemini-2.5-flash-image - Fast, cost-effective
+  flash (default): gemini-nano-banana-2.1 - High-efficiency Nano Banana 2.1
   pro: gemini-3-pro-image - Quality, 4K text rendering
 
 Image Editing Mode:
