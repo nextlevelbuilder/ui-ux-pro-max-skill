@@ -15,7 +15,7 @@ Before writing any markup, produce a design system for: **$ARGUMENTS**
 2. Pull anything the brief needs specifically, e.g.:
    - `--domain color "<industry> <mood>"` for the palette / semantic tokens
    - `--domain typography "<mood>"` for font pairing + imports
-   - `--domain web-vitals "<page type>"` for the performance budget
+   - `--domain ux "<page type> performance"` for the performance budget
    - `--domain ux "<pattern>"` for do/don't guidance
 
 3. Then apply the **frontend-design** lens: state purpose / tone / constraints / differentiation,
