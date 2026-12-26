@@ -47,6 +47,16 @@ class TestAnsiDisplayWidth(unittest.TestCase):
         self.assertEqual(ansi_ljust(wide, 10), wide)
         self.assertEqual(ansi_ljust(wide, 6), wide)
 
+    def test_long_project_names_wrap_without_losing_text(self):
+        for name in ("Analytics  dashboard for a global manufacturing company",
+                     "数据分析仪表盘" * 8, "X" * 75 + "\033[31m" + "Y" * 10 + "\033[0m"):
+            with self.subTest(name=name):
+                box = format_ascii_box({"project_name": name})
+                title = [line for line in box.splitlines() if line.startswith("║")]
+                self.assertTrue(all(display_width(line) == BOX_WIDTH + 1 for line in title))
+                self.assertIn(name, "".join(line.strip("║ ") for line in title))
+                self.assertEqual(box.count("\033[31m"), name.count("\033[31m"))
+
     def test_format_ascii_box_keeps_uniform_border_width_for_cjk_and_combining_text(self):
         for project_name in ("分析仪表盘", "ECサイト", "Cafe\u0301 Dashboard"):
             with self.subTest(project_name=project_name):
