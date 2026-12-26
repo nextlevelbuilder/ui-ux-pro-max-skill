@@ -170,7 +170,9 @@ function generateTailwind(tokens) {
   const colors = {};
   for (const [key, value] of Object.entries(semantic)) {
     if (key.includes('color')) {
-      const name = key.replace('--color-', '').replace(/-/g, '.');
+      // Tailwind builds class names from these keys: `primary-hover` gives
+      // `bg-primary-hover`, while `primary.hover` would give `bg-primary.hover`.
+      const name = key.replace('--color-', '');
       colors[name] = `var(${key})`;
     }
   }
