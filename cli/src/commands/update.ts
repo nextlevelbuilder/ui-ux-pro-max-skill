@@ -38,29 +38,38 @@ function normalizeTagVersion(tagName: string): string {
 }
 
 const SEMVER_RE =
-  /^(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)(?:-(?<prerelease>[0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+  /^(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)(?:-(?<prerelease>[0-9A-Za-z.-]+))?(?:\+(?<build>[0-9A-Za-z.-]+))?$/;
+
+function parseSemver(version: string) {
+  const parts = SEMVER_RE.exec(version)?.groups;
+  if (!parts) return undefined;
+  // Only numeric prerelease identifiers forbid leading zeros (SemVer 2.0 §§9–10).
+  if (parts.prerelease?.split('.').some(id => !id || /^0\d+$/.test(id))) return undefined;
+  if (parts.build?.split('.').includes('')) return undefined;
+  return parts;
+}
 
 export function isValidSemver(version: string): boolean {
-  return SEMVER_RE.test(version);
+  return parseSemver(version) !== undefined;
 }
 
 /**
  * Compare two SemVer strings (`> 0` if `a > b`, `< 0` if `a < b`, `0` if equal).
  */
 export function compareSemver(a: string, b: string): number {
-  const matchA = SEMVER_RE.exec(a);
-  const matchB = SEMVER_RE.exec(b);
-  if (!matchA?.groups || !matchB?.groups) {
+  const matchA = parseSemver(a);
+  const matchB = parseSemver(b);
+  if (!matchA || !matchB) {
     throw new Error(`Invalid SemVer comparison: "${a}" vs "${b}"`);
   }
 
   for (const key of ['major', 'minor', 'patch'] as const) {
-    const diff = Number(matchA.groups[key]) - Number(matchB.groups[key]);
+    const diff = Number(matchA[key]) - Number(matchB[key]);
     if (diff !== 0) return diff > 0 ? 1 : -1;
   }
 
-  const preA = matchA.groups.prerelease;
-  const preB = matchB.groups.prerelease;
+  const preA = matchA.prerelease;
+  const preB = matchB.prerelease;
   if (!preA && !preB) return 0;
   if (!preA) return 1;
   if (!preB) return -1;
