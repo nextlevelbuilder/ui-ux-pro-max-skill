@@ -303,13 +303,14 @@ function updateDesignTokens(tokens, colors) {
     sem['accent-hover'] = { "$value": `{primitive.color.${a}.600}`, "$type": "color" };
     sem['accent-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
 
-    // Status colors (use accent for success, primary for error/info)
-    sem.success = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
-    sem['success-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
-    sem.error = { "$value": `{primitive.color.${p}.500}`, "$type": "color" };
-    sem['error-light'] = { "$value": `{primitive.color.${p}.300}`, "$type": "color" };
-    sem.info = { "$value": `{primitive.color.${s}.500}`, "$type": "color" };
-    sem['info-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
+    // Status colors: preserve existing semantic status tokens instead of overwriting
+    // them with brand primary/secondary/accent colors.
+    if (!sem.success) sem.success = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
+    if (!sem['success-light']) sem['success-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
+    if (!sem.error) sem.error = { "$value": `{primitive.color.${p}.500}`, "$type": "color" };
+    if (!sem['error-light']) sem['error-light'] = { "$value": `{primitive.color.${p}.300}`, "$type": "color" };
+    if (!sem.info) sem.info = { "$value": `{primitive.color.${s}.500}`, "$type": "color" };
+    if (!sem['info-light']) sem['info-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
   }
 
   // Update component references (button uses primary color with opacity)
