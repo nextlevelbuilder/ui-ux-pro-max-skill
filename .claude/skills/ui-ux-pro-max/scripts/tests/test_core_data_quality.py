@@ -151,6 +151,14 @@ class TestChartsTypographyAndIcons(unittest.TestCase):
         missing_weight = dict(read_rows("typography.csv")[0])
         missing_weight["Notes"] += " Recommended weight 900."
         mutations.append((_check_typography_contract, missing_weight, "weights"))
+        pairings = {row["Font Pairing Name"]: row for row in read_rows("typography.csv")}
+        swapped = dict(pairings["Minimalist Portfolio"])
+        swapped["Heading Font"], swapped["Body Font"] = "Archivo", "Space Grotesk"
+        mutations.append((_check_typography_contract, swapped, "Heading Font differs"))
+        mutations.append((_check_typography_contract, swapped, "Body Font differs"))
+        italic_body = dict(pairings["Bold Typography Mobile (Inter Poster)"])
+        italic_body["Body Font"] = "Playfair Display"
+        mutations.append((_check_typography_contract, italic_body, "italic only"))
         icon = dict(read_rows("icons.csv")[0])
         icon["Import Code"] = "import { IconName } from '@phosphor-icons/react'"
         mutations.append((_check_icon_contract, icon, "import"))
@@ -191,6 +199,23 @@ class TestChartsTypographyAndIcons(unittest.TestCase):
                     sorted(url_families),
                     sorted(_font_families(match.group(2))),
                 )
+
+    def test_heading_and_body_fonts_follow_the_pairing_notes(self):
+        rows = {row["Font Pairing Name"]: row for row in read_rows("typography.csv")}
+        cases = {
+            "Minimalist Portfolio": ("Space Grotesk", "Archivo"),
+            "Bold Typography Mobile (Inter Poster)": ("Inter", "Inter"),
+            # Imports upright and italic faces for its body font, which is fine.
+            "Academia Mobile (Cormorant + Crimson + Cinzel)": (
+                "Cormorant Garamond", "Crimson Pro"),
+        }
+        for pairing, expected in cases.items():
+            with self.subTest(pairing=pairing):
+                row = rows[pairing]
+                self.assertEqual((row["Heading Font"], row["Body Font"]), expected)
+        problems = []
+        _check_typography_contract(rows.values(), problems)
+        self.assertEqual(problems, [])
 
     def test_icon_semantics_are_explicit_and_imports_are_concrete(self):
         for row in read_rows("icons.csv"):
