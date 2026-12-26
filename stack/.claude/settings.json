@@ -6,7 +6,6 @@
       "Bash(node scripts/design-audit.mjs:*)",
       "Bash(npm run audit:*)",
       "Bash(npx playwright:*)",
-      "Read(//home/**)",
       "mcp__playwright",
       "mcp__chrome-devtools",
       "mcp__shadcn"
