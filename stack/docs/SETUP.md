@@ -22,9 +22,14 @@ then prints the two steps that must happen inside Claude Code.
 
 ## 3. Approve the MCP servers
 
-Open Claude Code in this directory. It reads `.mcp.json` and prompts you to approve the project
-MCP servers (**playwright**, **chrome-devtools**, **shadcn**). Approve them. `.claude/settings.json`
-already sets `enableAllProjectMcpServers: true`, so they load on start. Verify with `/mcp`.
+Open Claude Code in this directory. It reads `.mcp.json` and loads the three bundled project
+MCP servers (**playwright**, **chrome-devtools**, **shadcn**). `.claude/settings.json` lists
+exactly those three in `enabledMcpjsonServers`, so they load on start without pre-approving
+every server that is ever added to `.mcp.json`. Verify with `/mcp`.
+
+Servers you add yourself (such as Figma or Magic below) are not on that list and will ask for
+approval on first load. To approve each bundled server interactively instead, remove the
+`enabledMcpjsonServers` entry from `.claude/settings.json`.
 
 That's it — `CLAUDE.md` defines the design loop and loads automatically.
 
@@ -52,6 +57,9 @@ are high-severity findings (useful for CI — see `.github/workflows/design-revi
 ---
 
 ## Optional add-ons
+
+These are not in the bundled `enabledMcpjsonServers` list, so Claude Code asks for approval
+the first time each one loads.
 
 ### Figma Dev Mode MCP
 Requires the Figma desktop app. Enable Dev Mode → toggle the MCP server on. Then add to

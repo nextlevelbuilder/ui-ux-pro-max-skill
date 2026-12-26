@@ -5,6 +5,12 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPTS_DIR="$REPO_ROOT/src/ui-ux-pro-max/scripts"
 SEARCH="$SCRIPTS_DIR/search.py"
+
+# The classic python.org installer on Windows has no python3.exe; `python3` then is the
+# Microsoft Store placeholder, which exits with an error.
+PYTHON=python3
+"$PYTHON" -c '' >/dev/null 2>&1 || PYTHON=python
+
 QUERY_OVERRIDE="${1:-}"
 EXPECTED_COUNT="${EXPECTED_DOMAIN_COUNT:-12}"
 
@@ -35,7 +41,7 @@ DOMAINS=()
 while IFS= read -r line; do
   line="${line%$'\r'}"
   [ -n "$line" ] && DOMAINS+=("$line")
-done < <(PYTHONPATH="$SCRIPTS_DIR" python3 -c "
+done < <(PYTHONPATH="$SCRIPTS_DIR" "$PYTHON" -c "
 from core import CSV_CONFIG
 for domain in CSV_CONFIG:
     print(domain)
@@ -65,12 +71,12 @@ for domain in "${DOMAINS[@]}"; do
     continue
   fi
 
-  payload=$(python3 "$SEARCH" "$query" --domain "$domain" -n 1 --json 2>/dev/null || true)
-  count=$(printf '%s' "$payload" | python3 -c "import json,sys; data=json.load(sys.stdin); print(data.get('count',0) if not data.get('error') else 0)" 2>/dev/null || echo 0)
+  payload=$("$PYTHON" "$SEARCH" "$query" --domain "$domain" -n 1 --json 2>/dev/null || true)
+  count=$(printf '%s' "$payload" | "$PYTHON" -c "import json,sys; data=json.load(sys.stdin); print(data.get('count',0) if not data.get('error') else 0)" 2>/dev/null || echo 0)
   if [ "${count:-0}" -gt 0 ]; then
     printf '  PASS  %-14s %d\n' "$domain" "$count"
   else
-    diagnostics=$(PYTHONPATH="$SCRIPTS_DIR" python3 -c 'import json,sys; from core import search; print(json.dumps(search(sys.argv[2], domain=sys.argv[1], max_results=1, diagnostics=True).get("diagnostics", {}), sort_keys=True))' "$domain" "$query" 2>/dev/null || true)
+    diagnostics=$(PYTHONPATH="$SCRIPTS_DIR" "$PYTHON" -c 'import json,sys; from core import search; print(json.dumps(search(sys.argv[2], domain=sys.argv[1], max_results=1, diagnostics=True).get("diagnostics", {}), sort_keys=True))' "$domain" "$query" 2>/dev/null || true)
     printf '  FAIL  %-14s 0 query=%q diagnostics=%s\n' "$domain" "$query" "${diagnostics:-unavailable}"
     fail=$((fail + 1))
   fi
