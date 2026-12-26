@@ -311,6 +311,8 @@ _SYNONYMS = {
     "电子商务": "ecommerce store shopping retail",
     "电商": "ecommerce store shopping retail",
     "网店": "ecommerce store shopping retail",
+    "网购": "ecommerce store shopping retail",
+    "购物网站": "ecommerce store shopping retail",
     "商城": "ecommerce store shopping retail",
     "分析仪表盘": "analytics dashboard kpi metric",
     "数据分析": "analytics dashboard data metric",
@@ -538,6 +540,11 @@ def _synonym_rule(variant, canonical):
         if variant in ("电商", "電商"):
             # 供电商/供電商 means power supplier; 提供电商/提供電商 is valid e-commerce context.
             left = r"(?:(?<!供)|(?<=提供))"
+        elif variant in ("网购", "網購"):
+            # Exclude 官网购汇 (currency exchange) but keep 官網購物車 (shopping cart).
+            left = rf"(?:(?<!官)|(?={variant}[物买買]))"
+            # 电网购电 is a grid power purchase. 家電網購 is appliance shopping.
+            left += rf"(?!(?<=[电電]){variant}[电電])"
         pattern_str = f"{left}{re.escape(variant)}{right}"
         return pattern_str, f" {canonical} "
     return r"(?<!\w)" + re.escape(variant) + r"(?!\w)", canonical
