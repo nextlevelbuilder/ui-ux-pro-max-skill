@@ -82,7 +82,7 @@ node scripts/design-audit.mjs --url http://localhost:3000 --out audit-output
 node scripts/design-audit.mjs --file ./index.html
 ```
 
-It screenshots 7 viewport tiers (360 → 1920 px) and reports heuristic findings
+It screenshots 6 viewport tiers (360 → 1920 px) and reports heuristic findings
 (horizontal overflow, missing focus styles, unsized media, contrast risks, tap-target size).
 See `examples/juniper-audit/` for a real report.
 
