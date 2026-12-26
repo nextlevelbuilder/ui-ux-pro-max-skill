@@ -1,5 +1,6 @@
 const HEX_RE = /#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b/g;
-const RGBA_RE = /rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*[\d.]+\s*)?\)/g;
+// Comma-separated channels use a comma for alpha; space-separated channels use a slash.
+const RGBA_RE = /rgba?\(\s*\d+(?:\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*[\d.]+)?|\s+\d+\s+\d+(?:\s*\/\s*[\d.]+%?)?)\s*\)/g;
 
 function normalizeHex(hex: string): string {
   hex = hex.toUpperCase();
