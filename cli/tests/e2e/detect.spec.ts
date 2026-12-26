@@ -64,6 +64,18 @@ test('a global AutoClaw install under ~/.openclaw-autoclaw detects autoclaw', as
   expect(suggested).toBe('autoclaw');
 });
 
+for (const [aiType, ...folder] of [
+  ['windsurf', '.codeium', 'windsurf'],
+  ['opencode', '.config', 'opencode'],
+] as const) {
+  test(`the personal ${folder.join('/')} folder detects ${aiType}`, async () => {
+    const home = await mkdtemp(join(tmpdir(), `uipro-detect-${aiType}-global-`));
+    await mkdir(join(home, ...folder), { recursive: true });
+
+    expect(detectAIType(home)).toEqual({ detected: [aiType], suggested: aiType });
+  });
+}
+
 test('.agents alongside .claude suggests all', async () => {
   const scratch = await mkdtemp(join(tmpdir(), 'uipro-detect-agents-claude-'));
   await mkdir(join(scratch, '.agents'));
