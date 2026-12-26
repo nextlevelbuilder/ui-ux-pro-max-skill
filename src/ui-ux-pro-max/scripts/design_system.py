@@ -1024,8 +1024,9 @@ def _split_word_to_width(word: str, max_width: int) -> list:
     chunks = []
     chunk = []
     chunk_width = 0
-    for ch in word:
-        ch_width = _char_display_width(ch)
+    # Keep color escapes intact when a line wraps inside styled text.
+    for ch in re.findall(_ANSI_ESCAPE_RE.pattern + r"|.", word, re.DOTALL):
+        ch_width = display_width(ch)
         if chunk and chunk_width + ch_width > max_width:
             chunks.append("".join(chunk))
             chunk = [ch]
@@ -1095,7 +1096,14 @@ def format_ascii_box(design_system: dict) -> str:
 
     # Header with double-line box
     lines.append("╔" + "═" * w + "╗")
-    lines.append(ansi_ljust(f"║  TARGET: {project} - RECOMMENDED DESIGN SYSTEM", BOX_WIDTH) + "║")
+    prefix = "║  "
+    target = f"TARGET: {project}"
+    title = f"{prefix}{target} - RECOMMENDED DESIGN SYSTEM"
+    if display_width(title) > BOX_WIDTH:
+        for line in _split_word_to_width(target, BOX_WIDTH - len(prefix) - 2):
+            lines.append(ansi_ljust(prefix + line, BOX_WIDTH) + "║")
+        title = prefix + "RECOMMENDED DESIGN SYSTEM"
+    lines.append(ansi_ljust(title, BOX_WIDTH) + "║")
     lines.append("╚" + "═" * w + "╝")
     lines.append("┌" + "─" * w + "┐")
 
