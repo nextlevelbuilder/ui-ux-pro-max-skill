@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -29,3 +30,37 @@ test.describe('generated preview pages', () => {
     expect(consoleErrors, `console errors: ${consoleErrors.join('\n')}`).toHaveLength(0);
   });
 });
+
+for (const direction of ['ltr', 'rtl']) {
+  test(`generated ${direction} preview fits a narrow viewport`, async ({ page }) => {
+    const render = [
+      'from preview import format_preview_html',
+      'import sys',
+      'print(format_preview_html({',
+      '    "project_name": "CustomerInsightsDashboardPreview",',
+      '    "ui_direction": sys.argv[1],',
+      '    "colors": {"primary": "#2563EB", "on_primary": "#FFFFFF"},',
+      '}))',
+    ].join('\n');
+    const html = execFileSync(process.execPath, [
+      path.resolve(__dirname, '../../scripts/run-python.mjs'), '-B', '-c', render, direction,
+    ], { cwd: path.resolve(__dirname, '../../../src/ui-ux-pro-max/scripts'), encoding: 'utf8' });
+
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.setContent(html);
+    await expect(page.locator('.swatch').first()).toBeVisible();
+    const overflow = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('html, header, main, section, .swatches, .field'))
+        .filter(el => el.scrollWidth > el.clientWidth)
+        .map(el => [el.className || el.tagName, el.scrollWidth, el.clientWidth])
+    );
+    expect(overflow).toEqual([]);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const rows = await page.locator('.swatch').evaluateAll(items =>
+      items.map(item => item.getBoundingClientRect().top)
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toBe(rows[1]);
+  });
+}
