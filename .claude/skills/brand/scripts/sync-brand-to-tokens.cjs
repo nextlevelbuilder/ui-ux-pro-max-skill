@@ -159,15 +159,16 @@ function extractColorsFromMarkdown(content) {
   };
 
   // Match a "| Label | #hex |" markdown table row. Bold around the label
-  // (**Label**) is optional, so this handles both the bundled starter template
-  // ("| Primary Blue | #2563EB |") and bolded variants.
-  const rowRe = /\|\s*\*{0,2}([^*|]+?)\*{0,2}\s*\|\s*#([A-Fa-f0-9]{6})\b/g;
+  // (**Label**) and backticks or bold around the hex are optional, so this
+  // handles both the bundled starter template ("| Primary Blue | #2563EB |")
+  // and variants such as "| **Primary Blue** | `#2563EB` |".
+  const rowRe = /\|\s*\*{0,2}([^*|]+?)\*{0,2}\s*\|\s*[*`]*#([A-Fa-f0-9]{6})\b/g;
 
   // 1) Quick Reference table — hex only, no parenthesized name required.
   const quickRef = {
-    primary: /Primary Color\s*\|\s*#([A-Fa-f0-9]{6})/i,
-    secondary: /Secondary Color\s*\|\s*#([A-Fa-f0-9]{6})/i,
-    accent: /Accent Color\s*\|\s*#([A-Fa-f0-9]{6})/i
+    primary: /Primary Color[*\s]*\|\s*[*`]*#([A-Fa-f0-9]{6})/i,
+    secondary: /Secondary Color[*\s]*\|\s*[*`]*#([A-Fa-f0-9]{6})/i,
+    accent: /Accent Color[*\s]*\|\s*[*`]*#([A-Fa-f0-9]{6})/i
   };
   for (const key of Object.keys(quickRef)) {
     const m = content.match(quickRef[key]);
