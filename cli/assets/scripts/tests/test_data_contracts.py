@@ -215,6 +215,14 @@ class TestReasoningContract(unittest.TestCase):
         selected = generator._select_best_match(unrelated, ["Brutalism"])
         self.assertEqual("brutalism", selected["Style ID"])
 
+    def test_every_product_keeps_a_full_style_at_middle_variance(self):
+        generator = DesignSystemGenerator()
+        for row in read_rows("products.csv"):
+            product = row["Product Type"]
+            with self.subTest(product=product):
+                style = generator.generate(product, variance=5)["style"]
+                self.assertTrue(style["keywords"])
+
     def test_duplicate_semantic_reasoning_labels_fail_validation(self):
         product = {"Product Type": "Duplicate"}
         color = {"Product Type": "Duplicate"}

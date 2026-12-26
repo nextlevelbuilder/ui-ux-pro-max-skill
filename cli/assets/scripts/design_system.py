@@ -701,16 +701,13 @@ class DesignSystemGenerator:
     def _select_best_match(self, results: list, priority_keywords: list,
                            exclude_blur: bool = False) -> dict:
         """Select best matching result based on priority keywords."""
-        if not results:
-            return {}
-
         candidate_results = (
             [r for r in results if not _style_is_blur_heavy(r)]
             if exclude_blur else results
         ) or results
 
         if not priority_keywords:
-            return candidate_results[0]
+            return candidate_results[0] if candidate_results else {}
 
         # Canonical reasoning has authority over lexical candidates. Returning
         # the resolved row directly prevents a platform variant in BM25 top-3
@@ -721,6 +718,9 @@ class DesignSystemGenerator:
                 if exclude_blur and _style_is_blur_heavy(resolved):
                     continue
                 return dict(resolved)
+
+        if not candidate_results:
+            return {}
 
         # Second: score by keyword match in all fields
         scored = []
