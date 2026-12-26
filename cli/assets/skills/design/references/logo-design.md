@@ -1,13 +1,13 @@
 # Logo Design Reference
 
-AI-powered logo design with 55+ styles, 30 color palettes, 25 industry guides. Gemini Nano Banana is the default provider; Atlas Cloud, MuAPI, MartLLM, and WorldRouter are also available as explicit opt-in providers.
+AI-powered logo design with 55+ styles, 30 color palettes, 25 industry guides. Gemini Nano Banana is the default provider; Atlas Cloud, MuAPI, MartLLM, WorldRouter, and Flatkey are also available as explicit opt-in providers.
 
 ## Scripts
 
 | Script | Purpose |
 |--------|---------|
 | `scripts/logo/search.py` | Search styles, colors, industries; generate design briefs |
-| `scripts/logo/generate.py` | Generate logos with Gemini Nano Banana, Atlas Cloud, MuAPI, MartLLM, or WorldRouter |
+| `scripts/logo/generate.py` | Generate logos with Gemini Nano Banana, Atlas Cloud, MuAPI, MartLLM, WorldRouter, or Flatkey |
 | `scripts/logo/core.py` | BM25 search engine for logo data |
 
 ## Commands
@@ -43,9 +43,10 @@ python3 scripts/logo/generate.py --brand "TechFlow" --provider muapi
 python3 scripts/logo/generate.py --brand "TechFlow" --provider muapi --muapi-model nano-banana-pro
 python3 scripts/logo/generate.py --brand "TechFlow" --provider uberllm
 python3 scripts/logo/generate.py --brand "TechFlow" --provider worldrouter
+python3 scripts/logo/generate.py --brand "TechFlow" --provider flatkey
 ```
 
-Options: `--style`, `--industry`, `--prompt`, `--provider`, `--atlas-model`, `--muapi-model`, `--uberllm-model`, `--worldrouter-model`
+Options: `--style`, `--industry`, `--prompt`, `--provider`, `--atlas-model`, `--muapi-model`, `--uberllm-model`, `--worldrouter-model`, `--flatkey-model`
 
 ## Available Styles
 
@@ -106,6 +107,9 @@ export UBERLLM_API_KEY="your-key"  # https://martllm.com/signup
 
 # Optional WorldRouter provider (no extra Python package required)
 export WORLDROUTER_API_KEY="your-key"  # https://www.worldrouter.ai/dashboard/api-keys
+
+# Optional Flatkey provider (no extra Python package required)
+export FLATKEY_API_KEY="your-key"  # https://console.flatkey.ai/keys
 ```
 
 MuAPI uses the asynchronous model endpoint and prediction result API. See the
@@ -131,5 +135,12 @@ aspect ratio is sent as a matching `size` (for example `1:1` becomes
 https://www.worldrouter.ai/models; a model that answers with a hosted URL is
 downloaded without the API key. `WORLDROUTER_BASE_URL` overrides the default
 `https://inference-api.worldrouter.ai/v1`.
+
+Flatkey uses the OpenAI-compatible `POST /v1/images/generations` route with
+`response_format: b64_json`, so the image comes back in the answer and nothing
+else is downloaded. The default model is `seedream-5-0`; `--flatkey-model` also
+takes `seedream-5-0-pro`. Both save a PNG, and the aspect ratio is sent as a
+matching `size` (for example `1:1` becomes `2048x2048`).
+Live prices: https://flatkey.ai/models.
 
 WorldRouter image sizes are best-effort: `gpt-image-2` currently returns square images even when a non-square aspect ratio is requested.

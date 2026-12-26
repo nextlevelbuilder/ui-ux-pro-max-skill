@@ -44,7 +44,7 @@ Script paths in this skill and its `references/` are relative to the directory t
 ## Logo Design (Built-in)
 
 55+ styles, 30 color palettes, 25 industry guides. Gemini Nano Banana, Atlas
-Cloud, MuAPI, MartLLM, and WorldRouter image generation.
+Cloud, MuAPI, MartLLM, WorldRouter, and Flatkey image generation.
 
 ### Logo: Generate Design Brief
 
@@ -322,6 +322,9 @@ export UBERLLM_API_KEY="your-key"  # https://martllm.com/signup
 
 # Optional WorldRouter provider (no extra Python package required)
 export WORLDROUTER_API_KEY="your-key"  # https://www.worldrouter.ai/dashboard/api-keys
+
+# Optional Flatkey provider (no extra Python package required)
+export FLATKEY_API_KEY="your-key"  # https://console.flatkey.ai/keys
 ```
 
 MuAPI uses the asynchronous model endpoint and prediction result API. See the
@@ -347,6 +350,13 @@ aspect ratio is sent as a matching `size` (for example `1:1` becomes
 https://www.worldrouter.ai/models; a model that answers with a hosted URL is
 downloaded without the API key. `WORLDROUTER_BASE_URL` overrides the default
 `https://inference-api.worldrouter.ai/v1`.
+
+Flatkey uses the OpenAI-compatible `POST /v1/images/generations` route with
+`response_format: b64_json`, so the image comes back in the answer and nothing
+else is downloaded. The default model is `seedream-5-0`; `--flatkey-model` also
+takes `seedream-5-0-pro`. Both save a PNG, and the aspect ratio is sent as a
+matching `size` (for example `1:1` becomes `2048x2048`).
+Live prices: https://flatkey.ai/models.
 
 > **Note for Windows:** Use `python` instead of `pip` where needed (e.g., `python -m pip install ...`).
 
