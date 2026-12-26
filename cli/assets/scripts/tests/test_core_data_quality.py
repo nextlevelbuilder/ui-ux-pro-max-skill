@@ -137,6 +137,47 @@ class TestAccessibilityGuidance(unittest.TestCase):
                 )
 
 
+class TestAdminChatAndClinicProducts(unittest.TestCase):
+    def assert_top_product(self, product, queries):
+        for query in queries:
+            with self.subTest(query=query):
+                results = search(query, domain="product", max_results=1)["results"]
+                self.assertEqual([product], [row["Product Type"] for row in results])
+
+    def test_admin_queries_find_the_analytics_dashboard(self):
+        self.assert_top_product("Analytics Dashboard", (
+            "admin dashboard", "admin panel", "admin dashboard for my company",
+            "restaurant admin panel", "logistics operations admin dashboard",
+        ))
+
+    def test_chat_app_queries_find_the_chat_app(self):
+        self.assert_top_product("Chat & Messaging App", (
+            "chat app", "chat app for my company", "team chat app", "video chat app",
+        ))
+
+    def test_clinic_queries_find_the_medical_clinic(self):
+        self.assert_top_product("Medical Clinic", (
+            "clinic", "clinic website", "private clinic", "eye clinic",
+            "clinic with online booking",
+        ))
+
+    def test_neighbouring_products_keep_their_queries(self):
+        for product, queries in (
+            ("Smart Home/IoT Dashboard", ("smart home dashboard", "iot dashboard",
+                                          "iot admin panel", "smart home control panel")),
+            ("Dating App", ("dating app", "dating chat app", "dating app with video chat")),
+            ("Veterinary Clinic", ("vet clinic", "pet clinic", "animal clinic",
+                                   "veterinarian clinic", "veterinary clinic")),
+            ("Calendar & Scheduling App", ("dates calendar app",)),
+            ("Wedding/Event Planning", ("wedding dates app",)),
+            ("Event Management", ("event dates app",)),
+            ("Email Client", ("inbox app",)),
+            ("Healthcare App", ("clinic app",)),
+            ("Dental Practice", ("dental clinic",)),
+        ):
+            self.assert_top_product(product, queries)
+
+
 class TestChartsTypographyAndIcons(unittest.TestCase):
     def test_mutated_accessibility_and_import_contracts_fail(self):
         mutations = []
