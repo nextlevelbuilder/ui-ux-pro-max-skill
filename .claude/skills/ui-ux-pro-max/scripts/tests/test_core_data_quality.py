@@ -54,6 +54,43 @@ class TestSemanticColors(unittest.TestCase):
                 self.assertFalse(green > red * 1.1 and green > blue * 1.1)
 
 
+class TestStoreProducts(unittest.TestCase):
+    def assert_top_product(self, product, queries):
+        for query in queries:
+            with self.subTest(query=query):
+                results = search(query, domain="product", max_results=1)["results"]
+                self.assertEqual([product], [row["Product Type"] for row in results])
+
+    def test_store_queries_find_ecommerce(self):
+        self.assert_top_product("E-commerce", (
+            "store", "online store", "clothing store", "shoe store website",
+            "book store", "furniture store app", "department store",
+            "jewellery store for a small business", "toy store dark mode",
+        ))
+
+    def test_pharmacy_queries_still_find_the_pharmacy(self):
+        self.assert_top_product("Pharmacy/Drug Store", (
+            "pharmacy", "online pharmacy", "drug store", "drug shop",
+            "medicine store", "online store for medicines", "chemist store",
+            "medical store", "e-commerce drug store", "pharmacy e-commerce store",
+        ))
+
+    def test_neighbouring_products_keep_their_queries(self):
+        for query, product in (
+            ("e-commerce", "E-commerce"),
+            ("luxury online store", "E-commerce Luxury"),
+            ("online grocery store", "Grocery & Shopping List"),
+            ("pet store", "Pet Tech App"),
+            ("prescription refill app", "Medication & Pill Reminder"),
+            ("medical", "Medical Clinic"),
+        ):
+            self.assert_top_product(product, (query,))
+
+    def test_medical_store_keeps_the_medical_fonts(self):
+        results = search("medical store", domain="typography", max_results=1)["results"]
+        self.assertEqual(["Medical Clean"], [row["Font Pairing Name"] for row in results])
+
+
 class TestAccessibilityGuidance(unittest.TestCase):
     def test_wcag_22_topics_have_explicit_rows_and_are_retrievable(self):
         rows = read_rows("ux-guidelines.csv")
