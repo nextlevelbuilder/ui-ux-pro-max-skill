@@ -731,7 +731,7 @@ Bu repo, GitHub sürümlerini otomatik oluşturmak için Conventional Commits il
 - `dev` dalı `2.6.0-beta.1` gibi beta GitHub ön sürümleri oluşturur.
 - `main` dalı `2.6.0` gibi resmi, kararlı GitHub sürümleri oluşturur.
 
-Sürüm notları ve `CHANGELOG.md`, Conventional Commit mesajlarından üretilir. Sürüm numaraları, sürüm hazırlığı sırasında `skill.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `cli/package.json` ve `cli/package-lock.json` arasında eşitlenir.
+Sürüm notları ve `CHANGELOG.md`, Conventional Commit mesajlarından üretilir. Sürüm numaraları, sürüm hazırlığı sırasında `skill.json`, `.claude-plugin/marketplace.json`, `cli/package.json` ve `cli/package-lock.json` arasında eşitlenir.
 
 Sürüm numarasının doğru artması için şu commit türlerini kullanın:
 

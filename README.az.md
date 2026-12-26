@@ -613,7 +613,7 @@ Bu repozitoriya GitHub buraxılışlarını avtomatik yaratmaq üçün Conventio
 - `dev` branch-ı `2.6.0-beta.1` kimi beta GitHub prerelease-ləri yaradır.
 - `main` branch-ı `2.6.0` kimi rəsmi stabil GitHub buraxılışları yaradır.
 
-Buraxılış qeydləri və `CHANGELOG.md` Conventional Commit mesajlarından yaradılır. Versiya nömrələri buraxılışa hazırlıq zamanı `skill.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `cli/package.json` və `cli/package-lock.json` arasında sinxronlaşdırılır.
+Buraxılış qeydləri və `CHANGELOG.md` Conventional Commit mesajlarından yaradılır. Versiya nömrələri buraxılışa hazırlıq zamanı `skill.json`, `.claude-plugin/marketplace.json`, `cli/package.json` və `cli/package-lock.json` arasında sinxronlaşdırılır.
 
 Düzgün versiya artımı üçün bu commit növlərindən istifadə edin:
 

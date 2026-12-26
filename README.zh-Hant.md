@@ -672,7 +672,7 @@ gh run download "$run_id" --name "catalog-refresh-review-$run_id"
 - `dev` 分支會建立 GitHub beta 預先發佈版本，例如 `2.6.0-beta.1`。
 - `main` 分支會建立 GitHub 官方穩定版本，例如 `2.6.0`。
 
-版本說明及 `CHANGELOG.md` 會根據 Conventional Commits 提交訊息生成。準備發佈時，版本號會在 `skill.json`、`.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`、`cli/package.json` 及 `cli/package-lock.json` 之間同步。
+版本說明及 `CHANGELOG.md` 會根據 Conventional Commits 提交訊息生成。準備發佈時，版本號會在 `skill.json`、`.claude-plugin/marketplace.json`、`cli/package.json` 及 `cli/package-lock.json` 之間同步。
 
 使用以下提交類型，確保版本號正確遞增：
 

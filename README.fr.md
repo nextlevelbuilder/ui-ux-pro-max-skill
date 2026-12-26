@@ -639,7 +639,7 @@ Ce dépôt utilise semantic-release avec les Conventional Commits pour créer au
 - La branche `dev` crée des pré-versions bêta GitHub, comme `2.6.0-beta.1`.
 - La branche `main` crée des versions stables officielles GitHub, comme `2.6.0`.
 
-Les notes de version et le `CHANGELOG.md` sont générés à partir des messages de commit au format Conventional Commits. Les numéros de version sont synchronisés entre `skill.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `cli/package.json` et `cli/package-lock.json` lors de la préparation de la release.
+Les notes de version et le `CHANGELOG.md` sont générés à partir des messages de commit au format Conventional Commits. Les numéros de version sont synchronisés entre `skill.json`, `.claude-plugin/marketplace.json`, `cli/package.json` et `cli/package-lock.json` lors de la préparation de la release.
 
 Utilisez ces types de commit pour obtenir le bon incrément de version :
 
