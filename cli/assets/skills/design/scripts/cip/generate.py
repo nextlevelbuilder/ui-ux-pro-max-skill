@@ -59,13 +59,11 @@ def load_logo_image(logo_path):
     try:
         img = Image.open(logo_path)
         # Convert to RGB if necessary (Gemini works best with RGB)
-        if img.mode in ('RGBA', 'P'):
+        if img.mode in ('RGBA', 'LA', 'PA') or 'transparency' in img.info:
             # Create white background for transparent images
+            img = img.convert('RGBA')
             background = Image.new('RGB', img.size, (255, 255, 255))
-            if img.mode == 'RGBA':
-                background.paste(img, mask=img.split()[3])  # Use alpha channel as mask
-            else:
-                background.paste(img)
+            background.paste(img, mask=img.getchannel('A'))  # Use alpha channel as mask
             img = background
         elif img.mode != 'RGB':
             img = img.convert('RGB')
