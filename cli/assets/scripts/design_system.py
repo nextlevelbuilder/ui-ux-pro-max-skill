@@ -27,7 +27,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
-from core import search, DATA_DIR
+from core import BM25, search, DATA_DIR
 from reasoning_contract import apply_decision_rules, parse_decision_rules
 
 # Force UTF-8 for stdout/stderr to handle emojis/box-drawing chars on Windows (cp1252 default)
@@ -312,6 +312,11 @@ _THEME_QUERY_RE = re.compile(
     re.IGNORECASE,
 )
 
+_PAGE_QUERY_RE = re.compile(r"\b(?:landing|home|web)[\s-]+pages?\b", re.IGNORECASE)
+
+# Query words that say what to build, not what it is about.
+_GENERIC_PRODUCT_WORDS = {"app", "create", "dashboard", "design", "platform", "tool", "web"}
+
 # Anti-pattern clauses that contradict a resolved dark mode.
 _DARK_ANTI_PATTERN_MARKERS = ("dark mode", "dark modes", "dark theme")
 _LIGHT_DEFAULT_ANTI_PATTERNS = {"light mode", "light mode default", "light mode by default"}
@@ -404,6 +409,29 @@ def _light_mode_search_query(query: str) -> Optional[str]:
 
 def _style_suits_light_mode(style: dict) -> bool:
     return not _style_is_dark_primary(style) and style.get("Light Mode ✓") != "not-recommended"
+
+
+def _topic_words(text: str) -> set:
+    return set(BM25().tokenize(text)) - _GENERIC_PRODUCT_WORDS
+
+
+def _search_product(query: str) -> dict:
+    """Find the product without letting words for the theme or the page decide it."""
+    topic_query = _PAGE_QUERY_RE.sub(" ", _THEME_QUERY_RE.sub(" ", query))
+    topic_result = search(topic_query, "product", 1)
+    if topic_query == query:
+        return topic_result
+    topic = _topic_words(topic_query)
+    # The request spells out the whole product name, as in "analytics dashboard".
+    if any(_topic_words(row["Product Type"]) <= topic for row in topic_result.get("results", [])):
+        return topic_result
+    # "dark" can lift the right product over the score floor ("music app dark mode")
+    # or a wrong one ("dentist app dark mode"): keep it only if the request names it.
+    result = search(query, "product", 1)
+    if any(_topic_words(f"{row['Product Type']} {row['Keywords']}") & topic
+           for row in result.get("results", [])):
+        return result
+    return topic_result
 
 
 def _resolve_color_mode(query: str, style: dict) -> str:
@@ -765,7 +793,7 @@ class DesignSystemGenerator:
         search_query = light_mode_query if explicit_light else _strip_negated_dark(query)
 
         # Step 1: First search product to get category
-        product_result = search(search_query, "product", 1)
+        product_result = _search_product(search_query)
         if product_result.get("error"):
             raise DataFileError(product_result["error"])
         product_results = product_result.get("results", [])
@@ -826,6 +854,8 @@ class DesignSystemGenerator:
         )
         best_color = _select_palette_for_mode(
             color_results, color_mode, category, explicit_light=explicit_light)
+        if color_mode == "dark" and best_color and not _palette_is_dark(best_color):
+            best_color = _derive_dark_palette(best_color)
         best_typography = typography_results[0] if typography_results else {}
 
         preview_lang, preview_direction = resolve_preview_locale(query, lang=lang)
