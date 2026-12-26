@@ -236,7 +236,7 @@ De nombreux utilisateurs nous interrogent sur les différences entre la version 
 * **Entièrement open source :** Idéale pour les développeurs indépendants, les amateurs et les projets classiques.
 * **Intelligence UI/UX de base :** Accès complet aux 80 styles d'interface consultables (51 actifs), aux 194 types de produits, aux palettes de couleurs et aux associations de polices sélectionnées.
 * **Recommandations intelligentes :** Moteur de recherche BM25 intégré pour des correspondances de design très précises.
-* **Prise en charge multiplateforme :** Recommandations spécifiques à 22 frameworks majeurs (React, Vue, Tailwind, iOS, Android, etc.).
+* **Prise en charge multiplateforme :** Recommandations spécifiques à 23 frameworks majeurs (React, Vue, Tailwind, iOS, Android, etc.).
 * **Génération de design system :** Générez instantanément des règles d'interface, des patterns et une logique sur mesure via la CLI.
 
 ### 🟡 Version Premium
