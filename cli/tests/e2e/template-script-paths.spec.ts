@@ -4,7 +4,7 @@ import { loadPlatformConfig, renderSkillFile } from '../../src/utils/template.js
 const cases = [
   ['claude', '.claude/skills/ui-ux-pro-max/scripts/search.py'],
   ['codex', '.agents/skills/ui-ux-pro-max/scripts/search.py'],
-  ['kiro', '.kiro/steering/ui-ux-pro-max/scripts/search.py'],
+  ['kiro', '.kiro/skills/ui-ux-pro-max/scripts/search.py'],
   ['droid', '.factory/skills/ui-ux-pro-max/scripts/search.py'],
   ['zcode', '.zcode/skills/ui-ux-pro-max/scripts/search.py'],
   ['kimi', '.kimi-code/skills/ui-ux-pro-max/scripts/search.py'],

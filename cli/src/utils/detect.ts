@@ -144,7 +144,7 @@ export function getAITypeDescription(aiType: AIType): string {
     case 'copilot':
       return 'GitHub Copilot (.github/skills/)';
     case 'kiro':
-      return 'Kiro (.kiro/steering/)';
+      return 'Kiro (.kiro/skills/)';
     case 'codex':
       return 'Codex (.agents/skills/)';
     case 'roocode':
