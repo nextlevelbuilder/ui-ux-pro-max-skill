@@ -21,6 +21,11 @@ from typing import List, Optional
 _SAFE_VERSION = re.compile(r"^[0-9A-Za-z.+-]+$")
 _UNSAFE_NAME = re.compile(r"[&|<>^%\"!()\x00-\x1f\x7f]")
 
+# A question of the shadcn CLI, such as "? The file button.tsx already exists.
+# Would you like to overwrite? ›" (Windows: "»"), and the color codes around it.
+_ANSI_CODE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+_QUESTION = re.compile(r"^\? ([^›»]+) [›»]", re.MULTILINE)
+
 
 class ShadcnInstaller:
     """Handle shadcn/ui component installation."""
@@ -113,6 +118,21 @@ class ShadcnInstaller:
         """
         return shutil.which("npx") or "npx"
 
+    def _unanswered_question(self, cmd: List[str], output: str) -> Optional[str]:
+        """Return an error message if shadcn stopped at a question.
+
+        Nobody can answer it here, and shadcn then exits with status 0 without
+        finishing, so the exit status alone does not mean success.
+        """
+        question = _QUESTION.search(_ANSI_CODE.sub("", output))
+        if not question:
+            return None
+        return (
+            f"shadcn stopped at a question and did not finish: {question[1]}\n"
+            f"Run this in a terminal in {self.project_root} and answer it there:\n"
+            f"  {' '.join(['npx'] + cmd[1:])}"
+        )
+
     def add_components(
         self, components: List[str], overwrite: bool = False
     ) -> tuple[bool, str]:
@@ -166,12 +186,17 @@ class ShadcnInstaller:
             result = subprocess.run(
                 cmd,
                 cwd=self.project_root,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
                 check=True,
             )
+
+            question = self._unanswered_question(cmd, result.stdout)
+            if question:
+                return False, question
 
             success_msg = f"Successfully added components: {', '.join(components)}"
             if result.stdout:
@@ -215,12 +240,17 @@ class ShadcnInstaller:
             result = subprocess.run(
                 cmd,
                 cwd=self.project_root,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
                 check=True,
             )
+
+            question = self._unanswered_question(cmd, result.stdout)
+            if question:
+                return False, question
 
             success_msg = "Successfully added all components"
             if result.stdout:
