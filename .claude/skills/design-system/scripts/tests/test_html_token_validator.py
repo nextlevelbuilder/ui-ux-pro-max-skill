@@ -1,4 +1,5 @@
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -95,6 +96,46 @@ def test_generated_solution_slide_passes():
     html = generator.generate_deck([{"type": "solution"}], "Deck")
     result = validator.validate_html(html, Path("deck.html"))
     assert result.errors == []
+
+
+SKILLS = SCRIPT.parents[2]
+SLIDE_TEMPLATES = [
+    SKILLS / "slides" / "references" / "html-template.md",
+    SKILLS / "design" / "references" / "slides-html-template.md",
+]
+
+
+def _slide_template(path):
+    """The template's token block and the CSS around it, inline styles included."""
+    text = path.read_text(encoding="utf-8")
+    parser = validator._StyleParser()
+    parser.feed(text)
+    css = "\n".join(part for location, part in parser.sections if location != "<script>")
+    tokens = re.search(r":root\s*\{[^}]*\}", css).group()
+    return text, tokens, css.replace(tokens, "")
+
+
+@pytest.mark.parametrize("path", SLIDE_TEMPLATES, ids=lambda path: path.name)
+def test_slide_template_takes_every_color_from_the_tokens(path):
+    """White text on the token background was unreadable for a light brand."""
+    text, _, css = _slide_template(path)
+    assert re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)", css) == []
+    assert "color: var(--color-foreground);" in css
+    # Chart axis labels are drawn on the slide background too.
+    assert re.findall(r"ticks: \{ color: ['\"].*", text) == []
+
+
+@pytest.mark.parametrize("path", SLIDE_TEMPLATES, ids=lambda path: path.name)
+def test_slide_template_as_printed_stays_a_dark_deck(path):
+    _, tokens, _ = _slide_template(path)
+    assert "--color-background: #0D0D0D;" in tokens
+    assert "--color-foreground: #fff;" in tokens
+    assert "linear-gradient(135deg, #FF6B6B, #FF8E53)" in tokens
+
+
+def test_slide_template_copies_are_identical():
+    first, second = (path.read_text(encoding="utf-8") for path in SLIDE_TEMPLATES)
+    assert first == second
 
 
 @pytest.mark.parametrize(
