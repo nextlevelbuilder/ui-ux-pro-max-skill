@@ -276,6 +276,8 @@ _SYNONYMS = {
     "organisation": "organization",
     "behaviour": "behavior",
     "ux/ui": "ux ui",
+    "drug store": "drug store pharmacy",
+    "medical store": "medical store pharmacy",
     # Arabic & MENA bilingual domain/style/product synonyms
     "تداول": "trading crypto fintech",
     "مالية": "fintech finance banking",
