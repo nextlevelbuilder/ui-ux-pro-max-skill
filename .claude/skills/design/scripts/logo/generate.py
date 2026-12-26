@@ -793,6 +793,7 @@ def generate_batch(
     industry=None,
 ):
     """Generate multiple logo variants with different styles"""
+    brand_name = brand_name or "Logo"
 
     # Select appropriate styles for batch generation
     batch_styles = [
@@ -973,12 +974,13 @@ def main():
 
     # Batch mode
     if args.batch:
+        brand_name = args.brand or "Logo"
         output_dir = (
-            args.output_dir or f"./{args.brand.lower().replace(' ', '_')}_logos"
+            args.output_dir or f"./{brand_name.lower().replace(' ', '_')}_logos"
         )
         results = generate_batch(
             prompt=prompt,
-            brand_name=args.brand or "Logo",
+            brand_name=brand_name,
             count=args.batch,
             output_dir=output_dir,
             use_pro=args.pro,
