@@ -169,6 +169,16 @@ test('compareSemver orders older, equal, newer, and prerelease versions correctl
   expect(() => compareSemver('01.2.3', '1.2.3')).toThrow(/Invalid SemVer/i);
 });
 
+test('SemVer identifiers must be nonempty and numeric prereleases cannot have leading zeros', () => {
+  for (const version of ['2.5.0-rc.01', '2.5.0-.rc', '2.5.0-rc..1', '2.5.0+build.', '2.5.0+x..y']) {
+    expect(isValidSemver(version), version).toBe(false);
+    expect(() => compareSemver(version, '2.5.0')).toThrow(/Invalid SemVer/i);
+  }
+
+  expect(isValidSemver('2.5.0-rc.0+build.001')).toBe(true);
+  expect(compareSemver('2.5.0-01a+001', '2.5.0-01a')).toBe(0);
+});
+
 test('updateCommand does not downgrade newer local version and refreshes equal versions', async () => {
   const installedCalls: string[] = [];
   const refreshedCalls: number[] = [];
