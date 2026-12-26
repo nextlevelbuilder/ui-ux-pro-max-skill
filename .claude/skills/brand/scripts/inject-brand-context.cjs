@@ -245,16 +245,12 @@ function extractImageStyle(content) {
   // Extract example prompts (content between ``` blocks after specific headers)
   const exampleMatch = content.match(/### Example Prompts[\s\S]*?(?=##|$)/i);
   if (exampleMatch) {
-    const prompts = exampleMatch[0].match(/\*\*([^*]+)\*\*:\s*```\n?([\s\S]*?)```/g);
-    if (prompts) {
-      prompts.forEach((p) => {
-        const match = p.match(/\*\*([^*]+)\*\*:\s*```\n?([\s\S]*?)```/);
-        if (match) {
-          imageStyle.examplePrompts.push({
-            type: match[1].trim(),
-            prompt: match[2].trim().replace(/\n/g, " "),
-          });
-        }
+    // The starter uses **Label:** and existing guidelines may use **Label**:.
+    const prompts = /\*\*([^*]+?)(?::\*\*|\*\*:)\s*```([\s\S]*?)```/g;
+    for (const [, type, prompt] of exampleMatch[0].matchAll(prompts)) {
+      imageStyle.examplePrompts.push({
+        type: type.trim(),
+        prompt: prompt.trim().replace(/\r?\n/g, " "),
       });
     }
   }
