@@ -305,6 +305,22 @@ class TestTailwindConfigGenerator:
         assert "written to" in message
         assert "brand" in output_path.read_text()
 
+    @pytest.mark.parametrize("args, name", [([], "tailwind.config.ts"), (["--js"], "tailwind.config.js")])
+    def test_cli_prints_config_directive_for_tailwind_v4(self, tmp_path, args, name):
+        """Tailwind v4 ignores the config until the CSS file loads it with @config."""
+        script = Path(__file__).parent.parent / "tailwind_config_gen.py"
+
+        result = subprocess.run(
+            [sys.executable, str(script), "--colors", "brand:#3b82f6", *args],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert (tmp_path / name).exists()
+        assert f'@config "../{name}";' in result.stdout
+
     def test_cli_refuses_existing_config_without_force(self, tmp_path):
         """The CLI must return non-zero and preserve an existing default target."""
         output_path = tmp_path / "tailwind.config.ts"
@@ -322,6 +338,7 @@ class TestTailwindConfigGenerator:
         assert result.returncode == 1
         assert "already exists" in result.stderr
         assert "--force" in result.stderr
+        assert "@config" not in result.stdout
         assert output_path.read_text() == existing
 
     def test_cli_refuses_sibling_config_extension_without_force(self, tmp_path):

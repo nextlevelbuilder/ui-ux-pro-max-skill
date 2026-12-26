@@ -503,6 +503,11 @@ Examples:
     # Write config
     success, message = generator.write_config()
     print(message, file=sys.stdout if success else sys.stderr)
+    if success:
+        # Tailwind CSS v4 no longer detects JavaScript config files automatically
+        print("\nTailwind CSS v4 only: also load it below the @import lines of the main CSS file:")
+        print(f'  @config "../{generator.output_path.name}";')
+        print("The path is relative to that file (here one folder below the config, such as src/index.css).")
     sys.exit(0 if success else 1)
 
 
