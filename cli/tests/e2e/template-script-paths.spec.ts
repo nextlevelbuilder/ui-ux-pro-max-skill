@@ -15,7 +15,7 @@ const cases = [
 const SEARCH_COMMAND_COUNT = 23;
 
 function extractSearchScriptPaths(content: string): string[] {
-  return [...content.matchAll(/^python3\s+(\S*search\.py)\b/gm)].map(match => match[1]);
+  return [...content.matchAll(/^python3\s+(\S*search\.py"?)(?=\s)/gm)].map(match => match[1]);
 }
 
 for (const [platform, localPath] of cases) {
@@ -31,7 +31,7 @@ for (const [platform, localPath] of cases) {
     const globalContent = await renderSkillFile(config, true);
     const globalPaths = extractSearchScriptPaths(globalContent);
     expect(globalPaths).toHaveLength(SEARCH_COMMAND_COUNT);
-    expect(new Set(globalPaths)).toEqual(new Set([`~/${localPath}`]));
+    expect(new Set(globalPaths)).toEqual(new Set([`"$HOME/${localPath}"`]));
     expect(globalContent).not.toContain('{{SCRIPT_PATH}}');
   });
 }
@@ -47,7 +47,7 @@ test('autoclaw renders workspace skills locally and ~/.openclaw-autoclaw/skills 
   const globalPaths = extractSearchScriptPaths(await renderSkillFile(config, true));
   expect(globalPaths).toHaveLength(SEARCH_COMMAND_COUNT);
   expect(new Set(globalPaths)).toEqual(
-    new Set(['~/.openclaw-autoclaw/skills/ui-ux-pro-max/scripts/search.py'])
+    new Set(['"$HOME/.openclaw-autoclaw/skills/ui-ux-pro-max/scripts/search.py"'])
   );
   expect(await renderSkillFile(config, true)).not.toContain('{{SCRIPT_PATH}}');
 });
@@ -61,5 +61,5 @@ test('copilot renders .github/skills paths locally and ~/.copilot/skills globall
 
   const globalPaths = extractSearchScriptPaths(await renderSkillFile(config, true));
   expect(globalPaths).toHaveLength(SEARCH_COMMAND_COUNT);
-  expect(new Set(globalPaths)).toEqual(new Set(['~/.copilot/skills/ui-ux-pro-max/scripts/search.py']));
+  expect(new Set(globalPaths)).toEqual(new Set(['"$HOME/.copilot/skills/ui-ux-pro-max/scripts/search.py"']));
 });

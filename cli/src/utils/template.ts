@@ -171,7 +171,7 @@ function applyQuickReferenceVariants(content: string, includeQuickReference: boo
 
 /**
  * Render skill file content from template
- * When isGlobal=true, rewrites script paths to use ~/{root}/ prefix
+ * When isGlobal=true, rewrites script paths to use "$HOME/{root}/..."
  */
 export async function renderSkillFile(config: PlatformConfig, isGlobal = false): Promise<string> {
   // Load base template
@@ -189,7 +189,9 @@ export async function renderSkillFile(config: PlatformConfig, isGlobal = false):
   // global installs need the same path anchored at the user's home directory.
   const rootedScriptPath = `${platformRoot(config, isGlobal)}/${config.scriptPath}`
     .replace(/\/{2,}/g, '/');
-  const commandScriptPath = isGlobal ? `~/${rootedScriptPath}` : rootedScriptPath;
+  // Windows PowerShell passes `~` to python unchanged but expands "$HOME/...",
+  // as POSIX shells do; the quotes keep a home path with spaces in one piece.
+  const commandScriptPath = isGlobal ? `"$HOME/${rootedScriptPath}"` : rootedScriptPath;
 
   // Build the final content
   const frontmatter = renderFrontmatter(config.frontmatter);
