@@ -27,6 +27,9 @@ MCP servers (**playwright**, **chrome-devtools**, **shadcn**). `.claude/settings
 exactly those three in `enabledMcpjsonServers`, so they load on start without pre-approving
 every server that is ever added to `.mcp.json`. Verify with `/mcp`.
 
+The three servers are pinned to exact npm versions in `.mcp.json` so a fresh `npx`
+run cannot silently pick up an unreviewed release; bump them deliberately when needed.
+
 Servers you add yourself (such as Figma or Magic below) are not on that list and will ask for
 approval on first load. To approve each bundled server interactively instead, remove the
 `enabledMcpjsonServers` entry from `.claude/settings.json`.
@@ -83,7 +86,7 @@ Keep keys out of git — prefer `.claude/settings.local.json` or your shell env,
 ## Troubleshooting
 
 - **`/mcp` shows a server failed** — run its command manually to see the error, e.g.
-  `npx -y @playwright/mcp@latest`. Usually a Node version or network/proxy issue.
+  `npx -y @playwright/mcp@0.0.88` (the version pinned in `.mcp.json`). Usually a Node version or network/proxy issue.
 - **Audit can't find Chromium** — run `npx playwright install chromium`, or set
   `PW_EXECUTABLE_PATH` to your Chromium binary.
 - **ui-ux-pro-max command not found** — re-run `npx ui-ux-pro-max-cli init --ai claude` and
