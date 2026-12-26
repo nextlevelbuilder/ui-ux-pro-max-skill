@@ -257,6 +257,32 @@ class TestEndToEndCoherence(unittest.TestCase):
                 self.assertEqual(negated["color_mode"], "light")
                 self.assertFalse(_palette_is_dark({"Background": negated["colors"]["background"]}))
 
+    def test_negated_dark_mode_overrides_dark_product_defaults(self):
+        generator = DesignSystemGenerator()
+        cases = (
+            ("developer tool", "developer tool without dark mode"),
+            ("cybersecurity platform", "cybersecurity platform avoid dark mode"),
+            ("crypto wallet", "crypto wallet no dark mode"),
+        )
+        for product, query in cases:
+            with self.subTest(query=query):
+                default = generator.generate(product)
+                negated = generator.generate(query)
+                self.assertEqual(negated["category"], default["category"])
+                self.assertEqual(
+                    negated["source_identities"]["color"],
+                    default["source_identities"]["color"],
+                )
+                self.assertEqual(negated["colors"]["primary"], default["colors"]["primary"])
+                self.assertEqual(negated["color_mode"], "light")
+                self.assertNotEqual(negated["style"]["light_mode"], "not-recommended")
+                self.assertFalse(_palette_is_dark({"Background": negated["colors"]["background"]}))
+                self.assertGreaterEqual(
+                    _contrast_ratio(negated["colors"]["foreground"], negated["colors"]["background"]),
+                    4.5,
+                )
+                self.assertNotIn("light mode default", negated["anti_patterns"].lower())
+
 
 class TestLightResultOutputCoherence(unittest.TestCase):
     """A light result that avoids dark mode must not also call dark "supported"."""
@@ -313,8 +339,15 @@ class TestPython39Compatibility(unittest.TestCase):
 
     def test_light_mode_search_query_helper(self):
         self.assertEqual(_light_mode_search_query("OLED tool light mode"), "OLED tool")
+        self.assertEqual(_light_mode_search_query("developer tool without dark mode"), "developer tool")
+        self.assertEqual(_light_mode_search_query("crypto wallet no dark theme"), "crypto wallet")
         self.assertIsNone(_light_mode_search_query("saas dashboard"))
         self.assertIsNone(_light_mode_search_query("tool with light mode and dark mode"))
+        self.assertIsNone(_light_mode_search_query("developer tool without light mode"))
+        self.assertIsNone(
+            _light_mode_search_query("developer tool without dark mode and without light mode")
+        )
+        self.assertIsNone(_light_mode_search_query("developer tool without dark mode, night mode"))
 
     def test_runtime_scripts_avoid_unguarded_pep604_union_annotations(self):
         for script_path in sorted(SCRIPTS_DIR.glob("*.py")):
