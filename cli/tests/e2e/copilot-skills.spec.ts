@@ -30,7 +30,7 @@ async function writeLegacyPromptInstall(dir: string): Promise<void> {
   await writeFile(join(prompts, 'ui-ux-pro-max.prompt.md'), '---\nmode: agent\n---\n');
   await writeFile(join(prompts, 'ui-ux-pro-max', 'scripts', 'search.py'), '');
   await mkdir(join(prompts, 'design'));
-  await writeFile(join(prompts, 'design', 'SKILL.md'), '---\nname: design\n---\n');
+  await writeFile(join(prompts, 'design', 'SKILL.md'), '---\nname: design\nmetadata:\n  author: claudekit\n---\n');
 }
 
 test('copilot SKILL.md has the name and description frontmatter Agent Skills require', async () => {
