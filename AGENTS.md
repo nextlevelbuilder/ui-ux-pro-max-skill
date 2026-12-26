@@ -4,7 +4,7 @@ These workspace instructions guide Antigravity and Agentic AI assistants when de
 
 For Antigravity documentation on skills, rules, and customization, see:
 - [Antigravity Documentation](https://antigravity.google)
-- [Agent Skills & Rules Specification](https://docs.agentic.org)
+- [Agent Skills & Rules Specification](https://agentskills.io/specification)
 
 ---
 
