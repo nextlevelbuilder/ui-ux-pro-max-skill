@@ -263,6 +263,7 @@ function updateDesignTokens(tokens, colors) {
   // file's `brand` name belong to the user and are left as they are.
   tokens.primitive = tokens.primitive || {};
   const primitiveColors = tokens.primitive.color || {};
+  const semanticBefore = { ...tokens.semantic?.color };
 
   // Skip any role with no base hex rather than crashing on an unexpected
   // guidelines format.
@@ -319,6 +320,17 @@ function updateDesignTokens(tokens, colors) {
       "$value": `${primaryBase}1A`,
       "$type": "color"
     };
+  }
+
+  // A role without a color in the guidelines may have no scale to point to. Its
+  // tokens keep the value they had: the CSS generator writes a reference it
+  // cannot resolve as text, and browsers drop such a declaration.
+  const semanticColors = tokens.semantic?.color || {};
+  for (const [name, token] of Object.entries(semanticColors)) {
+    const role = /^\{primitive\.color\.(primary|secondary|accent)\./.exec(token.$value)?.[1];
+    if (!role || primitiveColors[role]) continue;
+    if (semanticBefore[name]) semanticColors[name] = semanticBefore[name];
+    else delete semanticColors[name];
   }
 
   return tokens;
