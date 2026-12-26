@@ -7,6 +7,7 @@ UI/UX Pro Max Core - BM25 search engine for UI/UX style guides
 import csv
 import difflib
 import re
+import unicodedata
 from pathlib import Path
 from math import log
 from collections import defaultdict
@@ -557,8 +558,8 @@ _SYNONYM_CANDIDATE_RE = re.compile(
 
 
 def _normalize(text):
-    """Apply Arabic diacritic stripping and longest-first synonym substitution at token boundaries."""
-    normalized = _ARABIC_DIACRITICS_RE.sub("", str(text))
+    """Normalize canonical equivalents before stripping Arabic diacritics and matching aliases."""
+    normalized = _ARABIC_DIACRITICS_RE.sub("", unicodedata.normalize("NFC", str(text)))
     if not _SYNONYM_CANDIDATE_RE.search(normalized):
         return normalized
     for pattern, canonical in _SYNONYM_RULES:
