@@ -75,6 +75,8 @@ jobs:
           npm test
           npm run build
 
+      # The preset stays on 9: version 10 needs conventional-changelog-writer 9, but
+      # release-notes-generator 14, the newest for Node 22, brings writer 8.
       - name: Run semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -86,5 +88,5 @@ jobs:
             -p @semantic-release/release-notes-generator \
             -p @semantic-release/npm \
             -p @semantic-release/github \
-            -p conventional-changelog-conventionalcommits \
+            -p conventional-changelog-conventionalcommits@9 \
             semantic-release
