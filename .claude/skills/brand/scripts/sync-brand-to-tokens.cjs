@@ -148,6 +148,31 @@ function findExistingTokenSources(projectRoot) {
   return [...sources];
 }
 
+const SEMANTIC_STATES = ['success', 'warning', 'error', 'info'];
+
+// Matches a "| Label | #hex |" markdown table row. Bold around the label
+// (**Label**) is optional, so this handles both the bundled starter template
+// ("| Primary Blue | #2563EB |") and bolded variants.
+const COLOR_TABLE_ROW_RE = /\|\s*\*{0,2}([^*|]+?)\*{0,2}\s*\|\s*#([A-Fa-f0-9]{6})\b/g;
+
+/**
+ * Extract the body of a markdown section (everything under its heading until
+ * the next heading of any level). Returns null when the heading is absent.
+ */
+function extractMarkdownSection(content, heading) {
+  const lines = content.split(/\r?\n/);
+  const headingRe = new RegExp(`^#{1,6}\\s+${heading}\\s*$`, 'i');
+  const start = lines.findIndex((line) => headingRe.test(line.trim()));
+  if (start === -1) return null;
+
+  const body = [];
+  for (let i = start + 1; i < lines.length; i += 1) {
+    if (/^#{1,6}\s/.test(lines[i].trim())) break;
+    body.push(lines[i]);
+  }
+  return body.join('\n');
+}
+
 /**
  * Extract color info from brand guidelines markdown
  */
@@ -158,10 +183,7 @@ function extractColorsFromMarkdown(content) {
     accent: { name: 'accent', shades: {} }
   };
 
-  // Match a "| Label | #hex |" markdown table row. Bold around the label
-  // (**Label**) is optional, so this handles both the bundled starter template
-  // ("| Primary Blue | #2563EB |") and bolded variants.
-  const rowRe = /\|\s*\*{0,2}([^*|]+?)\*{0,2}\s*\|\s*#([A-Fa-f0-9]{6})\b/g;
+  const rowRe = COLOR_TABLE_ROW_RE;
 
   // 1) Quick Reference table — hex only, no parenthesized name required.
   const quickRef = {
@@ -203,6 +225,28 @@ function extractColorsFromMarkdown(content) {
   }
 
   return colors;
+}
+
+/**
+ * Extract the optional "### Semantic Colors" table (Success / Warning / Error /
+ * Info rows). Returns an object keyed by state name with uppercase hex values,
+ * or an empty object when the section or its rows are absent.
+ */
+function extractSemanticColors(content) {
+  const semantic = {};
+  const section = extractMarkdownSection(content, 'Semantic Colors');
+  if (!section) return semantic;
+
+  for (const match of section.matchAll(COLOR_TABLE_ROW_RE)) {
+    const label = match[1].trim().toLowerCase();
+    const hex = `#${match[2].toUpperCase()}`;
+    for (const state of SEMANTIC_STATES) {
+      if (label.includes(state) && !semantic[state]) {
+        semantic[state] = hex;
+      }
+    }
+  }
+  return semantic;
 }
 
 /**
@@ -258,7 +302,10 @@ function adjustBrightness(hex, percent) {
 /**
  * Update design tokens JSON
  */
-function updateDesignTokens(tokens, colors) {
+function updateDesignTokens(tokens, colors, options = {}) {
+  const semanticColors = options.semanticColors || {};
+  const force = Boolean(options.force);
+
   // Add or replace the brand's own color scales. Other palettes and the
   // file's `brand` name belong to the user and are left as they are.
   tokens.primitive = tokens.primitive || {};
@@ -303,13 +350,39 @@ function updateDesignTokens(tokens, colors) {
     sem['accent-hover'] = { "$value": `{primitive.color.${a}.600}`, "$type": "color" };
     sem['accent-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
 
-    // Status colors (use accent for success, primary for error/info)
-    sem.success = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
-    sem['success-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
-    sem.error = { "$value": `{primitive.color.${p}.500}`, "$type": "color" };
-    sem['error-light'] = { "$value": `{primitive.color.${p}.300}`, "$type": "color" };
-    sem.info = { "$value": `{primitive.color.${s}.500}`, "$type": "color" };
-    sem['info-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
+    // Status colors: the brand's Semantic Colors table wins when a state is
+    // listed there. Otherwise keep a value that is already present unless
+    // --force was passed, and only fall back to the old palette mapping
+    // (accent=success, primary=error, secondary=info) as a last resort.
+    const statusFallbacks = {
+      success: { base: `{primitive.color.${a}.500}`, light: `{primitive.color.${a}.300}` },
+      error: { base: `{primitive.color.${p}.500}`, light: `{primitive.color.${p}.300}` },
+      info: { base: `{primitive.color.${s}.500}`, light: `{primitive.color.${s}.300}` }
+    };
+
+    for (const state of SEMANTIC_STATES) {
+      const parsed = semanticColors[state];
+      if (parsed) {
+        sem[state] = { "$value": parsed, "$type": "color" };
+        sem[`${state}-light`] = { "$value": adjustBrightness(parsed, 0.4), "$type": "color" };
+        continue;
+      }
+
+      const fallback = statusFallbacks[state];
+      if (!fallback) continue;
+
+      const entries = [
+        [state, fallback.base],
+        [`${state}-light`, fallback.light]
+      ];
+      for (const [key, value] of entries) {
+        const current = sem[key];
+        const hasValue =
+          current && typeof current.$value === 'string' && current.$value.trim() !== '';
+        if (!force && hasValue) continue;
+        sem[key] = { "$value": value, "$type": "color" };
+      }
+    }
   }
 
   // Update component references (button uses primary color with opacity)
@@ -358,10 +431,16 @@ function main() {
 
   // Extract colors
   const colors = extractColorsFromMarkdown(guidelinesContent);
+  const semanticColors = extractSemanticColors(guidelinesContent);
   console.log('📊 Extracted colors:');
   console.log(`   Primary: ${colors.primary.name} (${colors.primary.base})`);
   console.log(`   Secondary: ${colors.secondary.name} (${colors.secondary.base})`);
-  console.log(`   Accent: ${colors.accent.name} (${colors.accent.base})\n`);
+  console.log(`   Accent: ${colors.accent.name} (${colors.accent.base})`);
+  const parsedStates = SEMANTIC_STATES.filter((state) => semanticColors[state]);
+  if (parsedStates.length > 0) {
+    console.log(`   Semantic: ${parsedStates.map((state) => `${state} (${semanticColors[state]})`).join(', ')}`);
+  }
+  console.log('');
 
   // Read existing tokens
   const tokensPath = path.resolve(projectRoot, DESIGN_TOKENS_JSON);
@@ -371,7 +450,7 @@ function main() {
   }
 
   // Update tokens
-  tokens = updateDesignTokens(tokens, colors);
+  tokens = updateDesignTokens(tokens, colors, { semanticColors, force });
 
   if (dryRun) {
     console.log('📋 Would update design-tokens.json:');
@@ -404,4 +483,13 @@ function main() {
   console.log('\n✨ Brand sync complete!');
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = {
+  extractColorsFromMarkdown,
+  extractSemanticColors,
+  adjustBrightness,
+  updateDesignTokens
+};
