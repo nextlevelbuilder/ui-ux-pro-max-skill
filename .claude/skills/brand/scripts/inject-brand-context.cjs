@@ -123,11 +123,16 @@ function extractVoice(content) {
     /### Prohibited[\s\S]*?(?=###|##|$)/i
   );
   if (prohibitedMatch) {
-    const terms = prohibitedMatch[0].match(/\|\s*([^|]+)\s*\|/g);
-    if (terms) {
-      voice.prohibited = terms
-        .map((t) => t.replace(/\|/g, "").trim())
-        .filter((t) => t && !t.includes("Avoid") && !t.includes("---"));
+    for (const line of prohibitedMatch[0].split(/\r?\n/)) {
+      if (!line.trim().startsWith("|")) continue;
+      const cells = line.trim().split("|").slice(1, -1).map((cell) => cell.trim());
+      if (cells.length === 0) continue;
+      // Skip the markdown alignment row, including :--- / ---: / :---: markers.
+      if (cells.every((cell) => /^:?-{3,}:?$/.test(cell))) continue;
+      // Only the first (Avoid) column holds terms; the Reason column is prose.
+      const first = cells[0].replace(/^\*\*|\*\*$/g, "").trim();
+      if (!first || /^avoid$/i.test(first)) continue;
+      voice.prohibited.push(first);
     }
   }
 
