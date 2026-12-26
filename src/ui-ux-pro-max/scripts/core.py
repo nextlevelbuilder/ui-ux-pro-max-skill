@@ -1198,6 +1198,12 @@ def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False, rtl=N
     return out
 
 
+# What a bare number after a framework name counts, as in "react 3 step form"
+_COUNTED_NOUN = re.compile(
+    r"[\s-]*(?:col(?:umn)?|row|step|card|tab|pane|panel|way|factor)s?\b"
+)
+
+
 def _stack_query_requests_legacy(query, stack):
     """Whether a stack query explicitly targets an older framework generation."""
     normalized = _normalize(str(query or "").casefold())
@@ -1215,6 +1221,9 @@ def _stack_query_requests_legacy(query, stack):
         requested_versions = [
             tuple(int(value) for value in match.groups() if value is not None)
             for match in matches
+            # "tailwind 3 column grid" counts columns; "tailwind v3 column" is a version
+            if not (re.search(r"(?<!version)\s(?:\d|1[0-2])\s*$", match.group())
+                    and _COUNTED_NOUN.match(normalized, match.end()))
         ]
         if stack == "threejs":
             requested_versions.extend(
