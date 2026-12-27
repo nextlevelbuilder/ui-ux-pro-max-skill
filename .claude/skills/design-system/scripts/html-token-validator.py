@@ -150,8 +150,12 @@ def get_context(content: str, pos: int, chars: int = 100) -> str:
 
 def get_declaration(content: str, pos: int) -> str:
     """Get the CSS declaration (property: value) around a match position."""
-    start = max(content.rfind(char, 0, pos) for char in ';{}') + 1
-    return re.split(r'[;}]', content[start:], maxsplit=1)[0]
+    # Blank out comments, strings and unquoted urls: a ; in there ends nothing
+    masked = re.sub(
+        r"""/\*.*?\*/|"[^"\n]*"|'[^'\n]*'|url\([^"')]*\)""",
+        lambda match: ' ' * len(match.group()), content, flags=re.DOTALL)
+    start = max(masked.rfind(char, 0, pos) for char in ';{}') + 1
+    return content[start:pos + len(re.split(r'[;}]', masked[pos:], maxsplit=1)[0])]
 
 
 class _StyleParser(HTMLParser):

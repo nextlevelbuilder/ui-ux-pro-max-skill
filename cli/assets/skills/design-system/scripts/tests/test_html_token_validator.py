@@ -146,3 +146,19 @@ def test_overlay_in_the_same_declaration_as_an_external_image_passes():
     )
     html = f'<link rel="stylesheet" href="design-tokens.css"><style>{css}</style>'
     assert validator.validate_html(html, Path("slide.html")).errors == []
+
+
+@pytest.mark.parametrize("value", [
+    "url('https://images.pexels.com/p.jpg;v=1') #FF0000",
+    "url(https://images.pexels.com/p.jpg;v=1) #FF0000",
+    "#FF0000 url(data:image/png;base64,AAAA), url('https://images.pexels.com/p.jpg')",
+])
+def test_semicolon_inside_a_url_does_not_end_the_declaration(value):
+    def errors(css):
+        html = f'<link rel="stylesheet" href="design-tokens.css"><style>{css}</style>'
+        return validator.validate_html(html, Path("slide.html")).errors
+
+    # The apostrophe in the comment must not be read as the start of a string
+    css = f"/* don't */ .hero {{ background: {value}; "
+    assert errors(css + "}") == []
+    assert any("#00FF00" in e for e in errors(css + "color: #00FF00; content: 'x'; }"))
