@@ -53,6 +53,13 @@ export function isValidSemver(version: string): boolean {
   return parseSemver(version) !== undefined;
 }
 
+// Valid numeric identifiers have no leading zeros. Compare digits without losing precision.
+function compareNumericIdentifiers(a: string, b: string): number {
+  if (a.length !== b.length) return a.length < b.length ? -1 : 1;
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 /**
  * Compare two SemVer strings (`> 0` if `a > b`, `< 0` if `a < b`, `0` if equal).
  */
@@ -64,8 +71,8 @@ export function compareSemver(a: string, b: string): number {
   }
 
   for (const key of ['major', 'minor', 'patch'] as const) {
-    const diff = Number(matchA[key]) - Number(matchB[key]);
-    if (diff !== 0) return diff > 0 ? 1 : -1;
+    const diff = compareNumericIdentifiers(matchA[key], matchB[key]);
+    if (diff !== 0) return diff;
   }
 
   const preA = matchA.prerelease;
@@ -85,8 +92,8 @@ export function compareSemver(a: string, b: string): number {
     const isNumA = /^\d+$/.test(partA);
     const isNumB = /^\d+$/.test(partB);
     if (isNumA && isNumB) {
-      const numDiff = Number(partA) - Number(partB);
-      if (numDiff !== 0) return numDiff > 0 ? 1 : -1;
+      const numDiff = compareNumericIdentifiers(partA, partB);
+      if (numDiff !== 0) return numDiff;
     } else if (isNumA !== isNumB) {
       return isNumA ? -1 : 1;
     } else if (partA !== partB) {

@@ -169,6 +169,17 @@ test('compareSemver orders older, equal, newer, and prerelease versions correctl
   expect(() => compareSemver('01.2.3', '1.2.3')).toThrow(/Invalid SemVer/i);
 });
 
+test('compareSemver keeps adjacent large numeric identifiers distinct', () => {
+  const earlier = '20261227010101000';
+  const later = '20261227010101001';
+  for (const prefix of ['2.5.', '2.5.0-nightly.']) {
+    expect(compareSemver(prefix + earlier, prefix + later)).toBeLessThan(0);
+    expect(compareSemver(prefix + later, prefix + earlier)).toBeGreaterThan(0);
+    expect(compareSemver(prefix + earlier, prefix + earlier)).toBe(0);
+  }
+  expect(compareSemver('2.5.0+' + earlier, '2.5.0+' + later)).toBe(0);
+});
+
 test('SemVer identifiers must be nonempty and numeric prereleases cannot have leading zeros', () => {
   for (const version of ['2.5.0-rc.01', '2.5.0-.rc', '2.5.0-rc..1', '2.5.0+build.', '2.5.0+x..y']) {
     expect(isValidSemver(version), version).toBe(false);
