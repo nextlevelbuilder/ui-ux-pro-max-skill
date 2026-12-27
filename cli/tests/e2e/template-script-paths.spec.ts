@@ -63,3 +63,21 @@ test('copilot renders .github/skills paths locally and ~/.copilot/skills globall
   expect(globalPaths).toHaveLength(SEARCH_COMMAND_COUNT);
   expect(new Set(globalPaths)).toEqual(new Set(['~/.copilot/skills/ui-ux-pro-max/scripts/search.py']));
 });
+
+for (const [platform, localRoot, globalRoot] of [
+  ['windsurf', '.windsurf', '.codeium/windsurf'],
+  ['opencode', '.opencode', '.config/opencode'],
+]) {
+  test(`${platform} renders ${localRoot}/skills paths locally and ~/${globalRoot}/skills globally`, async () => {
+    delete process.env.XDG_CONFIG_HOME;
+    const config = await loadPlatformConfig(platform);
+
+    const localPaths = extractSearchScriptPaths(await renderSkillFile(config));
+    expect(localPaths).toHaveLength(SEARCH_COMMAND_COUNT);
+    expect(new Set(localPaths)).toEqual(new Set([`${localRoot}/skills/ui-ux-pro-max/scripts/search.py`]));
+
+    const globalPaths = extractSearchScriptPaths(await renderSkillFile(config, true));
+    expect(globalPaths).toHaveLength(SEARCH_COMMAND_COUNT);
+    expect(new Set(globalPaths)).toEqual(new Set([`~/${globalRoot}/skills/ui-ux-pro-max/scripts/search.py`]));
+  });
+}
