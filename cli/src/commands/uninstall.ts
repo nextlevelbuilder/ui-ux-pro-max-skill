@@ -102,7 +102,7 @@ export async function uninstallCommand(options: UninstallOptions): Promise<void>
   const locationLabel = isGlobal ? '~/ (global)' : process.cwd();
 
   let aiType = options.ai;
-  const { detected: initialDetected } = detectAIType(baseDir);
+  const { detected: initialDetected } = detectAIType(baseDir, isGlobal);
 
   // Auto-detect or prompt for AI type
   if (!aiType) {

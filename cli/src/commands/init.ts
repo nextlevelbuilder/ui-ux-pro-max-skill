@@ -6,7 +6,7 @@ import chalk from 'chalk';
 import ora from 'ora';
 import prompts from 'prompts';
 import type { AIType } from '../types/index.js';
-import { AI_TYPES } from '../types/index.js';
+import { AI_TYPES, supportsScope } from '../types/index.js';
 import { copyFolders, installFromZip, createTempDir, cleanup } from '../utils/extract.js';
 import {
   generatePlatformFiles,
@@ -148,7 +148,9 @@ export async function initCommand(
 
   // Auto-detect or prompt for AI type
   if (!aiType) {
-    const { detected, suggested } = detectAIType(isGlobal && !options.legacy ? homedir() : cwd);
+    const globalScope = isGlobal && !options.legacy;
+    const choices = AI_TYPES.filter(type => supportsScope(type, globalScope));
+    const { detected, suggested } = detectAIType(globalScope ? homedir() : cwd, globalScope);
 
     if (detected.length > 0) {
       logger.info(`Detected: ${detected.map(t => chalk.cyan(t)).join(', ')}`);
@@ -158,11 +160,11 @@ export async function initCommand(
       type: 'select',
       name: 'aiType',
       message: 'Select AI assistant to install for:',
-      choices: AI_TYPES.map(type => ({
+      choices: choices.map(type => ({
         title: getAITypeDescription(type),
         value: type,
       })),
-      initial: suggested ? AI_TYPES.indexOf(suggested) : 0,
+      initial: suggested ? choices.indexOf(suggested) : 0,
     });
 
     if (!response.aiType) {

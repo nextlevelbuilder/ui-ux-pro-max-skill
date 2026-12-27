@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, mkdir, writeFile, cp, access, readdir, lstat, realpath, rm } from 'node:fs/promises';
 import { join, dirname, resolve } from 'node:path';
+import { supportsScope } from '../types/index.js';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
@@ -85,6 +86,7 @@ const AI_TO_PLATFORM: Record<string, string> = {
   amazonq: 'amazonq',
   openclaw: 'openclaw',
   autoclaw: 'autoclaw',
+  rovo: 'rovo',
   universal: 'universal',
 };
 
@@ -431,6 +433,7 @@ export async function findInstalledPlatforms(targetDir: string, isGlobal = false
   const installed = new Map<string, string>();
 
   for (const [aiType, config] of await loadAllPlatformConfigs()) {
+    if (!supportsScope(aiType, isGlobal)) continue;
     const { baseDir, skillFilePath } = resolveInstallPaths(config, targetDir, isGlobal);
     const legacyFiles = LEGACY_LAYOUTS[aiType]?.skillFiles ?? [];
     const candidates = [skillFilePath, ...legacyFiles.map(file => join(baseDir, file))];
@@ -555,6 +558,7 @@ export async function planAllPlatformInstallActions(
   const generatedSkillFiles = new Set<string>();
 
   for (const aiType of Object.keys(AI_TO_PLATFORM)) {
+    if (!supportsScope(aiType, isGlobal)) continue;
     try {
       const config = await loadPlatformConfig(aiType);
       const skillFile = join(
@@ -601,6 +605,7 @@ export async function generateAllPlatformFiles(targetDir: string, isGlobal = fal
   const failures: PlatformInstallFailure[] = [];
 
   for (const aiType of Object.keys(AI_TO_PLATFORM)) {
+    if (!supportsScope(aiType, isGlobal)) continue;
     try {
       const config = await loadPlatformConfig(aiType);
       const skillFile = join(
