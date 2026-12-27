@@ -383,6 +383,28 @@ class TestPersistence(unittest.TestCase):
         self.assertEqual(first, safe_slug("a" * 300 + " one"))
         self.assertEqual(safe_slug("My App!"), "my-app")
 
+    def test_persisted_files_cite_the_paths_they_were_saved_to(self):
+        """MASTER.md and page overrides must cite the real per-project folder."""
+        with tempfile.TemporaryDirectory() as tmp:
+            result = generate_design_system(
+                "saas dashboard", "Ops Console", persist=True, page="Billing", output_dir=tmp
+            )
+            self.assertEqual(result["persistence"]["status"], "success")
+            slug_dir = Path(tmp) / "design-system" / "ops-console"
+            master = slug_dir / "MASTER.md"
+            page = slug_dir / "pages" / "billing.md"
+            self.assertTrue(master.exists())
+            self.assertTrue(page.exists())
+
+            self.assertIn(
+                f"design-system/ops-console/pages/[page-name].md",
+                master.read_text(encoding="utf-8"),
+            )
+            self.assertIn(
+                "design-system/ops-console/MASTER.md",
+                page.read_text(encoding="utf-8"),
+            )
+
 
 class TestReasoningMatch(unittest.TestCase):
     def test_known_category_matches_exactly(self):
