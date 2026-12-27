@@ -49,11 +49,17 @@ class TestCjkProductSearchAliases(unittest.TestCase):
 
     def test_ecommerce_alias_still_matches_valid_chinese_compounds(self):
         for query in ("电商网站", "電商網站", "跨境电商", "跨境電商",
+                      "网购", "家電網購平台", "购物网站", "購物網站", "官網購物車",
                       "提供电商服务", "提供電商服務"):
             with self.subTest(query=query):
                 result = search(query, domain="product")
                 self.assertGreater(result["count"], 0)
                 self.assertEqual(result["results"][0]["Product Type"], "E-commerce")
+
+    def test_shopping_alias_does_not_cross_word_boundaries(self):
+        for query in ("银行官网购汇", "銀行官網購匯", "国家电网购电记录"):
+            with self.subTest(query=query):
+                self.assertNotIn("ecommerce", _normalize(query))
 
     def test_auto_domain_routing_handles_cjk_product_queries(self):
         self.assertEqual(detect_domain("电商"), "product")
