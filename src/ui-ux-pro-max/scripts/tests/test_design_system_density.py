@@ -63,11 +63,23 @@ class TestDensityAndAppShellCoherence(unittest.TestCase):
                 self.assertNotIn("backdrop blur", result["key_effects"].lower())
 
     def test_high_density_dial_constrains_style_and_pattern(self):
-        result = self.generator.generate("inventory tracker", density=7)
+        result = self.generator.generate("inventory tracker", density=8)
         self.assertIn("app shell", result["pattern"]["name"].lower())
         self.assertNotIn("hero", result["pattern"]["sections"].lower())
         self.assertNotIn("glassmorphism", result["style"]["name"].lower())
         self.assertNotIn("backdrop blur", result["key_effects"].lower())
+
+    def test_standard_density_7_matches_its_label_and_keeps_curated_pattern(self):
+        """Density 7 is labelled Standard, so it must not trigger the Dense tier (#697)."""
+        result = self.generator.generate("inventory tracker", density=7)
+
+        self.assertEqual(result["dials"]["density"], 7)
+        self.assertEqual(result["dials"]["density_label"], "Standard")
+        self.assertNotIn("app shell", result["pattern"]["name"].lower())
+
+        dense = self.generator.generate("inventory tracker", density=8)
+        self.assertEqual(dense["dials"]["density_label"], "Dense / Dashboard")
+        self.assertIn("app shell", dense["pattern"]["name"].lower())
 
     def test_marketing_landing_query_without_high_density_keeps_landing_pattern(self):
         result = self.generator.generate("SaaS product marketing landing page")
