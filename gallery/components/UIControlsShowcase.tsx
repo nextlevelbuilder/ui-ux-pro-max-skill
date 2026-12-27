@@ -1,6 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import {
+  isReadableOn,
+  labelColorOn,
+  previewBackground,
+} from "../lib/previewColors";
 
 interface UIControlsShowcaseProps {
   accentColor: string;
@@ -36,9 +41,10 @@ export function UIControlsShowcase({
   const [radio, setRadio] = useState<"a" | "b">("a");
   const [slider, setSlider] = useState(65);
 
-  const bg = isDark ? "#1a1a2e" : "#ffffff";
+  const bg = previewBackground(isDark);
   const textPrimary = isDark ? "#f1f5f9" : "#1e293b";
   const textSecondary = isDark ? "#94a3b8" : "#64748b";
+  const accentText = isReadableOn(accentColor, bg) ? accentColor : textPrimary;
   const surfaceBg = isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.03)";
   const borderColor = isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)";
   const halfRadius = `calc(${borderRadius} / 2)`;
@@ -71,7 +77,7 @@ export function UIControlsShowcase({
           <button
             style={{
               background: accentColor,
-              color: "#fff",
+              color: labelColorOn(accentColor),
               border: "none",
               borderRadius: halfRadius,
               padding: "8px 16px",
@@ -87,7 +93,7 @@ export function UIControlsShowcase({
           <button
             style={{
               background: secondaryColor,
-              color: "#fff",
+              color: labelColorOn(secondaryColor),
               border: "none",
               borderRadius: halfRadius,
               padding: "8px 16px",
@@ -102,7 +108,7 @@ export function UIControlsShowcase({
           <button
             style={{
               background: "transparent",
-              color: accentColor,
+              color: accentText,
               border: `1.5px solid ${accentColor}`,
               borderRadius: halfRadius,
               padding: "8px 16px",
@@ -271,7 +277,7 @@ export function UIControlsShowcase({
               key={tag}
               style={{
                 background: `${accentColor}22`,
-                color: accentColor,
+                color: accentText,
                 padding: "3px 10px",
                 borderRadius: "999px",
                 fontSize: "11px",
@@ -298,7 +304,7 @@ export function UIControlsShowcase({
             }}
           >
             <span>0</span>
-            <span style={{ color: accentColor, fontWeight: 600 }}>
+            <span style={{ color: accentText, fontWeight: 600 }}>
               {slider}
             </span>
             <span>100</span>
@@ -334,7 +340,7 @@ export function UIControlsShowcase({
           <NavIcon
             label="Home"
             active
-            accentColor={accentColor}
+            accentColor={accentText}
             textSecondary={textSecondary}
             d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4"
           />
@@ -493,7 +499,7 @@ function CheckboxItem({
             height="12"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#fff"
+            stroke={labelColorOn(accentColor)}
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
