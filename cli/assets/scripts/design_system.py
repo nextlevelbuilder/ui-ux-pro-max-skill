@@ -27,7 +27,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
-from core import search, DATA_DIR
+from core import CHINESE_SCRIPT_NAMES, DATA_DIR, search
 from reasoning_contract import apply_decision_rules, parse_decision_rules
 
 # Force UTF-8 for stdout/stderr to handle emojis/box-drawing chars on Windows (cp1252 default)
@@ -66,12 +66,17 @@ _CHINESE_TYPOGRAPHY = {"hant": "Chinese Traditional", "hans": "Chinese Simplifie
 def _infer_chinese_lang(text: str):
     """Return zh-Hant, zh-Hans or zh for Chinese text, None otherwise.
 
-    Japanese (kana) and Korean (hangul) text is left alone. When both scripts
-    are equally represented, or only shared characters appear, returns "zh".
+    Leave kana and hangul alone. Prefer a single named Chinese script, then
+    count distinctive characters and return "zh" on a tie.
     """
     text = str(text or "")
     if not _HAN_RE.search(text) or _KANA_HANGUL_RE.search(text):
         return None
+    requested = [tag for tag, names in CHINESE_SCRIPT_NAMES.items()
+                 if any(name in text for name in names)]
+    if len(requested) == 1:
+        return requested[0]
+
     hant = sum(1 for ch in text if ch in _HANT_ONLY_CHARS)
     hans = sum(1 for ch in text if ch in _HANS_ONLY_CHARS)
     if hant > hans:
@@ -763,6 +768,12 @@ class DesignSystemGenerator:
         light_mode_query = _light_mode_search_query(query)
         explicit_light = light_mode_query is not None
         search_query = light_mode_query if explicit_light else _strip_negated_dark(query)
+
+        # Resolve the locale from the original prompt below. Otherwise the
+        # "traditional" in the font alias can rank Traditional Finance above SaaS.
+        for names in CHINESE_SCRIPT_NAMES.values():
+            for name in names:
+                search_query = search_query.replace(name, " ")
 
         # Step 1: First search product to get category
         product_result = search(search_query, "product", 1)

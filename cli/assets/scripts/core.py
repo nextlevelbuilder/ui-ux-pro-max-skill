@@ -257,6 +257,12 @@ _STOPWORDS = {
     "do", "be", "we", "it", "as", "the", "and", "for", "are", "was",
 }
 
+# The script requested by a label can differ from the script used to write it.
+CHINESE_SCRIPT_NAMES = {
+    "zh-Hant": ("繁體中文", "正體中文", "繁体中文"),
+    "zh-Hans": ("简体中文", "簡體中文"),
+}
+
 # Query/corpus normalization so common spelling variants match each other.
 # Keep this a plain dict (stdlib only, no fuzzy-matching dependency).
 _SYNONYMS = {
@@ -377,11 +383,8 @@ _SYNONYMS = {
     "專案管理": "productivity project task workflow",
     "知識庫": "knowledge base documentation",
     # Script names, so "繁體中文網站" / "简体中文" reach the Chinese font pairings
-    "繁體中文": "chinese traditional",
-    "正體中文": "chinese traditional",
-    "繁体中文": "chinese traditional",
-    "简体中文": "chinese simplified",
-    "簡體中文": "chinese simplified",
+    **dict.fromkeys(CHINESE_SCRIPT_NAMES["zh-Hant"], "chinese traditional"),
+    **dict.fromkeys(CHINESE_SCRIPT_NAMES["zh-Hans"], "chinese simplified"),
     "ecサイト": "ecommerce store shopping retail",
     "ネットショップ": "ecommerce store shopping retail",
     "通販": "ecommerce store shopping retail",
