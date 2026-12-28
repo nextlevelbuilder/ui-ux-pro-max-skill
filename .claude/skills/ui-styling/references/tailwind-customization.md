@@ -275,6 +275,16 @@ Extract repeated utility patterns:
 
 ## Plugins
 
+Tailwind CSS v4 does not load `tailwind.config.js` or `.ts` by itself. In a v4 project, the config examples below need this line in the main CSS file, with a path relative to that file:
+
+```css
+/* src/index.css */
+@import "tailwindcss";
+@config "../tailwind.config.js";
+```
+
+The `safelist` option is the exception: v4 does not support it. Use `@source inline()` (v4.1 or later) in the CSS file instead.
+
 ### Official Plugins
 
 ```bash
