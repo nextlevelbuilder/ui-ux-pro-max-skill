@@ -436,9 +436,14 @@ export async function findInstalledPlatforms(targetDir: string, isGlobal = false
     const candidates = [skillFilePath, ...legacyFiles.map(file => join(baseDir, file))];
     if (!candidates.some(path => existsSync(path))) continue;
 
-    // Several platforms share .agents/skills. Prefer the one that inlines the
-    // Quick Reference (codex), so a refresh never drops it.
-    if (!installed.has(skillFilePath) || config.sections.quickReference) {
+    // Several platforms share .agents/skills, and only codex inlines the Quick
+    // Reference. Pick it only if the installed file has that section, so a
+    // refresh neither drops it nor adds it for the others.
+    if (
+      !installed.has(skillFilePath) ||
+      (config.sections.quickReference &&
+        (await readFile(skillFilePath, 'utf-8')).includes('## Quick Reference'))
+    ) {
       installed.set(skillFilePath, aiType);
     }
   }
