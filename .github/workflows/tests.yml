@@ -20,6 +20,8 @@ on:
       - 'scripts/refresh-google-fonts.py'
       - 'scripts/refresh-icon-catalog.py'
       - 'scripts/relevance_metrics.py'
+      - 'scripts/sync-release-version.mjs'
+      - 'scripts/tests/*.mjs'
       - 'scripts/validate-agent-guide.py'
       - 'src/ui-ux-pro-max/data/**'
       - 'src/ui-ux-pro-max/scripts/**'
@@ -54,6 +56,9 @@ jobs:
 
       - name: Run skill regression tests
         run: python3 -m pytest .claude/skills -v
+
+      - name: Run release tooling tests
+        run: node --test scripts/tests/*.mjs
 
       - name: Install Playwright deps
         working-directory: cli
