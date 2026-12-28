@@ -127,8 +127,8 @@ shadcn/ui uses CSS variables for theming. Variables defined in `globals.css`:
   --muted-foreground: hsl(215 20.2% 65.1%);
   --accent: hsl(217.2 32.6% 17.5%);
   --accent-foreground: hsl(210 40% 98%);
-  --destructive: hsl(0 62.8% 30.6%);
-  --destructive-foreground: hsl(210 40% 98%);
+  --destructive: hsl(0 90.6% 70.8%);  /* current components also use it as a text color */
+  --destructive-foreground: hsl(222.2 47.4% 11.2%);
   --border: hsl(217.2 32.6% 17.5%);
   --input: hsl(217.2 32.6% 17.5%);
   --ring: hsl(212.7 26.8% 83.9%);
