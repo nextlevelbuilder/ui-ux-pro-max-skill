@@ -397,6 +397,41 @@ class TestReasoningMatch(unittest.TestCase):
         self.assertIsInstance(rule, dict)
 
 
+class TestTypographyMatch(unittest.TestCase):
+    def _pairing(self, query):
+        return DesignSystemGenerator().generate(query)["source_identities"]["typography"]
+
+    def test_travel_requests_get_a_modern_friendly_pairing(self):
+        for query in ("travel agency website", "tourism website", "agência de viagens"):
+            with self.subTest(query=query):
+                self.assertEqual(self._pairing(query), "Modern Professional")
+
+    def test_market_requests_do_not_get_a_language_pairing(self):
+        language_pairings = {
+            "Arabic Elegant", "Chinese Simplified", "Chinese Traditional", "Hebrew Modern",
+        }
+        for query in ("stock market dashboard", "job market app",
+                      "florist market website", "florist markets"):
+            with self.subTest(query=query):
+                self.assertNotIn(self._pairing(query), language_pairings)
+
+    def test_requests_that_name_a_language_or_region_keep_its_pairing(self):
+        cases = {
+            "arabic travel agency": "Arabic Elegant",
+            "japanese travel agency": "Japanese Elegant",
+            "thai website": "Thai Modern",
+            "website for the chinese market": "Chinese Simplified",
+            "website for the china market": "Chinese Simplified",
+            "website for the hong kong market": "Chinese Traditional",
+            "landing page for the israeli market": "Hebrew Modern",
+            "website for the middle east market": "Arabic Elegant",
+            "website for the middle eastern market": "Arabic Elegant",
+        }
+        for query, expected in cases.items():
+            with self.subTest(query=query):
+                self.assertEqual(self._pairing(query), expected)
+
+
 class TestDiagnosticsContracts(unittest.TestCase):
     def test_diagnostics_opt_in_is_additive_for_domain_search(self):
         baseline = search("minimalism", domain="style", max_results=1)
