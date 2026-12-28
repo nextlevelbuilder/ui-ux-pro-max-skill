@@ -57,6 +57,59 @@ class StarterColorsTest(unittest.TestCase):
 
 
 class ReferenceTest(unittest.TestCase):
+    def test_references_inside_a_longer_value(self):
+        tokens = {
+            "primitive": {
+                "color": {
+                    "blue": {"$value": "#2563EB"},
+                    "gray": {"$value": "#E5E7EB"},
+                    "slate": {"$value": "#1F2937"},
+                },
+                "spacing": {"none": {"$value": 0}, "2": {"$value": "0.5rem"}},
+                "font": {"symbol": {"$value": "'A$&B'"}},
+            },
+            "semantic": {
+                "color": {
+                    "primary": {"$value": "{primitive.color.blue}"},
+                    "border": {"$value": "{primitive.color.gray}"},
+                },
+                "outline": {"$value": "1px solid {semantic.color.border}"},
+            },
+            "component": {
+                "input": {"padding": {"$value": "{primitive.spacing.none} {primitive.spacing.2}"}},
+                "card": {
+                    "border": {"$value": "{semantic.outline}"},
+                    "shadow": {"$value": "0 0 0 3px {semantic.color.primary}, 0 1px 2px #000"},
+                },
+                "hero": {"bg": {"$value": "linear-gradient({semantic.color.primary}, {semantic.color.border})"}},
+                "text": {"font": {"$value": "{primitive.font.symbol}, serif"}},
+                "typo": {"border": {"$value": "1px solid {semantic.color.missing}"}},
+            },
+            "dark": {"semantic": {"color": {"border": {"$value": "{primitive.color.slate}"}}}},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "tokens.json"
+            config.write_text(json.dumps(tokens), encoding="utf-8")
+            css = subprocess.check_output(
+                ["node", str(SKILL / "scripts/generate-tokens.cjs"), "--config", str(config)],
+                encoding="utf-8",
+            )
+        light, _, dark = css.partition("/* === DARK MODE === */")
+        for scope, block, name, value in [
+            ("light", light, "--input-padding", "0 0.5rem"),
+            ("light", light, "--card-border", "1px solid #E5E7EB"),
+            ("light", light, "--card-shadow", "0 0 0 3px #2563EB, 0 1px 2px #000"),
+            ("light", light, "--hero-bg", "linear-gradient(#2563EB, #E5E7EB)"),
+            ("light", light, "--text-font", "'A$&B', serif"),
+            # An unknown reference stays as written.
+            ("light", light, "--typo-border", "1px solid {semantic.color.missing}"),
+            ("dark", dark, "--card-border", "1px solid #1F2937"),
+            ("dark", dark, "--hero-bg", "linear-gradient(#2563EB, #1F2937)"),
+        ]:
+            with self.subTest(scope=scope, token=name):
+                self.assertIn(f"  {name}: {value};\n", block)
+        self.assertNotIn("--card-shadow", dark)
+
     def test_reference_to_a_zero_or_empty_value(self):
         # A numeric 0 and "" are values like any other: a reference to them,
         # in the light or the dark theme, must not print the token object.
