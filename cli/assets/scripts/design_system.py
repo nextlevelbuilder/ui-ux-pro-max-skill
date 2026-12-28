@@ -62,6 +62,22 @@ _KANA_HANGUL_RE = re.compile(r"[\u3040-\u30ff\uac00-\ud7af]")
 # Font pairing rows in typography.csv used for each Chinese script.
 _CHINESE_TYPOGRAPHY = {"hant": "Chinese Traditional", "hans": "Chinese Simplified"}
 
+# The same for other languages, by primary language subtag.
+_LANGUAGE_TYPOGRAPHY = {
+    "ar": "Arabic Elegant",
+    "fa": "Arabic Elegant",
+    "ps": "Arabic Elegant",
+    "ur": "Arabic Elegant",
+    "he": "Hebrew Modern",
+    "yi": "Hebrew Modern",
+    "ja": "Japanese Elegant",
+    "ko": "Korean Modern",
+    "th": "Thai Modern",
+}
+
+# Language of a left-to-right letter, by the first word of its Unicode name.
+_SCRIPT_LANGUAGES = {"HIRAGANA": "ja", "KATAKANA": "ja", "HANGUL": "ko", "THAI": "th"}
+
 
 def _infer_chinese_lang(text: str):
     """Return zh-Hant, zh-Hans or zh for Chinese text, None otherwise.
@@ -116,6 +132,11 @@ def resolve_preview_locale(text: str, lang: str = None, direction: str = None) -
         else:
             inferred_lang = "und"
         return inferred_lang, direction or "rtl"
+
+    for character in text:
+        script = unicodedata.name(character, "").split(" ")[0]
+        if character.isalpha() and script in _SCRIPT_LANGUAGES:
+            return _SCRIPT_LANGUAGES[script], direction or "ltr"
 
     chinese_lang = _infer_chinese_lang(text)
     if chinese_lang:
@@ -831,11 +852,13 @@ class DesignSystemGenerator:
         preview_lang, preview_direction = resolve_preview_locale(query, lang=lang)
         if not (lang and str(lang).strip()) and not ui_direction and preview_lang == "en" and project_name:
             preview_lang, preview_direction = resolve_preview_locale(project_name)
-        # A Chinese UI needs CJK fonts; the mood-ranked Latin pairing cannot render it.
-        chinese_script = _chinese_script(preview_lang)
-        if chinese_script:
-            best_typography = self._typography_row(
-                _CHINESE_TYPOGRAPHY[chinese_script]) or best_typography
+        # These languages need fonts with their letters; the mood-ranked pairing is a Latin one.
+        script_pairing = (
+            _CHINESE_TYPOGRAPHY.get(_chinese_script(preview_lang))
+            or _LANGUAGE_TYPOGRAPHY.get(preview_lang.split("-")[0].lower())
+        )
+        if script_pairing:
+            best_typography = self._typography_row(script_pairing) or best_typography
         best_landing = next(
             (row for row in landing_results
              if row.get("Pattern Name") == reasoning.get("pattern")),
