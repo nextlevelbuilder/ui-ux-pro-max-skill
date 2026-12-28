@@ -97,62 +97,76 @@ if (localStorage.theme === 'dark' ||
 shadcn/ui uses CSS variables for theming. Variables defined in `globals.css`:
 
 ```css
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --radius: 0.5rem;
-  }
+:root {
+  --background: hsl(0 0% 100%);
+  --foreground: hsl(222.2 84% 4.9%);
+  --primary: hsl(222.2 47.4% 11.2%);
+  --primary-foreground: hsl(210 40% 98%);
+  --secondary: hsl(210 40% 96.1%);
+  --secondary-foreground: hsl(222.2 47.4% 11.2%);
+  --muted: hsl(210 40% 96.1%);
+  --muted-foreground: hsl(215.4 16.3% 46.9%);
+  --accent: hsl(210 40% 96.1%);
+  --accent-foreground: hsl(222.2 47.4% 11.2%);
+  --destructive: hsl(0 84.2% 60.2%);
+  --destructive-foreground: hsl(210 40% 98%);
+  --border: hsl(214.3 31.8% 91.4%);
+  --input: hsl(214.3 31.8% 91.4%);
+  --ring: hsl(222.2 84% 4.9%);
+  --radius: 0.5rem;
+}
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-  }
+.dark {
+  --background: hsl(222.2 84% 4.9%);
+  --foreground: hsl(210 40% 98%);
+  --primary: hsl(210 40% 98%);
+  --primary-foreground: hsl(222.2 47.4% 11.2%);
+  --secondary: hsl(217.2 32.6% 17.5%);
+  --secondary-foreground: hsl(210 40% 98%);
+  --muted: hsl(217.2 32.6% 17.5%);
+  --muted-foreground: hsl(215 20.2% 65.1%);
+  --accent: hsl(217.2 32.6% 17.5%);
+  --accent-foreground: hsl(210 40% 98%);
+  --destructive: hsl(0 62.8% 30.6%);
+  --destructive-foreground: hsl(210 40% 98%);
+  --border: hsl(217.2 32.6% 17.5%);
+  --input: hsl(217.2 32.6% 17.5%);
+  --ring: hsl(212.7 26.8% 83.9%);
 }
 ```
 
+`npx shadcn@latest init` also writes variables for cards, popovers, charts and the sidebar. Edit the generated values in place; do not replace the whole block with this shorter one.
+
 ### Color Format
 
-Values use HSL format without `hsl()` wrapper for better opacity control:
+Write complete colors: `hsl()`, `oklch()` or hex. Projects made by the current `init` use Tailwind v4 and take the variable itself as the color, so bare numbers such as `222.2 47.4% 11.2%` leave the element without a color:
 ```css
---primary: 222.2 47.4% 11.2%;  /* H S L */
+--primary: hsl(222.2 47.4% 11.2%);
 ```
 
-Usage in Tailwind:
+Usage in CSS (in classes, `bg-primary/50` sets the opacity):
 ```css
-background: hsl(var(--primary));
-background: hsl(var(--primary) / 0.5);  /* 50% opacity */
+background: var(--primary);
 ```
+
+**Tailwind v3 only:** if `tailwind.config.ts` wraps the variables as `hsl(var(--primary))`, keep bare numbers in the variables and leave out `hsl()` around the values on this page.
 
 ## Tailwind Configuration
 
-Map CSS variables to Tailwind utilities:
+Map CSS variables to Tailwind utilities.
+
+**Tailwind v4:** `init` writes this mapping into `globals.css`. Add one `--color-*` line for every variable you add:
+
+```css
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+}
+```
+
+**Tailwind v3 only** (variables hold bare numbers):
 
 ```ts
 // tailwind.config.ts
@@ -205,13 +219,13 @@ Change colors by modifying CSS variables in `globals.css`:
 
 ```css
 :root {
-  --primary: 262.1 83.3% 57.8%;  /* Purple */
-  --primary-foreground: 210 20% 98%;
+  --primary: hsl(262.1 83.3% 57.8%);  /* Purple */
+  --primary-foreground: hsl(210 20% 98%);
 }
 
 .dark {
-  --primary: 263.4 70% 50.4%;  /* Darker purple */
-  --primary-foreground: 210 20% 98%;
+  --primary: hsl(263.4 70% 50.4%);  /* Darker purple */
+  --primary-foreground: hsl(210 20% 98%);
 }
 ```
 
@@ -227,13 +241,13 @@ Create theme variants with data attributes:
 
 ```css
 [data-theme="violet"] {
-  --primary: 262.1 83.3% 57.8%;
-  --primary-foreground: 210 20% 98%;
+  --primary: hsl(262.1 83.3% 57.8%);
+  --primary-foreground: hsl(210 20% 98%);
 }
 
 [data-theme="rose"] {
-  --primary: 346.8 77.2% 49.8%;
-  --primary-foreground: 355.7 100% 97.3%;
+  --primary: hsl(346.8 77.2% 49.8%);
+  --primary-foreground: hsl(355.7 100% 97.3%);
 }
 ```
 
