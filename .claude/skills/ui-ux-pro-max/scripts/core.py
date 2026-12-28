@@ -120,6 +120,7 @@ STACK_CONFIG = {
     "uno":              {"file": "stacks/uno.csv"},
     "uwp":              {"file": "stacks/uwp.csv"},
     "pyside6-qss":      {"file": "stacks/pyside6-qss.csv"},
+    "streamlit":        {"file": "stacks/streamlit.csv"},
 }
 
 # Common columns for all stacks
@@ -156,6 +157,7 @@ STACK_CURRENT_VERSIONS = {
     "threejs": (0, 185),
     "laravel": (13,),
     "pyside6-qss": (6, 12),
+    "streamlit": (1, 69),
 }
 LEGACY_ONLY_STACKS = frozenset({"uwp"})
 STACK_CURRENT_APPLICABILITY = {
@@ -182,6 +184,7 @@ STACK_CURRENT_APPLICABILITY = {
     "threejs": "threejs 0.185.1",
     "laravel": "laravel 13.x",
     "pyside6-qss": "pyside6-qss 6.12",
+    "streamlit": "streamlit 1.69.x",
 }
 
 _STACK_QUERY_NAMES = {
@@ -204,6 +207,7 @@ _STACK_QUERY_NAMES = {
     "threejs": r"three(?:\.js|js)?",
     "laravel": r"laravel",
     "pyside6-qss": r"(?:pyside6|pyqt6|qfluentwidgets|qt\s*qml)",
+    "streamlit": r"streamlit",
 }
 
 AVAILABLE_STACKS = list(STACK_CONFIG.keys())

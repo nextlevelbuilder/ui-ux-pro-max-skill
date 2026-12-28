@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "status": "provisional-baseline-regression-gate",
-  "baselineRevision": "97eb2a2",
-  "runtimeFingerprint": "197f25bb73ba35a879c1d774406e51efc7a9bb6fec7b52a42226dadec4a6b0f6",
-  "oracleFingerprint": "54335025aca1d6b27c83aa306cb84cd3fd720bb5e0727e9c859eb08396de4b89",
+  "baselineRevision": "336a501",
+  "runtimeFingerprint": "f7e7e2a77f244535a4e800bc17e778614b618fb50ca788771d844c2604481f38",
+  "oracleFingerprint": "9b44b098a07e0b418245b6538f33668ec88ab15d1e831fde11638fda0d7e879c",
   "approvingMaintainer": "repository maintainer approved Phase 1 testing checkpoint; second judgment review remains required before final-target promotion",
   "units": "All metrics are ratios in [0,1]. Precision treats missing ranks as non-relevant. Negative abstention is measured across the hard-negative by domain/stack cross-product.",
   "splitPolicy": {
@@ -47,10 +47,10 @@
     }
   },
   "sampleMinimums": {
-    "cases": 90,
-    "retrieval": 76,
+    "cases": 94,
+    "retrieval": 80,
     "routing": 8,
-    "negativeChecks": 204,
+    "negativeChecks": 216,
     "typo": 5,
     "designSystem": 8,
     "domain:style": 2,
@@ -64,7 +64,8 @@
     "domain:gsap": 2,
     "domain:react": 2,
     "domain:web": 2,
-    "domain:google-fonts": 2
+    "domain:google-fonts": 2,
+    "stack:streamlit": 2
   },
   "splits": {
     "calibration": {
@@ -103,10 +104,10 @@
         }
       },
       "sampleMinimums": {
-        "cases": 46,
-        "retrieval": 39,
+        "cases": 48,
+        "retrieval": 41,
         "routing": 5,
-        "negativeChecks": 102,
+        "negativeChecks": 108,
         "typo": 0,
         "designSystem": 4
       }
@@ -147,10 +148,10 @@
         }
       },
       "sampleMinimums": {
-        "cases": 44,
-        "retrieval": 37,
+        "cases": 46,
+        "retrieval": 39,
         "routing": 3,
-        "negativeChecks": 102,
+        "negativeChecks": 108,
         "typo": 5,
         "designSystem": 4
       }

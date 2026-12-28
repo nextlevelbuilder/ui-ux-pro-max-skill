@@ -24,7 +24,7 @@ STACK_LABELS = (
     "React", "Next.js", "Vue", "Nuxt.js", "Nuxt UI", "Svelte", "Astro",
     "SwiftUI", "React Native", "Flutter", "Tailwind", "shadcn/ui",
     "Jetpack Compose", "Angular", "Laravel", "JavaFX", "WPF", "WinUI 3",
-    "Avalonia", "Uno Platform", "UWP", "Three.js", "PySide6/Qt",
+    "Avalonia", "Uno Platform", "UWP", "Three.js", "PySide6/Qt", "Streamlit",
 )
 STACK_COUNT_RE = re.compile(r"(\d+) (?:tech )?stacks?\b")
 

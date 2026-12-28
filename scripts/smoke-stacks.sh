@@ -5,7 +5,7 @@
 # by a botched merge).
 #
 # Usage:  scripts/smoke-stacks.sh [query]
-# Env:    EXPECTED_STACK_COUNT — default 23. Bump deliberately when adding
+# Env:    EXPECTED_STACK_COUNT — default 24. Bump deliberately when adding
 #         or removing a stack so accidental drift still fails loudly.
 #
 # Exit codes:
@@ -25,7 +25,7 @@ PYTHON=python3
 "$PYTHON" -c '' >/dev/null 2>&1 || PYTHON=python
 
 QUERY_OVERRIDE="${1:-}"
-EXPECTED_COUNT="${EXPECTED_STACK_COUNT:-23}"
+EXPECTED_COUNT="${EXPECTED_STACK_COUNT:-24}"
 
 smoke_query() {
   case "$1" in
@@ -52,6 +52,7 @@ smoke_query() {
     uno) echo "Uno Platform WinUI XAML API surface" ;;
     uwp) echo "UWP compiled x:Bind data binding" ;;
     pyside6-qss) echo "PySide6 qfluentwidgets QSS theme" ;;
+    streamlit) echo "Streamlit multipage app.py pages requirements.txt" ;;
     *) return 1 ;;
   esac
 }

@@ -45,7 +45,8 @@
       "avalonia",
       "uno",
       "uwp",
-      "pyside6-qss"
+      "pyside6-qss",
+      "streamlit"
     ],
     "interpretation": "Run every hard-negative case against all registered domains and stacks. Any returned row is an implicit grade-0 false positive; aggregate reporting may cap this cross-product separately."
   },
@@ -2261,6 +2262,64 @@
         "multi-acceptable"
       ],
       "notes": "Describes the failure mode rather than repeating the title."
+    },
+    {
+      "id": "stack-streamlit-project-structure",
+      "split": "calibration",
+      "mode": "stack",
+      "query": "Streamlit app.py pages requirements.txt architecture",
+      "stack": "streamlit",
+      "judgments": [
+        {
+          "identity": {
+            "Category": "Architecture",
+            "Guideline": "Keep projects pure Python with app.py pages and requirements.txt"
+          },
+          "grade": 2
+        },
+        {
+          "identity": {
+            "Category": "Dependencies",
+            "Guideline": "Pin runtime dependencies cleanly in requirements.txt"
+          },
+          "grade": 1
+        }
+      ],
+      "tags": [
+        "stack-positive",
+        "exact-intent",
+        "multi-acceptable"
+      ],
+      "notes": "Zero-JS Python entrypoint and dependency layout."
+    },
+    {
+      "id": "stack-streamlit-caching-paraphrase",
+      "split": "held_out",
+      "mode": "stack",
+      "query": "prevent slow DataFrame reloads and database engine recreation across Streamlit reruns",
+      "stack": "streamlit",
+      "judgments": [
+        {
+          "identity": {
+            "Category": "Caching",
+            "Guideline": "Use st.cache_data for serializable data and queries"
+          },
+          "grade": 2
+        },
+        {
+          "identity": {
+            "Category": "Data Access",
+            "Guideline": "Use st.connection with SQLAlchemy and st.secrets"
+          },
+          "grade": 1
+        }
+      ],
+      "tags": [
+        "stack-positive",
+        "paraphrase",
+        "multi-acceptable"
+      ],
+      "notes": "Describes the rerun caching and connection-pool symptom without naming decorator symbols."
     }
   ]
 }
