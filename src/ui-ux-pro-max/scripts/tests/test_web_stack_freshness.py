@@ -209,12 +209,15 @@ class TestWebStackFreshness(unittest.TestCase):
     def test_laravel_examples_separate_arguments_with_commas(self):
         rows = {row["No"]: row for row in _rows("laravel")}
         cases = [
+            ("1", "Code Bad", "@include('card', ['title' => $title])"),
             ("3", "Code Good", "['title' => '', 'variant' => 'primary']"),
             ("4", "Code Good", "['btn', 'btn-primary' => $primary, 'btn-disabled' => $disabled]"),
             ("8", "Do", "['resources/css/app.css', 'resources/js/app.js']"),
             ("8", "Code Good", "['resources/css/app.css', 'resources/js/app.js']"),
             ("17", "Do", "Inertia::render('Dashboard', ['data' => $data])"),
             ("17", "Code Good", "Inertia::render('Users/Index', ['users' => $users])"),
+            ("18", "Code Bad", "Inertia::render('Page', ['auth' => auth()->user()])"),
+            ("28", "Code Bad", "@include('partials.badge', ['variant' => 'success'])"),
             ("33", "Code Good", "componentNamespace('Modules\\\\Shop\\\\Views', 'shop')"),
             ("40", "Code Good", "User::with('posts', 'avatar')"),
             ("41", "Code Good", "remember('sidebar', 3600, fn() =>"),
@@ -223,6 +226,7 @@ class TestWebStackFreshness(unittest.TestCase):
             ("47", "Code Good", "route('posts.edit', $post)"),
             ("48", "Code Good", "['required', 'image', 'mimes:jpg,png', 'max:2048']"),
             ("49", "Code Good", "('file.download', now()->addMinutes(30), ['file' => $id])"),
+            ("49", "Code Bad", "route('file.download', $id)"),
         ]
         for number, column, expected in cases:
             with self.subTest(row=number, column=column):
