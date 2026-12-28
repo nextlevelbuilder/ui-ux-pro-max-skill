@@ -237,6 +237,21 @@ class TestEndToEndCoherence(unittest.TestCase):
                 self.assertEqual(generator.generate(query)["category"],
                                  generator.generate(product)["category"])
 
+    def test_page_words_do_not_change_fonts_and_colors(self):
+        generator = DesignSystemGenerator()
+        for page, site in (
+            ("dentist landing page", "dentist website"),
+            ("podcast landing page", "podcast website"),
+            ("landing page in hebrew", "website in hebrew"),
+            ("arabic landing page", "arabic website"),
+        ):
+            with self.subTest(query=page):
+                landing, website = generator.generate(page), generator.generate(site)
+                self.assertEqual(landing["typography"], website["typography"])
+                self.assertEqual(landing["colors"], website["colors"])
+        self.assertEqual(generator.generate("landing page in hebrew")["source_identities"]["typography"],
+                         "Hebrew Modern")
+
     def test_products_the_request_names_still_match(self):
         generator = DesignSystemGenerator()
         for query, category in (
@@ -254,7 +269,7 @@ class TestEndToEndCoherence(unittest.TestCase):
 
     def test_dark_mode_without_a_known_product_gets_a_dark_palette(self):
         generator = DesignSystemGenerator()
-        for query in ("restaurant website dark mode", "midnight restaurant"):
+        for query in ("pizzeria website dark mode", "midnight pizzeria"):
             with self.subTest(query=query):
                 ds = generator.generate(query)
                 self.assertEqual(ds["category"], "General")

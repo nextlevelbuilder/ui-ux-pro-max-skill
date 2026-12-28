@@ -642,8 +642,11 @@ class DesignSystemGenerator:
             item.replace("-", " ")
             for item in reasoning.get("constraints", [])
         )
+        # "landing page" says what to build. It must not pick the colors of a conference
+        # landing page, or outweigh the language in the font search.
+        topic_query = _PAGE_QUERY_RE.sub(" ", query)
         resolved_query = " ".join(
-            part for part in (query, category, constraints) if part
+            part for part in (topic_query, category, constraints) if part
         )
         for domain, config in SEARCH_CONFIG.items():
             if domain == "style" and style_priority:
