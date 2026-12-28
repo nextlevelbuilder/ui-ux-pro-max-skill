@@ -32,6 +32,11 @@ on:
       - 'CONTRIBUTING.md'
       - 'CODE_OF_CONDUCT.md'
       - 'scripts/tests/**'
+      - 'scripts/validate-csv.py'
+      - 'scripts/smoke-domains.sh'
+      - 'scripts/smoke-stacks.sh'
+      - 'skill.json'
+      - '.claude-plugin/**'
       - 'stack/**'
   push:
     branches: [main]
