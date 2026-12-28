@@ -220,6 +220,45 @@ class TestChartsTypographyAndIcons(unittest.TestCase):
                 )
 
 
+class TestLocalBusinessProducts(unittest.TestCase):
+    def assert_top_product(self, product, queries):
+        for query in queries:
+            with self.subTest(query=query):
+                results = search(query, domain="product", max_results=1)["results"]
+                self.assertEqual([product], [row["Product Type"] for row in results])
+
+    def test_everyday_business_names_find_their_product(self):
+        for product, queries in (
+            ("Bakery/Cafe", ("coffee shop website", "coffee house", "coffee roaster website")),
+            ("Beauty/Spa/Wellness Service", ("hair salon website", "nail salon", "hair salon app",
+                                             "barber shop website")),
+            ("Insurance Platform", ("insurance", "insurance agency website", "car insurance",
+                                    "health insurance")),
+            ("Legal Services", ("lawyer website", "divorce lawyer", "immigration lawyer app")),
+            ("Non-profit/Charity", ("nonprofit website", "nonprofit organization")),
+            ("Photography Studio", ("photographer website", "photographer portfolio",
+                                    "portrait photographer")),
+        ):
+            self.assert_top_product(product, queries)
+
+    def test_neighbouring_products_keep_their_queries(self):
+        for product, queries in (
+            ("Bakery/Cafe", ("bakery", "cafe website")),
+            ("Beauty/Spa/Wellness Service", ("spa", "beauty salon",
+                                             "massage therapist website with online booking")),
+            ("Church/Religious Organization", ("church website", "religious organization")),
+            ("Expense Splitter / Bill Split", ("expense claims app",)),
+            ("Florist/Plant Shop", ("florist", "plant shop")),
+            ("Legal Services", ("attorney website with online booking", "law firm",
+                                "legal website")),
+            ("Non-profit/Charity", ("charity website", "non-profit website")),
+            ("Pet Tech App", ("pet insurance",)),
+            ("Photography Studio", ("photography website", "photography portfolio")),
+            ("Wedding/Event Planning", ("wedding website", "wedding venue booking")),
+        ):
+            self.assert_top_product(product, queries)
+
+
 class TestCurrentReactGuidance(unittest.TestCase):
     def test_effect_event_is_scoped_and_community_use_latest_is_removed(self):
         rows = read_rows("react-performance.csv")
