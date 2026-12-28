@@ -49,6 +49,13 @@ export function parseCssKeywords(
   return result;
 }
 
+// The catalog separates the variables with commas, but a CSS declaration ends at a
+// semicolon: pasted as they are, the first variable takes all the others as its value.
+export function toCssDeclarations(variables: string): string {
+  if (!variables.includes(":")) return variables; // names only, as in Fluent 2
+  return variables.replace(/,\s*(?=--[\w-]+:)/g, ";\n") + ";";
+}
+
 // The CSS column is written for people: "12-16px", "0px (cards) or 9999px (buttons)",
 // "natural soft". Keep the first option without its note, use the middle of a range,
 // and drop prose, so that the preview falls back to its default instead of to nothing.
