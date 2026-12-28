@@ -11,8 +11,8 @@ import {
   unlink,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..', '..');
@@ -64,9 +64,14 @@ async function exists(path) {
   }
 }
 
-function assertInsideRepo(path) {
+export function assertInsideRepo(path, root = repoRoot) {
   const resolvedPath = resolve(path);
-  if (!resolvedPath.startsWith(repoRoot)) {
+  // A plain startsWith(repoRoot) check accepts siblings that share the repo
+  // name prefix (e.g. /work/repo-backup when repoRoot is /work/repo). Compare
+  // path segments instead; an absolute relative path also catches other drives
+  // on Windows.
+  const rel = relative(root, resolvedPath);
+  if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
     throw new Error(`Refusing to modify path outside repository: ${resolvedPath}`);
   }
   return resolvedPath;
@@ -235,8 +240,14 @@ async function syncAssets() {
   console.log('Synced CLI assets, .claude/skills/ui-ux-pro-max data/scripts, and gallery styles from src/ui-ux-pro-max, plus 6 sub-skills (normalized to LF).');
 }
 
-if (checkOnly) {
-  await checkAssets();
-} else {
-  await syncAssets();
+export { checkAssets, syncAssets };
+
+const invokedDirectly =
+  process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (invokedDirectly) {
+  if (checkOnly) {
+    await checkAssets();
+  } else {
+    await syncAssets();
+  }
 }
