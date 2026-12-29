@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { chmod, mkdir, mkdtemp, access, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, access, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import prompts from 'prompts';
 import { initCommand } from '../../src/commands/init.js';
 import { compareSemver, isValidSemver, updateCommand } from '../../src/commands/update.js';
 import { generateAllPlatformFiles, generatePlatformFiles } from '../../src/utils/template.js';
@@ -217,4 +218,145 @@ test('updateCommand does not downgrade newer local version and refreshes equal v
   );
   expect(installedCalls).toEqual(['ui-ux-pro-max-cli@2.5.0']);
   expect(refreshedCalls).toHaveLength(1);
+});
+
+test.describe('updateCommand without --ai', () => {
+  const skillFile = (root: string) => join(root, 'skills', 'ui-ux-pro-max', 'SKILL.md');
+  const savedCwd = process.cwd();
+  const savedHome = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  let project: string;
+  let home: string;
+
+  test.beforeEach(async () => {
+    project = await mkdtemp(join(tmpdir(), 'uipro-update-project-'));
+    home = await mkdtemp(join(tmpdir(), 'uipro-update-home-'));
+    process.env.HOME = home;
+    process.env.USERPROFILE = home;
+    process.chdir(project);
+    // If update asks which assistant to install for, answer with "All AI assistants".
+    prompts.override({ aiType: 'all' });
+  });
+
+  test.afterEach(async () => {
+    prompts.override({});
+    process.chdir(savedCwd);
+    for (const [key, value] of Object.entries(savedHome)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await rm(project, { recursive: true, force: true });
+    await rm(`${home}-link`, { force: true });
+    await rm(home, { recursive: true, force: true });
+  });
+
+  async function installOutdated(aiType: string, file: string, isGlobal = false): Promise<string> {
+    await generatePlatformFiles(project, aiType, isGlobal);
+    const current = await readFile(file, 'utf-8');
+    await writeFile(file, 'outdated');
+    return current;
+  }
+
+  async function refresh(options: Parameters<typeof updateCommand>[0] = {}): Promise<void> {
+    await updateCommand(options, {
+      getPackageVersion: async () => '2.5.0',
+      getLatestRelease: async () => ({
+        tag_name: 'v2.5.0',
+        name: '2.5.0',
+        published_at: '',
+        html_url: '',
+        assets: [],
+      }),
+    });
+  }
+
+  test('refreshes every installed assistant and installs no other', async () => {
+    const claude = await installOutdated('claude', skillFile('.claude'));
+    const windsurf = await installOutdated('windsurf', skillFile('.windsurf'));
+    await mkdir('.cursor');
+
+    await refresh();
+
+    expect(await readFile(skillFile('.claude'), 'utf-8')).toBe(claude);
+    expect(await readFile(skillFile('.windsurf'), 'utf-8')).toBe(windsurf);
+    expect((await readdir('.')).sort()).toEqual(['.claude', '.cursor', '.windsurf']);
+    expect(await readdir('.cursor')).toEqual([]);
+  });
+
+  test('installs nothing when no assistant has the skill', async () => {
+    await mkdir('.claude');
+    await mkdir('.cursor');
+
+    await refresh();
+
+    expect((await readdir('.')).sort()).toEqual(['.claude', '.cursor']);
+    expect(await readdir('.claude')).toEqual([]);
+  });
+
+  test('keeps the Quick Reference of a Codex install in the shared .agents folder', async () => {
+    const codex = await installOutdated('codex', skillFile('.agents'));
+
+    await refresh();
+
+    expect(codex).toContain('## Quick Reference');
+    expect(await readFile(skillFile('.agents'), 'utf-8')).toBe(codex);
+    expect(await readdir('.')).toEqual(['.agents']);
+  });
+
+  test('moves a Copilot prompt-file install to the current layout', async () => {
+    const promptFile = join('.github', 'prompts', 'ui-ux-pro-max.prompt.md');
+    await mkdir(join('.github', 'prompts'), { recursive: true });
+    await writeFile(promptFile, 'outdated');
+
+    await refresh();
+
+    expect(await pathExists(promptFile)).toBe(false);
+    expect(await pathExists(skillFile('.github'))).toBe(true);
+    expect(await readdir('.')).toEqual(['.github']);
+  });
+
+  for (const where of ['--global in a project', 'the home directory', 'a symlinked home directory']) {
+    test(`refreshes global installs as global from ${where}`, async () => {
+      const globalSkill = skillFile(join(home, '.claude'));
+      const claude = await installOutdated('claude', globalSkill, true);
+      if (where === 'a symlinked home directory') {
+        await symlink(home, `${home}-link`, 'junction');
+        process.env.HOME = process.env.USERPROFILE = `${home}-link`;
+      }
+      const isGlobal = where === '--global in a project';
+      if (!isGlobal) process.chdir(home);
+
+      await refresh({ global: isGlobal });
+
+      expect(claude).toContain('~/.claude/skills/ui-ux-pro-max/scripts/search.py');
+      expect(await readFile(globalSkill, 'utf-8')).toBe(claude);
+      expect(await readdir(home)).toEqual(['.claude']);
+      expect(await readdir(project)).toEqual([]);
+    });
+  }
+
+  test('refreshes the other assistants and exits non-zero when one fails', async () => {
+    await installOutdated('claude', skillFile('.claude'));
+    const windsurf = await installOutdated('windsurf', skillFile('.windsurf'));
+    const claudeStacks = join('.claude', 'skills', 'ui-ux-pro-max', 'data', 'stacks');
+    await rm(claudeStacks, { recursive: true });
+    await writeFile(claudeStacks, 'not-a-directory');
+
+    try {
+      await refresh();
+      expect(process.exitCode).toBe(1);
+    } finally {
+      process.exitCode = undefined;
+    }
+
+    expect(await readFile(skillFile('.windsurf'), 'utf-8')).toBe(windsurf);
+  });
+
+  test('--ai still installs an assistant that does not have the skill', async () => {
+    await installOutdated('claude', skillFile('.claude'));
+
+    await refresh({ ai: 'cursor' });
+
+    expect(await pathExists(skillFile('.cursor'))).toBe(true);
+    expect(await readFile(skillFile('.claude'), 'utf-8')).toBe('outdated');
+  });
 });

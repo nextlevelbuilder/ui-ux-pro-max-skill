@@ -86,10 +86,14 @@ def _chinese_script(lang: str):
     parts = [p.lower() for p in str(lang or "").replace("_", "-").split("-") if p]
     if not parts or parts[0] != "zh":
         return None
-    if "hant" in parts or any(p in {"tw", "hk", "mo"} for p in parts[1:]):
-        return "hant"
-    if "hans" in parts or any(p in {"cn", "sg", "my"} for p in parts[1:]):
-        return "hans"
+    # In BCP 47 tags the explicit script precedes the region.
+    for subtag in parts[1:]:
+        if subtag in _CHINESE_TYPOGRAPHY:
+            return subtag
+        if subtag in {"tw", "hk", "mo"}:
+            return "hant"
+        if subtag in {"cn", "sg", "my"}:
+            return "hans"
     return None
 
 
