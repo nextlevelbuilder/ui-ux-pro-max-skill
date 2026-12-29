@@ -8,6 +8,7 @@ with detailed descriptions, concepts, and brand guidelines.
 """
 
 import argparse
+import html
 import json
 import os
 import sys
@@ -157,13 +158,23 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
     style_info = brief.get("style", {})
     industry_info = brief.get("industry", {})
 
+    # Brand names and CSV values are plain text; escape them so "&" or "<"
+    # cannot break the document (or inject markup) in text and attributes.
+    def esc(value):
+        return html.escape(str(value), quote=True)
+
+    brand_html = esc(brand_name)
+    industry_html = esc(industry_info.get("Industry", industry.title()))
+    style_html = esc(style_info.get("Style Name", "Corporate"))
+    mood_html = esc(style_info.get("Mood", "Professional"))
+
     # Build HTML
     html_parts = [f'''<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{brand_name} - Corporate Identity Program</title>
+    <title>{brand_html} - Corporate Identity Program</title>
     <style>
         * {{
             margin: 0;
@@ -326,20 +337,20 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
 </head>
 <body>
     <section class="hero">
-        <h1>{brand_name}</h1>
+        <h1>{brand_html}</h1>
         <p class="subtitle">Corporate Identity Program</p>
         <div class="meta">
             <div class="meta-item">
                 <div class="meta-label">Industry</div>
-                <div class="meta-value">{industry_info.get("Industry", industry.title())}</div>
+                <div class="meta-value">{industry_html}</div>
             </div>
             <div class="meta-item">
                 <div class="meta-label">Style</div>
-                <div class="meta-value">{style_info.get("Style Name", "Corporate")}</div>
+                <div class="meta-value">{style_html}</div>
             </div>
             <div class="meta-item">
                 <div class="meta-label">Mood</div>
-                <div class="meta-value">{style_info.get("Mood", "Professional")}</div>
+                <div class="meta-value">{mood_html}</div>
             </div>
             <div class="meta-item">
                 <div class="meta-label">Deliverables</div>
@@ -365,17 +376,18 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
             img_src = f"data:{IMAGE_TYPES[image_path.suffix.lower()]};base64,{img_base64}"
         else:
             img_src = str(image_path)
+        img_src_html = esc(img_src)
 
         html_parts.append(f'''
         <div class="deliverable">
             <div class="deliverable-image">
-                <img src="{img_src}" alt="{info['title']}" loading="lazy">
+                <img src="{img_src_html}" alt="{esc(info['title'])}" loading="lazy">
             </div>
             <div class="deliverable-content">
-                <h3 class="deliverable-title">{info['title']}</h3>
-                <p class="deliverable-concept">{info['concept']}</p>
-                <p class="deliverable-purpose">{info['purpose']}</p>
-                <span class="deliverable-specs">{info['specs']}</span>
+                <h3 class="deliverable-title">{esc(info['title'])}</h3>
+                <p class="deliverable-concept">{esc(info['concept'])}</p>
+                <p class="deliverable-purpose">{esc(info['purpose'])}</p>
+                <span class="deliverable-specs">{esc(info['specs'])}</span>
             </div>
         </div>
 ''')
@@ -385,7 +397,7 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
     </section>
 
     <footer class="footer">
-        <p><strong>{brand_name}</strong> Corporate Identity Program</p>
+        <p><strong>{brand_html}</strong> Corporate Identity Program</p>
         <p>Generated on {datetime.now().strftime("%B %d, %Y")}</p>
         <p style="margin-top: 1rem; font-size: 0.8rem;">Powered by CIP Design Skill</p>
     </footer>
