@@ -148,6 +148,25 @@ class TestSearchDomains(unittest.TestCase):
             [row["Product Type"] for row in result["results"]], ["Matching palette"]
         )
 
+    def test_shorthand_hex_matches_the_expanded_palette_color(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(core, "DATA_DIR", Path(tmp)):
+            (Path(tmp) / "colors.csv").write_text(
+                "Product Type,Primary,Accent,Notes\n"
+                "Notes only,#FFFFFF,#FFFFFF,#AbC\n"
+                "First,#aabbcc,#AABBCC,\n"
+                "Second,#FFFFFF,#AABBCC,\n",
+                encoding="utf-8",
+            )
+            short = search("#AbC")
+            expanded = search("#AABBCC", domain="color")
+            limited = search("#abc", domain="color", max_results=1)
+
+        self.assertEqual(short["domain"], "color")
+        self.assertEqual(short["query"], "#AbC")
+        self.assertEqual([row["Product Type"] for row in short["results"]], ["First", "Second"])
+        self.assertEqual(short["results"], expanded["results"])
+        self.assertEqual(limited["results"], short["results"][:1])
+
     def test_read_failure_is_not_reported_as_a_search_result(self):
         failure = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid")
         with patch("core._load_csv_snapshot", side_effect=failure):
