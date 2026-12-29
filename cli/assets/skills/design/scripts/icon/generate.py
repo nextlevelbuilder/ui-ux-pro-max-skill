@@ -236,6 +236,14 @@ def _report_no_svg(response, response_text, what="SVG"):
         print(response_text[:500])
 
 
+def _slug_from_prompt(prompt, name=None, fallback="icon"):
+    """Derive one safe filename slug from an explicit name or the first prompt word."""
+    words = str(prompt or "").split()
+    source = name or (words[0] if words else fallback)
+    slug = re.sub(r'[^a-zA-Z0-9_-]', '_', str(source).lower())
+    return slug.strip('_-') or fallback
+
+
 def generate_icon(prompt, style=None, category=None, name=None,
                   color=None, size=24, output_path=None, viewbox=24):
     """Generate a single SVG icon using Gemini 3.1 Pro Preview"""
@@ -311,8 +319,7 @@ def generate_icon(prompt, style=None, category=None, name=None,
         # Determine output path
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            slug = name or prompt.split()[0] if prompt else "icon"
-            slug = re.sub(r'[^a-zA-Z0-9_-]', '_', slug.lower())
+            slug = _slug_from_prompt(prompt, name)
             style_suffix = f"_{style}" if style else ""
             output_path = f"{slug}{style_suffix}_{timestamp}.svg"
 
@@ -383,7 +390,7 @@ def generate_batch(prompt, count, output_dir, style=None, color=None,
             return []
 
         results = []
-        slug = name or re.sub(r'[^a-zA-Z0-9_-]', '_', prompt.split()[0].lower())
+        slug = _slug_from_prompt(prompt, name)
         style_suffix = f"_{style}" if style else ""
 
         for i, svg_code in enumerate(svgs[:count]):
@@ -419,7 +426,7 @@ def generate_sizes(prompt, sizes, style=None, color=None, output_dir=None, name=
     os.makedirs(output_dir, exist_ok=True)
 
     results = []
-    slug = name or re.sub(r'[^a-zA-Z0-9_-]', '_', prompt.split()[0].lower())
+    slug = _slug_from_prompt(prompt, name)
     style_suffix = f"_{style}" if style else ""
 
     for size in sizes:

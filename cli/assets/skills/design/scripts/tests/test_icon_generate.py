@@ -176,3 +176,53 @@ def test_main_exits_0_when_icon_is_saved(gen, monkeypatch, tmp_path):
 
 def test_main_list_styles_exits_0(gen, monkeypatch):
     _run_main(gen, monkeypatch, "--list-styles")
+
+
+def test_slug_from_prompt_prefers_sanitized_name_and_handles_blank_prompts(gen):
+    assert gen._slug_from_prompt("", "heart") == "heart"
+    assert gen._slug_from_prompt("   ", "A/B:C") == "a_b_c"
+    assert gen._slug_from_prompt("Crane bird") == "crane"
+    assert gen._slug_from_prompt("   ") == "icon"
+    assert gen._slug_from_prompt(None, "???") == "icon"
+
+
+def _svg_response(gen):
+    gen.genai.Client.return_value.models.generate_content.return_value = _response(
+        '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>')
+
+
+def test_generate_icon_empty_prompt_still_uses_explicit_name(gen, monkeypatch, tmp_path):
+    _svg_response(gen)
+    monkeypatch.chdir(tmp_path)
+    out = gen.generate_icon("", name="heart")
+    assert out is not None
+    assert Path(out).resolve().parent == tmp_path.resolve()
+    assert Path(out).name.startswith("heart_")
+    assert Path(out).name.endswith(".svg")
+
+
+def test_generate_icon_whitespace_prompt_falls_back_to_icon(gen, monkeypatch, tmp_path):
+    _svg_response(gen)
+    monkeypatch.chdir(tmp_path)
+    out = gen.generate_icon("   ")
+    assert out is not None
+    assert Path(out).name.startswith("icon_")
+
+
+def test_generate_batch_and_sizes_survive_whitespace_prompts(gen, tmp_path):
+    _svg_response(gen)
+    batch = gen.generate_batch("   ", 1, str(tmp_path))
+    assert len(batch) == 1
+    assert Path(batch[0]).name == "icon_01.svg"
+
+    sizes = gen.generate_sizes("   ", [24], output_dir=str(tmp_path))
+    assert len(sizes) == 1
+    assert Path(sizes[0]).name == "icon_24px.svg"
+
+
+def test_generate_batch_sanitizes_explicit_name(gen, tmp_path):
+    _svg_response(gen)
+    batch = gen.generate_batch("crane", 1, str(tmp_path), name="../../Evil:Corp")
+    assert len(batch) == 1
+    assert Path(batch[0]).parent == tmp_path
+    assert Path(batch[0]).name == "evil_corp_01.svg"
