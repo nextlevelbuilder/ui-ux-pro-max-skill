@@ -52,6 +52,29 @@ class MissingDataFilesTest(unittest.TestCase):
             check=False,
         )
 
+    def test_empty_catalog_fails_text_and_json(self):
+        cases = (
+            ("ux-guidelines.csv", "", "focus ring", "--domain", "ux"),
+            ("stacks/react.csv", "Category,Guideline\n", "component", "--stack", "react"),
+        )
+        for relative, content, query, flag, value in cases:
+            with self.subTest(file=relative), tempfile.TemporaryDirectory() as tmp:
+                script = self.make_install(Path(tmp))
+                catalog = script.parent.parent / "data" / relative
+                catalog.write_text(content, encoding="utf-8")
+
+                text = self.run_search(script, query, flag, value)
+                self.assertEqual(text.returncode, 1, text.stdout + text.stderr)
+                self.assertEqual(text.stdout, "")
+                self.assertIn(catalog.name, text.stderr)
+
+                as_json = self.run_search(script, query, flag, value, "--json")
+                self.assertEqual(as_json.returncode, 1, as_json.stdout + as_json.stderr)
+                self.assertIn(catalog.name, as_json.stderr)
+                payload = json.loads(as_json.stdout)
+                self.assertIn(catalog.name, payload["error"])
+                self.assertEqual(payload[flag[2:]], value)
+
     def test_domain_search_missing_data_file_fails_text_and_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             script = self.make_install(Path(tmp), missing=("ux-guidelines.csv",))
