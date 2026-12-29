@@ -603,5 +603,42 @@ class ExitStatusTests(unittest.TestCase):
         self._run_main("--list-styles")
 
 
+class BatchPromptTests(unittest.TestCase):
+    def _prompts(self, *args):
+        """Run main() in batch mode and return the prompts sent to the provider."""
+        with tempfile.TemporaryDirectory() as output_dir, patch.object(
+            sys, "argv", ["generate.py", "--output-dir", output_dir, *args]
+        ), patch.object(logo_generate.time, "sleep"), patch.object(
+            logo_generate, "_generate_with_gemini", return_value="logo.png"
+        ) as request, patch("sys.stdout", new_callable=io.StringIO):
+            logo_generate.main()
+        return [sent.args[0] for sent in request.call_args_list]
+
+    def test_batch_uses_the_given_industry(self):
+        for industry in ("food", "tech"):
+            with self.subTest(industry=industry):
+                prompts = self._prompts(
+                    "--brand", "Demo", "--industry", industry, "--batch", "9"
+                )
+
+                self.assertEqual(len(prompts), 9)
+                for prompt in prompts:
+                    for key, text in logo_generate.INDUSTRY_PROMPTS.items():
+                        self.assertEqual(text in prompt, key == industry)
+
+    def test_batch_without_industry_adds_no_industry_text(self):
+        for prompt in self._prompts("--brand", "Demo", "--batch", "9"):
+            for text in logo_generate.INDUSTRY_PROMPTS.values():
+                self.assertNotIn(text, prompt)
+
+    def test_lettermark_variant_uses_the_first_letter_of_the_brand(self):
+        prompts = self._prompts("--brand", "Bella Bakery", "--batch", "9")
+        [prompt] = [prompt for prompt in prompts if "lettermark" in prompt]
+
+        self.assertIn("Logo for 'Bella Bakery':", prompt)
+        self.assertIn("Stylized first letter of the brand name as monogram", prompt)
+        self.assertNotIn("letter 'U'", prompt)
+
+
 if __name__ == "__main__":
     unittest.main()

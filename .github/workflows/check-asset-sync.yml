@@ -59,8 +59,8 @@ jobs:
       # LC_ALL=C so that only NUL-containing files count as binary and an offending line
       # with a stray non-UTF-8 byte is printed instead of suppressed as improperly encoded
       # (the verdict is the same in both locales; the diagnostic is not); -I then skips
-      # .claude/skills/ui-styling/scripts/.coverage, a tracked SQLite database whose
-      # recorded absolute paths contain "/.claude/skills/ui-styling/".
+      # binary files such as a local coverage database, whose recorded absolute paths
+      # could otherwise contain "/.claude/skills/ui-styling/".
       # Not covered: backslash-separated Windows spellings and the platform-root-relative
       # "skills/<skill>/..." form - the docs are bash-fenced and skill-relative, so neither
       # appears; the positive side (every documented invocation names a file that ships)
