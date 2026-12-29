@@ -131,6 +131,15 @@ export function generatePreviewStyle(
   return baseStyle;
 }
 
+// Only 6-digit hex colors can take a two-digit alpha suffix. Any other CSS
+// color (rgba(...), rgb(...), 3-digit hex, etc.) must be used as-is, otherwise
+// `${c}22` yields an invalid color stop and the whole gradient is dropped.
+const SIX_DIGIT_HEX = /^#[0-9A-Fa-f]{6}$/;
+
+function withAlpha(color: string, alpha: string): string {
+  return SIX_DIGIT_HEX.test(color) ? `${color}${alpha}` : color;
+}
+
 export function generateBackgroundGradient(
   colors: string[],
   isDark: boolean
@@ -143,12 +152,12 @@ export function generateBackgroundGradient(
   if (colors.length === 1) {
     const c = colors[0];
     return isDark
-      ? `linear-gradient(135deg, ${c}33, ${c}11)`
-      : `linear-gradient(135deg, ${c}22, ${c}11)`;
+      ? `linear-gradient(135deg, ${withAlpha(c, "33")}, ${withAlpha(c, "11")})`
+      : `linear-gradient(135deg, ${withAlpha(c, "22")}, ${withAlpha(c, "11")})`;
   }
   const c1 = colors[0];
   const c2 = colors[1];
   return isDark
-    ? `linear-gradient(135deg, ${c1}44, ${c2}22)`
-    : `linear-gradient(135deg, ${c1}22, ${c2}11)`;
+    ? `linear-gradient(135deg, ${withAlpha(c1, "44")}, ${withAlpha(c2, "22")})`
+    : `linear-gradient(135deg, ${withAlpha(c1, "22")}, ${withAlpha(c2, "11")})`;
 }
