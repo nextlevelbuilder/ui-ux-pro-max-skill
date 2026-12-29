@@ -276,6 +276,8 @@ _SYNONYMS = {
     "organisation": "organization",
     "behaviour": "behavior",
     "ux/ui": "ux ui",
+    "drug store": "drug store pharmacy",
+    "medical store": "medical store pharmacy",
     # Arabic & MENA bilingual domain/style/product synonyms
     "تداول": "trading crypto fintech",
     "مالية": "fintech finance banking",
@@ -533,6 +535,9 @@ def _synonym_rule(variant, canonical):
     if _CJK_CHAR_RE.search(variant):
         left = r"(?<![A-Za-z0-9_])" if _ASCII_WORD_RE.match(variant[0]) else ""
         right = r"(?![A-Za-z0-9_])" if _ASCII_WORD_RE.match(variant[-1]) else ""
+        if variant in ("电商", "電商"):
+            # 供电商/供電商 means power supplier; 提供电商/提供電商 is valid e-commerce context.
+            left = r"(?:(?<!供)|(?<=提供))"
         pattern_str = f"{left}{re.escape(variant)}{right}"
         return pattern_str, f" {canonical} "
     return r"(?<!\w)" + re.escape(variant) + r"(?!\w)", canonical
@@ -722,8 +727,10 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
         if not data:
             return [], None, {"reason": "empty-data"}
 
-    if routing_domain == "color" and re.fullmatch(r"#[0-9a-fA-F]{6}", query.strip()):
+    if routing_domain == "color" and re.fullmatch(r"#(?:[0-9a-fA-F]{3}){1,2}", query.strip()):
         hex_value = query.strip().lower()
+        if len(hex_value) == 4:  # CSS shorthand: #abc means #aabbcc.
+            hex_value = "#" + "".join(digit * 2 for digit in hex_value[1:])
         color_columns = [col for col in output_cols if col not in ("Product Type", "Notes")]
         matches = (
             row for row in data
