@@ -4,6 +4,7 @@
   "installType": "full",
   "folderStructure": {
     "root": ".opencode",
+    "globalRoot": ".config/opencode",
     "skillPath": "skills/ui-ux-pro-max",
     "filename": "SKILL.md"
   },

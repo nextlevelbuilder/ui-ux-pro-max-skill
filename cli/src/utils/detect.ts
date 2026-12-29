@@ -37,7 +37,8 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (existsSync(join(cwd, '.cursor'))) {
     detected.push('cursor');
   }
-  if (existsSync(join(cwd, '.windsurf'))) {
+  // Second folder: Windsurf's per-user configuration, used by `--global`.
+  if (existsSync(join(cwd, '.windsurf')) || existsSync(join(cwd, '.codeium', 'windsurf'))) {
     detected.push('windsurf');
   }
   if (hasSharedAgentsDir) {
@@ -66,7 +67,8 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (existsSync(join(cwd, '.trae'))) {
     detected.push('trae');
   }
-  if (existsSync(join(cwd, '.opencode'))) {
+  // Second folder: OpenCode's per-user configuration, used by `--global`.
+  if (existsSync(join(cwd, '.opencode')) || existsSync(join(cwd, '.config', 'opencode'))) {
     detected.push('opencode');
   }
   if (existsSync(join(cwd, '.continue'))) {
@@ -136,7 +138,7 @@ export function getAITypeDescription(aiType: AIType): string {
     case 'cursor':
       return 'Cursor (.cursor/skills/)';
     case 'windsurf':
-      return 'Windsurf (.windsurf/skills/)';
+      return 'Windsurf (.windsurf/skills/ locally, ~/.codeium/windsurf/skills/ globally)';
     case 'antigravity':
       return 'Antigravity (.agents/skills/)';
     case 'copilot':
@@ -154,7 +156,7 @@ export function getAITypeDescription(aiType: AIType): string {
     case 'trae':
       return 'Trae (.trae/skills/)';
     case 'opencode':
-      return 'OpenCode (.opencode/skills/)';
+      return 'OpenCode (.opencode/skills/ locally, ~/.config/opencode/skills/ globally)';
     case 'continue':
       return 'Continue (.continue/skills/)';
     case 'codebuddy':

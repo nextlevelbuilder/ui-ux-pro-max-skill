@@ -4,6 +4,7 @@
   "installType": "full",
   "folderStructure": {
     "root": ".windsurf",
+    "globalRoot": ".codeium/windsurf",
     "skillPath": "skills/ui-ux-pro-max",
     "filename": "SKILL.md"
   },
