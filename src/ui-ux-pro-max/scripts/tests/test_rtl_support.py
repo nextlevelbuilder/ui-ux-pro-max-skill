@@ -251,6 +251,10 @@ class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
                 (["--lang", "he"], '<html lang="he" dir="rtl">', "rtl"),
                 (["--lang", "fa"], '<html lang="fa" dir="rtl">', "rtl"),
                 (["--lang", "ur"], '<html lang="ur" dir="rtl">', "rtl"),
+                (["--lang", "pa-Arab"], '<html lang="pa-Arab" dir="rtl">', "rtl"),
+                (["--lang", "ar-Latn"], '<html lang="ar-Latn">', "ltr"),
+                (["--lang", "pa-Arab", "--direction", "ltr"], '<html lang="pa-Arab">', "ltr"),
+                (["--lang", "ar-Latn", "--ui-direction", "rtl"], '<html lang="ar-Latn" dir="rtl">', "ltr"),
                 (["--lang", "he", "--direction", "ltr"], '<html lang="he">', "ltr"),
                 (["--direction", "rtl"], '<html lang="en" dir="rtl">', "rtl"),
             ):
@@ -349,6 +353,12 @@ class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
             ("fa_IR", "fa-IR", "rtl"),
             (" ar ", "ar", "rtl"),
             ("zh_TW", "zh-TW", "ltr"),
+            ("az_aRaB_IR", "az-aRaB-IR", "rtl"),
+            ("en-Hebr", "en-Hebr", "rtl"),
+            ("ar-Cyrl", "ar-Cyrl", "ltr"),
+            ("en-u-nu-arab", "en-u-nu-arab", "ltr"),
+            ("ar-x-Latn", "ar-x-Latn", "rtl"),
+            ("x-Arab", "x-Arab", "ltr"),
         ):
             with self.subTest(raw_lang=raw_lang):
                 self.assertEqual(

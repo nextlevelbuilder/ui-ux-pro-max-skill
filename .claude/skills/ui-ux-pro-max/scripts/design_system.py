@@ -41,6 +41,7 @@ if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
 REASONING_FILE = "ui-reasoning.csv"
 
 _RTL_LANGUAGES = {"ar", "fa", "he", "ps", "ur", "yi"}
+_SCRIPT_DIRECTIONS = {"arab": "rtl", "hebr": "rtl", "latn": "ltr", "cyrl": "ltr"}
 
 # High-frequency characters that exist in only one Chinese script. Characters
 # shared by both scripts (e.g. 中, 文, 網 vs 网 aside) carry no signal and are
@@ -101,8 +102,13 @@ def resolve_preview_locale(text: str, lang: str = None, direction: str = None) -
     """Resolve preview language and direction; only letters count for inference."""
     normalized_lang = str(lang).strip().replace("_", "-") if lang is not None else ""
     if normalized_lang:
-        primary_subtag = normalized_lang.split("-")[0].lower()
-        default_direction = "rtl" if primary_subtag in _RTL_LANGUAGES else "ltr"
+        tag = normalized_lang.lower()
+        default_direction = "rtl" if tag.partition("-")[0] in _RTL_LANGUAGES else "ltr"
+        # Only read a script after the language and optional extlangs. In
+        # en-u-nu-arab, for example, "arab" specifies digits, not the script.
+        script = re.match(r"^[a-z]{2,8}(?:-[a-z]{3}){0,3}-([a-z]{4})(?:-|$)", tag)
+        if script:
+            default_direction = _SCRIPT_DIRECTIONS.get(script[1], default_direction)
         return normalized_lang, direction or default_direction
 
     for character in text:
