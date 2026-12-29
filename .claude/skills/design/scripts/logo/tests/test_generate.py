@@ -642,3 +642,48 @@ class BatchPromptTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FilenameSafetyTests(unittest.TestCase):
+    def test_filename_parts_are_single_safe_components(self):
+        cases = (
+            ("Demo Brand", "demo_brand"),
+            ("../../Evil:Corp", "evil_corp"),
+            ("..", "logo"),
+            ("   ", "logo"),
+            ("ACME/Co", "acme_co"),
+        )
+        for value, expected in cases:
+            with self.subTest(value=value):
+                self.assertEqual(
+                    logo_generate.safe_filename_part(value, "logo", "_"), expected
+                )
+
+    def test_default_output_path_sanitizes_the_brand(self):
+        with patch.object(
+            logo_generate, "_generate_with_gemini", return_value="logo.png"
+        ) as request, patch("sys.stdout", new_callable=io.StringIO):
+            logo_generate.generate_logo(
+                "prompt", brand_name="../../Evil Corp", provider="gemini"
+            )
+
+        output_path = request.call_args.args[1]
+        self.assertTrue(output_path.startswith("evil_corp_"))
+        self.assertNotIn("/", output_path)
+        self.assertNotIn("\\", output_path)
+
+    def test_batch_outputs_stay_inside_the_output_directory(self):
+        with tempfile.TemporaryDirectory() as output_dir, patch.object(
+            sys, "argv",
+            ["generate.py", "--brand", "../../Evil:Corp", "--batch", "2",
+             "--output-dir", output_dir],
+        ), patch.object(logo_generate.time, "sleep"), patch.object(
+            logo_generate, "generate_logo", return_value="logo.png"
+        ) as generate_logo, patch("sys.stdout", new_callable=io.StringIO):
+            logo_generate.main()
+
+        self.assertEqual(generate_logo.call_count, 2)
+        for call in generate_logo.call_args_list:
+            output_path = Path(call.kwargs["output_path"])
+            self.assertEqual(output_path.parent, Path(output_dir))
+            self.assertTrue(output_path.name.startswith("evil_corp_"))

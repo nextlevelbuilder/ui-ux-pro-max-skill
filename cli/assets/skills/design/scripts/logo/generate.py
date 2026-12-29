@@ -53,6 +53,7 @@ import binascii
 import ipaddress
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime
@@ -69,6 +70,17 @@ for _stream in (sys.stdout, sys.stderr):
     _encoding = getattr(_stream, "encoding", None)
     if _encoding and _encoding.lower().replace("-", "") != "utf8" and hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors=_stream.errors)
+
+
+_UNSAFE_FILENAME_CHARS = re.compile(r'[\x00-\x1f<>:"/\\|?*]+')
+
+
+def safe_filename_part(value, fallback, separator):
+    """Turn a user-supplied label into one safe filename component."""
+    text = _UNSAFE_FILENAME_CHARS.sub(separator, str(value).strip().lower())
+    text = re.sub(r"\s+", separator, text)
+    text = re.sub(re.escape(separator) + r"+", separator, text)
+    return text.strip(separator + " .") or fallback
 
 
 # Load environment variables
@@ -710,7 +722,7 @@ def generate_logo(
 
     if output_path is None:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")  # noqa: DTZ005
-        brand_slug = brand_name.lower().replace(" ", "_") if brand_name else "logo"
+        brand_slug = safe_filename_part(brand_name, "logo", "_") if brand_name else "logo"
         output_path = f"{brand_slug}_{timestamp}.png"
 
     if provider == "atlas":
@@ -841,7 +853,8 @@ def generate_batch(
             enhanced_prompt = f"{brand_context}, {enhanced_prompt}"
 
         # Generate filename
-        filename = f"{brand_name.lower().replace(' ', '_')}_{style_key}_{i + 1:02d}.png"
+        brand_slug = safe_filename_part(brand_name, "logo", "_")
+        filename = f"{brand_slug}_{style_key}_{i + 1:02d}.png"
         output_path = os.path.join(output_dir, filename)
 
         print(f"[{i + 1}/{count}] Generating {style_key} variant...")

@@ -132,3 +132,24 @@ def test_main_exits_0_when_part_of_a_set_is_generated(cip, monkeypatch, tmp_path
 def test_main_prompt_only_exits_0(cip, monkeypatch):
     _run_main(cip, monkeypatch, "--deliverable", "business card", "--prompt-only")
     cip.client.models.generate_content.assert_not_called()
+
+
+def test_brand_name_cannot_escape_the_output_directory(cip, tmp_path):
+    cip.client.models.generate_content.return_value = _image_response("image/png", PNG)
+    filepath = cip.generate_with_nano_banana(
+        {**PROMPT_DATA, "brand": "../../Escape/Corp:", "deliverable": "Business Card"},
+        tmp_path,
+    )
+    path = Path(filepath)
+    assert path.parent == tmp_path
+    assert path.name.startswith("escape-corp-business-card-")
+    assert path.name.endswith(".png")
+    assert not (tmp_path.parent / "escape-corp-business-card").exists()
+
+
+def test_normal_brand_and_deliverable_keep_their_slug(cip, tmp_path):
+    cip.client.models.generate_content.return_value = _image_response("image/png", PNG)
+    filepath = cip.generate_with_nano_banana(
+        {**PROMPT_DATA, "brand": "Demo Brand", "deliverable": "Business Card"}, tmp_path
+    )
+    assert Path(filepath).name.startswith("demo-brand-business-card-")
