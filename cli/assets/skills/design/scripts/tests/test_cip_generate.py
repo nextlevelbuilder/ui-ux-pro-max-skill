@@ -1,6 +1,7 @@
 """Offline regression tests for cip/generate.py (no network, stubbed genai)."""
 
 import importlib.util
+import json
 import sys
 import types as pytypes
 from pathlib import Path
@@ -132,3 +133,71 @@ def test_main_exits_0_when_part_of_a_set_is_generated(cip, monkeypatch, tmp_path
 def test_main_prompt_only_exits_0(cip, monkeypatch):
     _run_main(cip, monkeypatch, "--deliverable", "business card", "--prompt-only")
     cip.client.models.generate_content.assert_not_called()
+
+
+def test_mockup_override_applies_to_every_deliverable_in_a_set(cip, monkeypatch, tmp_path):
+    captured = []
+
+    def fake_generate(prompt_data, output_dir=None, model_key="flash",
+                      aspect_ratio="1:1", logo_image=None):
+        captured.append(prompt_data)
+        path = Path(output_dir) / f"mockup-{len(captured)}.png"
+        path.write_bytes(PNG)
+        return str(path)
+
+    monkeypatch.setattr(cip, "generate_with_nano_banana", fake_generate)
+    _run_main(cip, monkeypatch, "--deliverables", "business card,letterhead",
+              "--industry", "technology", "--mockup", "office reception",
+              "--no-logo-prompt", "--output", str(tmp_path))
+
+    expected_context = cip.build_cip_prompt(
+        "business card", "Demo", industry="technology", mockup="office reception"
+    )["mockup_context"]
+    default_context = cip.build_cip_prompt(
+        "business card", "Demo", industry="technology"
+    )["mockup_context"]
+    assert expected_context != default_context
+    assert len(captured) == 2
+    assert {item["mockup_context"] for item in captured} == {expected_context}
+
+
+def test_prompt_only_set_honors_mockup_override(cip, monkeypatch, capsys):
+    _run_main(cip, monkeypatch, "--deliverables", "business card,letterhead",
+              "--mockup", "office reception", "--prompt-only", "--json")
+
+    payload = json.loads(capsys.readouterr().out)
+    expected_context = cip.build_cip_prompt(
+        "business card", "Demo", mockup="office reception"
+    )["mockup_context"]
+    assert [item["mockup_context"] for item in payload] == [expected_context, expected_context]
+
+
+@pytest.mark.parametrize("brand, deliverable, expected_parts", [
+    ("../../Evil Corp", "Business Card: / ..\\x", ("evil-corp", "business-card-x")),
+    ("Acme / Co.", "Menu & Signage?", ("acme-co", "menu-signage")),
+    ("电商平台", "Business Card", ("电商平台", "business-card")),
+])
+def test_mockup_filename_is_a_safe_basename(cip, tmp_path, brand, deliverable, expected_parts):
+    cip.client.models.generate_content.return_value = _image_response("image/png", PNG)
+    prompt_data = {**PROMPT_DATA, "brand": brand, "deliverable": deliverable}
+
+    filepath = cip.generate_with_nano_banana(prompt_data, tmp_path)
+
+    path = Path(filepath)
+    assert path.parent == tmp_path
+    assert path.exists()
+    assert path.name.startswith("-".join(expected_parts) + "-")
+    assert path.suffix == ".png"
+    assert not any(char in path.name for char in "/\\:?&* ")
+
+
+def test_mockup_filename_caps_long_brand_and_deliverable_names(cip, tmp_path):
+    cip.client.models.generate_content.return_value = _image_response("image/png", PNG)
+    prompt_data = {**PROMPT_DATA, "brand": "A" * 120, "deliverable": "B" * 120}
+
+    path = Path(cip.generate_with_nano_banana(prompt_data, tmp_path))
+
+    assert path.parent == tmp_path
+    assert path.exists()
+    # 48 + 1 + 48 + 1 + YYYYMMDD_HHMMSS (15) + .png (4) = 117
+    assert len(path.name) <= 117
