@@ -167,6 +167,40 @@ function previewOf(css: string) {
   return { borderRadius, boxShadow, border };
 }
 
+test("preview keeps both shadow layers in Neumorphism and Claymorphism", () => {
+  const shadows = [
+    "-5px -5px 15px rgba(0,0,0,0.1), 5px 5px 15px rgba(255,255,255,0.8)",
+    "inset -2px -2px 8px, 4px 4px 8px",
+  ];
+  for (const boxShadow of shadows) {
+    const css = `box-shadow: ${boxShadow}, background: pastel-gradient, gap: 8px`;
+    assert.equal(previewOf(css).boxShadow, boxShadow);
+    assert.deepEqual(parseCssKeywords(css), {
+      boxShadow, background: "pastel-gradient", gap: "8px",
+    });
+  }
+});
+
+test("shadow layers stop at notes, semicolons and unrelated values", () => {
+  const layers = "0 1px 2px, inset 0 0 4px, -1px 0 3px #fff";
+  assert.deepEqual(
+    parseCssKeywords(`box-shadow: ${layers}, soft edges, gap: 8px`),
+    { boxShadow: layers, gap: "8px" },
+  );
+  assert.deepEqual(parseCssKeywords("box-shadow: 0 1px; 1px 2px, gap: 8px"), {
+    boxShadow: "0 1px", gap: "8px",
+  });
+  assert.deepEqual(parseCssKeywords("box-shadow: 0 1px, 2D 3D effects"), {
+    boxShadow: "0 1px",
+  });
+  assert.deepEqual(parseCssKeywords("box-shadow: 0 1px, 4px 4px grid, gap: 8px"), {
+    boxShadow: "0 1px", gap: "8px",
+  });
+  assert.deepEqual(parseCssKeywords("box-shadow: none, 4px 4px grid, gap: 8px"), {
+    boxShadow: "none", gap: "8px",
+  });
+});
+
 test("preview turns ranges, notes and alternatives into one CSS value", () => {
   // from Neumorphism, Organic Biophilic, Bauhaus and Pixel Art in data/styles.csv
   assert.equal(previewOf("border-radius: 12-16px").borderRadius, "14px");

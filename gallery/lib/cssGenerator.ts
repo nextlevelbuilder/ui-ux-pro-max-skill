@@ -35,12 +35,30 @@ export function parseCssKeywords(
   // Match patterns like "property: value". A comma or semicolon ends the value,
   // but not one inside parentheses (nested one deep), so rgba(0,0,0,0.1) and
   // linear-gradient(135deg, rgba(0,0,0,0.2), #fff) stay whole.
-  const re = /([\w-]+)\s*:\s*((?:\((?:[^()]|\([^()]*\))*\)|[^,;])+?)(?=\s*[,;]|\s+[\w-]+\s*:|$)/g;
+  const value = /(?:\((?:[^()]|\([^()]*\))*\)|[^,;])+?(?=\s*[,;]|\s+[\w-]+\s*:|$)/;
+  const re = new RegExp(String.raw`([\w-]+)\s*:\s*(${value.source})`, "g");
+  const nextLayer = new RegExp(String.raw`\s*,\s*(${value.source})`, "y");
+  const offset = /-?(?:0|(?:\d*\.)?\d+(?:px|rem|em))/;
+  // Catalog shadows start with two offsets. A note like "4px 4px grid"
+  // must not turn the preceding shadow into invalid CSS.
+  const color = /(?:rgba?\([^)]*\)|#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8}))/;
+  const shadowLayer = new RegExp(
+    String.raw`^(?:inset\s+)?${offset.source}(?:\s+${offset.source}){1,3}(?:\s+${color.source})?$`,
+    "i"
+  );
   let match;
 
   while ((match = re.exec(cssTechnical)) !== null) {
     const prop = match[1].trim().toLowerCase();
-    const val = match[2].trim();
+    let val = match[2].trim();
+    if (prop === "box-shadow" && shadowLayer.test(val)) {
+      nextLayer.lastIndex = re.lastIndex;
+      let layer;
+      while ((layer = nextLayer.exec(cssTechnical)) && shadowLayer.test(layer[1].trim())) {
+        val += layer[0].trimEnd();
+        re.lastIndex = nextLayer.lastIndex;
+      }
+    }
     if (CSS_PROPERTY_MAP[prop]) {
       result[CSS_PROPERTY_MAP[prop]] = val;
     }
