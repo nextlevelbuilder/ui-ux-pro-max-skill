@@ -7,6 +7,7 @@ import {
   generatePreviewStyle,
   generateBackgroundGradient,
 } from "@/lib/cssGenerator";
+import { previewColors } from "@/lib/previewColors";
 import { PhoneMockup } from "./PhoneMockup";
 import { UIControlsShowcase } from "./UIControlsShowcase";
 import { ColorPalette } from "./ColorPalette";
@@ -82,10 +83,10 @@ export function StyleDetailModal({ style, onClose }: StyleDetailModalProps) {
   const cardStyle = generatePreviewStyle(style, isDark);
   const bgGradient = generateBackgroundGradient(style.extractedColors, isDark);
 
-  const accentColor =
-    style.extractedColors[0] || (isDark ? "#6366f1" : "#3b82f6");
-  const secondaryColor =
-    style.extractedColors[1] || style.extractedColors[0] || (isDark ? "#8b5cf6" : "#6366f1");
+  const { accentColor, secondaryColor } = previewColors(
+    style.extractedColors,
+    isDark
+  );
 
   return (
     <div
