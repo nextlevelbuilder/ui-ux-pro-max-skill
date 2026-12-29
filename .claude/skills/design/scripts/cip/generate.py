@@ -25,6 +25,7 @@ deliverables succeed exits 0 and reports how many were generated.
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from datetime import datetime
@@ -103,6 +104,17 @@ DEFAULT_MODEL = "flash"
 
 # File extensions for the image types Gemini returns as inline data
 IMAGE_EXTENSIONS = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
+
+
+_UNSAFE_FILENAME_CHARS = re.compile(r'[\x00-\x1f<>:"/\\|?*]+')
+
+
+def safe_filename_part(value, fallback, separator):
+    """Turn a user-supplied label into one safe filename component."""
+    text = _UNSAFE_FILENAME_CHARS.sub(separator, str(value).strip().lower())
+    text = re.sub(r"\s+", separator, text)
+    text = re.sub(re.escape(separator) + r"+", separator, text)
+    return text.strip(separator + " .") or fallback
 
 
 def build_cip_prompt(deliverable, brand_name, style=None, industry=None, mockup=None, use_logo_image=False):
@@ -282,8 +294,8 @@ def generate_with_nano_banana(prompt_data, output_dir=None, model_key="flash", a
                     output_dir.mkdir(parents=True, exist_ok=True)
 
                     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                    brand_slug = prompt_data["brand"].lower().replace(" ", "-")
-                    deliverable_slug = prompt_data["deliverable"].lower().replace(" ", "-")
+                    brand_slug = safe_filename_part(prompt_data["brand"], "brand", "-")
+                    deliverable_slug = safe_filename_part(prompt_data["deliverable"], "deliverable", "-")
                     mime_type = (part.inline_data.mime_type or "").split(";")[0].strip().lower()
                     extension = IMAGE_EXTENSIONS.get(mime_type, ".png")
                     filename = f"{brand_slug}-{deliverable_slug}-{timestamp}{extension}"
