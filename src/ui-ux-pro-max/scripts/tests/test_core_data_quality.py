@@ -54,6 +54,43 @@ class TestSemanticColors(unittest.TestCase):
                 self.assertFalse(green > red * 1.1 and green > blue * 1.1)
 
 
+class TestStoreProducts(unittest.TestCase):
+    def assert_top_product(self, product, queries):
+        for query in queries:
+            with self.subTest(query=query):
+                results = search(query, domain="product", max_results=1)["results"]
+                self.assertEqual([product], [row["Product Type"] for row in results])
+
+    def test_store_queries_find_ecommerce(self):
+        self.assert_top_product("E-commerce", (
+            "store", "online store", "clothing store", "shoe store website",
+            "book store", "furniture store app", "department store",
+            "jewellery store for a small business", "toy store dark mode",
+        ))
+
+    def test_pharmacy_queries_still_find_the_pharmacy(self):
+        self.assert_top_product("Pharmacy/Drug Store", (
+            "pharmacy", "online pharmacy", "drug store", "drug shop",
+            "medicine store", "online store for medicines", "chemist store",
+            "medical store", "e-commerce drug store", "pharmacy e-commerce store",
+        ))
+
+    def test_neighbouring_products_keep_their_queries(self):
+        for query, product in (
+            ("e-commerce", "E-commerce"),
+            ("luxury online store", "E-commerce Luxury"),
+            ("online grocery store", "Grocery & Shopping List"),
+            ("pet store", "Pet Tech App"),
+            ("prescription refill app", "Medication & Pill Reminder"),
+            ("medical", "Medical Clinic"),
+        ):
+            self.assert_top_product(product, (query,))
+
+    def test_medical_store_keeps_the_medical_fonts(self):
+        results = search("medical store", domain="typography", max_results=1)["results"]
+        self.assertEqual(["Medical Clean"], [row["Font Pairing Name"] for row in results])
+
+
 class TestAccessibilityGuidance(unittest.TestCase):
     def test_wcag_22_topics_have_explicit_rows_and_are_retrievable(self):
         rows = read_rows("ux-guidelines.csv")
@@ -181,6 +218,45 @@ class TestChartsTypographyAndIcons(unittest.TestCase):
                     expected.casefold(),
                     " ".join(str(value) for value in result["results"][0].values()).casefold(),
                 )
+
+
+class TestLocalBusinessProducts(unittest.TestCase):
+    def assert_top_product(self, product, queries):
+        for query in queries:
+            with self.subTest(query=query):
+                results = search(query, domain="product", max_results=1)["results"]
+                self.assertEqual([product], [row["Product Type"] for row in results])
+
+    def test_everyday_business_names_find_their_product(self):
+        for product, queries in (
+            ("Bakery/Cafe", ("coffee shop website", "coffee house", "coffee roaster website")),
+            ("Beauty/Spa/Wellness Service", ("hair salon website", "nail salon", "hair salon app",
+                                             "barber shop website")),
+            ("Insurance Platform", ("insurance", "insurance agency website", "car insurance",
+                                    "health insurance")),
+            ("Legal Services", ("lawyer website", "divorce lawyer", "immigration lawyer app")),
+            ("Non-profit/Charity", ("nonprofit website", "nonprofit organization")),
+            ("Photography Studio", ("photographer website", "photographer portfolio",
+                                    "portrait photographer")),
+        ):
+            self.assert_top_product(product, queries)
+
+    def test_neighbouring_products_keep_their_queries(self):
+        for product, queries in (
+            ("Bakery/Cafe", ("bakery", "cafe website")),
+            ("Beauty/Spa/Wellness Service", ("spa", "beauty salon",
+                                             "massage therapist website with online booking")),
+            ("Church/Religious Organization", ("church website", "religious organization")),
+            ("Expense Splitter / Bill Split", ("expense claims app",)),
+            ("Florist/Plant Shop", ("florist", "plant shop")),
+            ("Legal Services", ("attorney website with online booking", "law firm",
+                                "legal website")),
+            ("Non-profit/Charity", ("charity website", "non-profit website")),
+            ("Pet Tech App", ("pet insurance",)),
+            ("Photography Studio", ("photography website", "photography portfolio")),
+            ("Wedding/Event Planning", ("wedding website", "wedding venue booking")),
+        ):
+            self.assert_top_product(product, queries)
 
 
 class TestCurrentReactGuidance(unittest.TestCase):

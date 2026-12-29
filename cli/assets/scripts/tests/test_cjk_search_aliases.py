@@ -41,6 +41,20 @@ class TestCjkProductSearchAliases(unittest.TestCase):
                 result = search(query, domain="product", max_results=3)
                 self.assertGreater(result["count"], 0, f"expected hits for {query}")
 
+    def test_power_supplier_compounds_do_not_match_ecommerce(self):
+        for query in ("供电商停电", "供電商停電", "供电商网站", "供電商網站"):
+            with self.subTest(query=query):
+                self.assertNotIn("ecommerce", _normalize(query))
+                self.assertEqual(search(query, domain="product")["count"], 0)
+
+    def test_ecommerce_alias_still_matches_valid_chinese_compounds(self):
+        for query in ("电商网站", "電商網站", "跨境电商", "跨境電商",
+                      "提供电商服务", "提供電商服務"):
+            with self.subTest(query=query):
+                result = search(query, domain="product")
+                self.assertGreater(result["count"], 0)
+                self.assertEqual(result["results"][0]["Product Type"], "E-commerce")
+
     def test_auto_domain_routing_handles_cjk_product_queries(self):
         self.assertEqual(detect_domain("电商"), "product")
         self.assertEqual(detect_domain("ECサイト"), "product")

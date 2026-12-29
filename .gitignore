@@ -13,6 +13,13 @@ __pycache__/
 venv/
 ENV/
 
+# Test / coverage output
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+.pytest_cache/
+
 # IDE
 .idea/
 .vscode/
