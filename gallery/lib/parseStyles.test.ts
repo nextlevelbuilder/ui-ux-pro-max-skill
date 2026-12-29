@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { parseCssKeywords } from "./cssGenerator";
+import { generatePreviewStyle, parseCssKeywords } from "./cssGenerator";
 import { DEFAULT_FILTERS, filterStyles, withStatusFilter } from "./filterStyles";
 import { parseStylesCSV } from "./parseStyles";
 
@@ -157,4 +157,51 @@ test("an unclosed parenthesis does not swallow the CSS pairs after it", () => {
     border: "1px solid rgba(0",
     gap: "8px",
   });
+});
+
+function previewOf(css: string) {
+  const { borderRadius, boxShadow, border } = generatePreviewStyle(
+    { extractedColors: [], cssProperties: parseCssKeywords(css) },
+    false,
+  );
+  return { borderRadius, boxShadow, border };
+}
+
+test("preview turns ranges, notes and alternatives into one CSS value", () => {
+  // from Neumorphism, Organic Biophilic, Bauhaus and Pixel Art in data/styles.csv
+  assert.equal(previewOf("border-radius: 12-16px").borderRadius, "14px");
+  assert.equal(previewOf("border-radius: 16-24px (varied)").borderRadius, "20px");
+  assert.equal(
+    previewOf("border-radius: 0px (cards/inputs) or 9999px (buttons/FAB)").borderRadius,
+    "0px",
+  );
+  assert.equal(previewOf("box-shadow: 4px 0 0 #000 (pixel border)").boxShadow, "4px 0 0 #000");
+});
+
+test("preview drops prose so that the default applies", () => {
+  // from Y2K Aesthetic, Soft UI Evolution, Brutalism and others in data/styles.csv
+  const none = { borderRadius: undefined, boxShadow: undefined, border: undefined };
+  assert.deepEqual(
+    previewOf("border-radius: 50% for bubbles, box-shadow: softer multi-layer (0 2px 4px), border: visible 2-4px"),
+    none,
+  );
+  assert.deepEqual(
+    previewOf("border-radius: organic (varied), box-shadow: inset for press, border: dashed/dotted patterns"),
+    none,
+  );
+  // Claymorphism: a border without a color would be a near-black frame
+  assert.equal(previewOf("border: 3-4px solid").border, undefined);
+});
+
+test("preview keeps values that are already valid CSS", () => {
+  for (const css of [
+    { borderRadius: "24px", boxShadow: "0 8px 32px rgba(0,0,0,0.1)", border: "1px solid rgba(255,255,255,0.2)" },
+    { borderRadius: "0px", boxShadow: "inset -2px -2px 8px", border: "3px solid black" },
+    { borderRadius: "50%", boxShadow: "none", border: "none" },
+  ]) {
+    assert.deepEqual(
+      previewOf(`border-radius: ${css.borderRadius}, box-shadow: ${css.boxShadow}, border: ${css.border}`),
+      css,
+    );
+  }
 });

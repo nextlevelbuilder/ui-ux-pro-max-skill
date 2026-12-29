@@ -1,12 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import chalk from 'chalk';
 import ora from 'ora';
 import { getLatestRelease } from '../utils/github.js';
 import { logger } from '../utils/logger.js';
+import { findInstalledPlatforms } from '../utils/template.js';
 import { initCommand } from './init.js';
 import type { AIType } from '../types/index.js';
 
@@ -85,6 +87,35 @@ export function compareSemver(a: string, b: string): number {
   return 0;
 }
 
+/**
+ * Refresh the skill files for `--ai`, or for every assistant that has them.
+ */
+async function refreshInstalledSkills(options: UpdateOptions): Promise<void> {
+  const cwd = process.cwd();
+  const home = homedir();
+  // Skills in the home directory are global installs: refreshing them as local
+  // ones would drop the `~/` from their script paths. HOME may be a symlink.
+  const inHome = existsSync(home) && realpathSync(cwd) === realpathSync(home);
+  const isGlobal = options.global || (!options.ai && inHome);
+  const aiTypes = options.ai
+    ? [options.ai]
+    : ((await findInstalledPlatforms(cwd, isGlobal)) as AIType[]);
+
+  if (aiTypes.length === 0) {
+    logger.warn(`No installed skill files found in ${isGlobal ? '~/ (global)' : cwd}.`);
+    logger.info(`Install them with: ${chalk.cyan(`uipro init --ai <platform>${isGlobal ? ' --global' : ''}`)}`);
+    return;
+  }
+
+  for (const ai of aiTypes) {
+    await initCommand(
+      { ai, force: true, global: isGlobal, token: options.token },
+      // Keep refreshing the other assistants when one fails.
+      { exit: code => { process.exitCode = code; } }
+    );
+  }
+}
+
 export interface UpdateDependencies {
   getLatestRelease?: typeof getLatestRelease;
   getPackageVersion?: () => Promise<string>;
@@ -113,16 +144,7 @@ export async function updateCommand(
         { stdio: 'inherit', shell: isWindows }
       );
     });
-  const refreshSkills =
-    deps.refreshSkills ??
-    (async (opts: UpdateOptions) => {
-      await initCommand({
-        ai: opts.ai,
-        force: true,
-        global: opts.global,
-        token: opts.token,
-      });
-    });
+  const refreshSkills = deps.refreshSkills ?? refreshInstalledSkills;
 
   try {
     const release = await fetchLatest(options.token);
