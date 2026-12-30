@@ -52,10 +52,10 @@ ui-ux-pro-max-skill/
 │   ├── scripts/                # Python search engine & design system generator
 │   └── templates/              # Platform-specific skill templates
 ├── cli/                        # npm CLI installer (ui-ux-pro-max-cli)
+├── gallery/                    # Style gallery web app
 ├── .claude/                    # Local dev/test files for Claude Code
 ├── .factory/                   # Local dev/test files for Droid (Factory)
-├── docs/                       # Documentation
-└── preview/                    # Preview screenshots and demos
+└── docs/                       # Documentation
 ```
 
 > **Important:** Always make data/script changes in `src/ui-ux-pro-max/`, then sync to the CLI (see below). Do not edit `.claude/` or `.factory/` directly for permanent changes.
@@ -175,7 +175,8 @@ chore: update ui-ux-pro-max-cli to v2.6.0
 2. **Reference related issues** — use `Closes #123` in the PR description
 3. **Fill out the PR template** — describe what you changed and why
 4. **Never push directly to `main`** — always use a feature branch
-5. **Wait for review** — a maintainer will review within a few days
+5. **Keep PRs free of stray files** — review `git status` and your diff before opening a PR so leftover debug scripts, scratch artifacts, or unrelated demo/preview pages do not slip in
+6. **Wait for review** — a maintainer will review within a few days
 
 ---
 
