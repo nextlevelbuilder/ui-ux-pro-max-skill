@@ -446,6 +446,10 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "beauty spa wellness" --d
 # Générer avec une sortie Markdown
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech banking" --design-system -f markdown
 
+# Exporter les design tokens (nécessite --design-system)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens dtcg
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens css
+
 # Recherche par domaine
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "glassmorphism" --domain style
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "elegant serif" --domain typography
@@ -502,7 +506,25 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 
 # Créer également un fichier de surcharge propre à une page
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist -p "MyApp" --page "dashboard"
+
+# Générer également un fichier preview.html autonome à côté de MASTER.md
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --preview -p "MyApp"
+
+# Persister des tokens lisibles par machine à côté de MASTER.md (tokens uniquement au niveau master)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens dtcg -p "MyApp"
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens css -p "MyApp"
 ```
+
+`--preview` nécessite `--design-system`. Avec `--persist`, il écrit `preview.html` à côté de `MASTER.md`. Sans `--persist`, passez `--output-dir` pour écrire `preview.html` dans ce répertoire, ou omettez-le pour obtenir un fichier temporaire dont le chemin est affiché. Les fichiers existants sont ignorés sauf si vous passez également `--force`.
+
+L'aperçu utilise une mise en page RTL lorsqu'il détecte une lettre RTL dans la requête ou, si la requête n'en contient pas, dans le nom du projet. Une marque ou un acronyme latin en début de titre n'empêche pas l'inférence RTL, et les chiffres seuls ne la déclenchent pas. Utilisez `--lang` pour définir l'attribut de langue HTML, `--direction rtl` ou `--direction ltr` pour définir explicitement le sens de la mise en page, et `--ui-direction ltr` (ou `rtl`) pour contrôler indépendamment l'interface de l'aperçu avec un titre multi-script (les titres du projet utilisent `dir="auto"` avec isolation bidi Unicode). Les textes en écriture arabe utilisent `ar` par défaut. Pour des aperçus en persan ou en ourdou, passez `--lang fa` ou `--lang ur` afin de définir la langue tout en conservant la mise en page RTL.
+
+```bash
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "clinic" --design-system --preview -p "Clinic" --lang ar --direction rtl
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --design-system --preview -p "Dashboard — العربية" --ui-direction ltr
+```
+
+`--tokens dtcg` affiche du JSON W3C Design Tokens ; `--tokens css` affiche des variables CSS `:root` nommées comme dans `cli/assets/skills/design-system/scripts/generate-tokens.cjs`. Les deux options nécessitent `--design-system`. Avec `--persist`, `tokens.json` est écrit à côté de `MASTER.md` (ainsi que `tokens.css` avec `--tokens css`). Les surcharges `--page` ne génèrent pas de fichiers de tokens.
 
 Cela crée une arborescence `design-system/` :
 
@@ -510,6 +532,9 @@ Cela crée une arborescence `design-system/` :
 design-system/
 └── myapp/                  # Un dossier par projet (slug de -p "MyApp")
     ├── MASTER.md           # Source de vérité globale (couleurs, typographie, espacements, composants)
+    ├── preview.html        # Aperçu statique de la palette, de la typographie et des composants générés
+    ├── tokens.json         # W3C Design Tokens (lorsque persistés avec --tokens)
+    ├── tokens.css          # Variables CSS (lorsque persistées avec --tokens css)
     └── pages/
         └── dashboard.md    # Surcharges propres à la page (uniquement les écarts par rapport au Master)
 ```
