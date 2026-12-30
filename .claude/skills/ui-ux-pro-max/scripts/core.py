@@ -648,6 +648,19 @@ def _file_signature(filepath):
     return stat.st_mtime_ns, stat.st_size
 
 
+def read_catalog_rows(stream):
+    """Reject ragged records before a partial row can reach ranking or be cached."""
+    reader = csv.DictReader(stream)
+    rows = []
+    for row in reader:
+        # DictReader pads missing fields with None and stores extras under None.
+        # An explicit empty cell is an empty string and is valid.
+        if None in row or None in row.values():
+            raise csv.Error(f"line {reader.line_num}: expected {len(reader.fieldnames)} fields")
+        rows.append(row)
+    return rows
+
+
 def _load_csv_snapshot(filepath, attempts=3):
     """Return rows and the verified signature of the bytes they came from."""
     signature = _file_signature(filepath)
@@ -658,7 +671,7 @@ def _load_csv_snapshot(filepath, attempts=3):
     for _ in range(attempts):
         before = _file_signature(filepath)
         with open(filepath, 'r', encoding='utf-8') as f:
-            rows = list(csv.DictReader(f))
+            rows = read_catalog_rows(f)
         after = _file_signature(filepath)
         if before == after:
             _csv_cache[filepath] = (after, rows)
@@ -713,10 +726,11 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
 
     try:
         data, signature = _load_csv_snapshot(filepath)
-    except (csv.Error, OSError, UnicodeDecodeError):
+    except (csv.Error, OSError, UnicodeDecodeError) as exc:
+        detail = f": {exc}" if isinstance(exc, csv.Error) else ""
         return [], None, {
             "reason": "read-error",
-            "error": f"Unable to read search data: {filepath.name}",
+            "error": f"Unable to read search data: {filepath.name}{detail}",
         }
 
     if not data:
