@@ -326,7 +326,9 @@ npm paketinin adı `ui-ux-pro-max-cli`; yine de `uipro` komutunu kurar. Eski `ui
 ```bash
 uipro init --ai claude --global   # ~/.claude/skills/ içine kurar
 uipro init --ai cursor --global   # ~/.cursor/skills/ içine kurar
+uipro init --ai windsurf --global # ~/.codeium/windsurf/skills/ içine kurar
 uipro init --ai copilot --global  # ~/.copilot/skills/ içine kurar
+uipro init --ai opencode --global # ~/.config/opencode/skills/ içine kurar
 uipro init --ai antigravity --global # ~/.agents/skills/ içine kurar
 uipro init --ai zcode --global    # ~/.zcode/skills/ içine kurar
 uipro init --ai kimi --global     # ~/.kimi-code/skills/ içine kurar

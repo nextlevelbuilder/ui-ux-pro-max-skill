@@ -261,6 +261,8 @@ npm 패키지명은 `ui-ux-pro-max-cli`이며, 설치되는 명령어는 `uipro`
 ```bash
 uipro init --ai claude --global   # Install to ~/.claude/skills/
 uipro init --ai cursor --global   # Install to ~/.cursor/skills/
+uipro init --ai windsurf --global # Install to ~/.codeium/windsurf/skills/
+uipro init --ai opencode --global # Install to ~/.config/opencode/skills/
 uipro init --ai universal --global # Install to ~/.agents/skills/
 ```
 

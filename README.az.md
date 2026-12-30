@@ -302,6 +302,8 @@ npm paketi `ui-ux-pro-max-cli`-dır; o hələ də `uipro` əmrini quraşdırır.
 ```bash
 uipro init --ai claude --global   # ~/.claude/skills/ qovluğuna quraşdırır
 uipro init --ai cursor --global   # ~/.cursor/skills/ qovluğuna quraşdırır
+uipro init --ai windsurf --global # ~/.codeium/windsurf/skills/ qovluğuna quraşdırır
+uipro init --ai opencode --global # ~/.config/opencode/skills/ qovluğuna quraşdırır
 uipro init --ai zcode --global    # ~/.zcode/skills/ qovluğuna quraşdırır
 uipro init --ai kimi --global     # ~/.kimi-code/skills/ qovluğuna quraşdırır
 uipro init --ai universal --global # ~/.agents/skills/ qovluğuna quraşdırır

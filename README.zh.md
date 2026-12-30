@@ -319,7 +319,9 @@ npm 包名为 `ui-ux-pro-max-cli`；它仍然安装 `uipro` 命令。旧版 `uip
 ```bash
 uipro init --ai claude --global   # 安装到 ~/.claude/skills/
 uipro init --ai cursor --global   # 安装到 ~/.cursor/skills/
+uipro init --ai windsurf --global # 安装到 ~/.codeium/windsurf/skills/
 uipro init --ai copilot --global  # 安装到 ~/.copilot/skills/
+uipro init --ai opencode --global # 安装到 ~/.config/opencode/skills/
 uipro init --ai antigravity --global # 安装到 ~/.agents/skills/
 uipro init --ai zcode --global    # 安装到 ~/.zcode/skills/
 uipro init --ai kimi --global     # 安装到 ~/.kimi-code/skills/

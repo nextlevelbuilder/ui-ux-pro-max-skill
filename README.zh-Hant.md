@@ -302,7 +302,9 @@ npm 套件名稱是 `ui-ux-pro-max-cli`，安裝後仍會提供 `uipro` 指令�
 ```bash
 uipro init --ai claude --global   # 安裝至 ~/.claude/skills/
 uipro init --ai cursor --global   # 安裝至 ~/.cursor/skills/
+uipro init --ai windsurf --global # 安裝至 ~/.codeium/windsurf/skills/
 uipro init --ai copilot --global  # 安裝至 ~/.copilot/skills/
+uipro init --ai opencode --global # 安裝至 ~/.config/opencode/skills/
 uipro init --ai antigravity --global # 安裝至 ~/.agents/skills/
 uipro init --ai zcode --global    # 安裝至 ~/.zcode/skills/
 uipro init --ai kimi --global     # 安裝至 ~/.kimi-code/skills/

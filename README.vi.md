@@ -272,6 +272,8 @@ Gói npm là `ui-ux-pro-max-cli`; gói này vẫn cài đặt lệnh `uipro`. C�
 ```bash
 uipro init --ai claude --global    # Cài vào ~/.claude/skills/
 uipro init --ai cursor --global    # Cài vào ~/.cursor/skills/
+uipro init --ai windsurf --global  # Cài vào ~/.codeium/windsurf/skills/
+uipro init --ai opencode --global  # Cài vào ~/.config/opencode/skills/
 uipro init --ai universal --global # Cài vào ~/.agents/skills/
 ```
 
