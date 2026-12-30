@@ -46,8 +46,37 @@ Một kỹ năng AI cung cấp tri thức thiết kế để xây dựng UI/UX c
 
 <p align="center">
   <i>Các dự án khác</i><br>
-  <a href="https://nextlevelbuilder.io">NextLevelBuilder.io</a> | <a href="https://goclaw.sh">GoClaw.sh</a> | <a href="https://claudekit.cc">ClaudeKit.cc</a> | <a href="https://tose.sh">TOSE.sh</a>
+  <a href="https://nextlevelbuilder.io">NextLevelBuilder.io</a> | <a href="https://goclaw.sh">GoClaw.sh</a> | <a href="https://agentkit.best">AgentKit.best</a> | <a href="https://tose.sh">TOSE.sh</a>
 </p>
+
+---
+
+<p align="center">
+  <span>Khám phá skill mới của chúng tôi:</span>
+  <br/>
+  <a href="https://github.com/viettranx/3dviz-pro-max" target="_blank">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.nextlevelbuilder.io/skills/3dviz/wordmark-dark.svg">
+      <img src="https://cdn.nextlevelbuilder.io/skills/3dviz/wordmark.svg" alt="3Dviz Pro Max" height="56">
+    </picture>
+  </a>
+</p>
+
+<p align="center"><b>Biến ý tưởng thành một khung cảnh 3D đáng để khám phá.</b></p>
+
+<p align="center">
+  <img src="https://cdn.nextlevelbuilder.io/skills/3dviz/harness-village.gif" width="800" alt="Harness Village: a fantasy village with camera navigation and animated creatures">
+</p>
+
+<p align="center">
+  <sub><b>Cảm hứng thị giác, không phải benchmark.</b> Một dự án do tác giả cung cấp được ghi lại <i>trước khi</i> skill này ra đời; giao diện của dự án có tiếng Việt. Đây là tư liệu lịch sử, không phải bản demo tiếng Anh hay bài kiểm thử runtime của skill — xem <a href="https://github.com/viettranx/3dviz-pro-max/blob/main/docs/demos/README.md">nguồn gốc media</a>.</sub>
+</p>
+
+<p align="center">
+  🤌 Trang web: <a href="https://3dviz.dev/" target="_blank">https://3dviz.dev/</a>
+</p>
+
+---
 
 ## Có gì mới trong v2.0
 
@@ -173,7 +202,7 @@ Mỗi quy tắc bao gồm:
 - **74 cặp phông chữ** — Các tổ hợp kiểu chữ được tuyển chọn, kèm câu lệnh import Google Fonts
 - **25 loại biểu đồ** — Đề xuất cho dashboard và phân tích dữ liệu
 - **22 tech stack** — React, Next.js, Astro, Vue, Nuxt.js, Nuxt UI, Svelte, SwiftUI, React Native, Flutter, HTML+Tailwind, shadcn/ui, Jetpack Compose, Angular, Laravel, Three.js, JavaFX, WPF, WinUI 3, UWP, Avalonia, Uno Platform
-- **141 hướng dẫn UX** — Thực hành tốt, anti-pattern, quy tắc khả năng tiếp cận, bố cục văn bản bền vững, nhãn gọn và tương tác có thể hủy
+- **141 hướng dẫn UX** — Thực hành tốt, anti-pattern, quy tắc khả năng tiếp cận, bố cục văn bản bền vững, nhãn gọn, tương tác có thể hủy, bản đồ web (ghi nguồn, khả năng tiếp cận bản đồ, bản đồ tô màu theo vùng, cửa sổ bật lên, gom cụm điểm) và xử lý lỗi biểu mẫu (xóa lỗi đã sửa, giữ nguyên dữ liệu đã nhập, cảnh báo thay đổi chưa lưu, hoàn tác, quản lý focus hộp thoại). Xem [phím tắt Enter an toàn với IME](docs/ime-composition.md).
 - **194 quy tắc suy luận** — Tạo hệ thống thiết kế dành riêng cho từng ngành (MỚI trong v2.0)
 
 ### Văn bản bền vững và UI nhỏ gọn
@@ -232,6 +261,16 @@ Cài đặt trực tiếp trong Claude Code bằng hai lệnh:
 /plugin install ui-ux-pro-max@ui-ux-pro-max-skill
 ```
 
+Các client không phụ thuộc agent cũng có thể dùng cùng repository qua `.agents/plugins/marketplace.json` (cùng plugin `ui-ux-pro-max` và nguồn với Claude Marketplace).
+
+### Sử dụng GitHub CLI
+
+Cài đặt kỹ năng bằng [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh skill install nextlevelbuilder/ui-ux-pro-max-skill .claude/skills/ui-ux-pro-max
+```
+
 ### Sử dụng CLI (khuyến nghị)
 
 ```bash
@@ -261,6 +300,12 @@ uipro init --ai kilocode    # KiloCode
 uipro init --ai warp        # Warp
 uipro init --ai augment     # Augment
 uipro init --ai codewhale   # CodeWhale
+uipro init --ai zcode       # ZCode
+uipro init --ai kimi        # Kimi Code
+uipro init --ai minimax     # MiniMax Code
+uipro init --ai amazonq     # Amazon Q Developer
+uipro init --ai openclaw    # OpenClaw (.agents/skills/)
+uipro init --ai autoclaw    # AutoClaw (skills/ hoặc ~/.openclaw-autoclaw/skills)
 uipro init --ai universal   # Universal / Agent Standard (.agents/skills/)
 uipro init --ai all         # Tất cả trợ lý
 ```
@@ -282,6 +327,7 @@ uipro versions              # Liệt kê các phiên bản có sẵn
 uipro update                # Làm mới tệp kỹ năng từ gói CLI đã cài đặt
 uipro update --global       # Làm mới tệp kỹ năng toàn hệ thống từ gói CLI đã cài đặt
 uipro init --offline        # Cờ tương thích; cài đặt các template đi kèm
+uipro init --dry-run        # Xem trước các thao tác cài đặt mà không ghi tệp
 uipro uninstall             # Gỡ kỹ năng (tự phát hiện nền tảng)
 uipro uninstall --ai claude # Gỡ khỏi một nền tảng cụ thể
 uipro uninstall --global    # Gỡ bản cài đặt toàn hệ thống
@@ -303,7 +349,7 @@ Nếu chưa có, hãy tự cài đặt từ [python.org](https://www.python.org/
 
 ### Chế độ Kỹ năng (tự động kích hoạt)
 
-**Được hỗ trợ:** Claude Code, Cursor, Windsurf, Antigravity, Codex CLI, Continue, Gemini CLI, OpenCode, Qoder, CodeBuddy, Droid (Factory), KiloCode, Warp, Augment, CodeWhale, GitHub Copilot
+**Được hỗ trợ:** Claude Code, Cursor, Windsurf, Antigravity, Codex CLI, Continue, Gemini CLI, OpenCode, Qoder, CodeBuddy, Droid (Factory), KiloCode, Warp, Augment, CodeWhale, ZCode, Kimi Code, MiniMax Code, Amazon Q Developer, OpenClaw, GitHub Copilot
 
 Kỹ năng tự động kích hoạt khi bạn yêu cầu công việc UI/UX. Chỉ cần trò chuyện tự nhiên:
 
@@ -312,6 +358,8 @@ Xây dựng landing page cho sản phẩm SaaS của tôi
 ```
 
 > **Trae**: Trước tiên, hãy chuyển sang chế độ **SOLO**. Kỹ năng sẽ kích hoạt khi có yêu cầu UI/UX.
+> **GitHub Copilot**: Tự phát hiện Agent Skills từ `.github/skills/*/SKILL.md` (hoặc `~/.copilot/skills/` ở mức toàn hệ thống). Hướng dẫn ở cấp workspace được cung cấp qua `.github/copilot-instructions.md`.
+> **Antigravity**: Tự phát hiện Agent Skills từ `.agents/skills/*/SKILL.md` (hoặc `~/.agents/skills/` ở mức toàn hệ thống). Hướng dẫn ở cấp workspace được cung cấp qua `AGENTS.md`.
 
 ### Chế độ Quy trình (lệnh slash)
 
@@ -336,6 +384,32 @@ Tạo UI ứng dụng thương mại điện tử trên thiết bị di động
 
 Xây dựng ứng dụng ngân hàng fintech với giao diện tối
 ```
+
+### Áp dụng theme cho ứng dụng hiện có
+
+Sau khi [cài đặt kỹ năng](#cài-đặt), hãy mở ứng dụng trong trợ lý AI của bạn và dùng một prompt như sau. Ở Chế độ Quy trình, thêm `/ui-ux-pro-max` ở đầu.
+
+```text
+Use the ui-ux-pro-max skill to retheme my existing React app.
+Target style: Minimalism & Swiss Style.
+First inspect the framework and styling-library versions, routes, components,
+styles, and existing theme tokens. Keep the current component structure,
+behavior, and business logic.
+Reuse and update the existing semantic tokens for colors, typography, spacing,
+radii, shadows, and interaction states; add missing tokens rather than creating
+a parallel theme system. Replace hard-coded styles one component at a time.
+Verify contrast, keyboard focus, responsive layouts, and all supported light/dark
+modes. Summarize changed files and any remaining hard-coded styles.
+```
+
+Thay `Minimalism & Swiss Style` bằng [phong cách trong danh mục](src/ui-ux-pro-max/data/styles.csv) hoặc định hướng hình ảnh bạn muốn. Kết quả tìm kiếm cung cấp hướng dẫn thiết kế; chúng không tự động viết lại ứng dụng của bạn.
+
+**Danh sách kiểm tra khi chuyển đổi theme:**
+
+- **Kiểm tra (Audit):** Tìm các giá trị gắn cứng liên quan đến theme trong stylesheet, inline style và các lớp tiện ích như `bg-blue-600` hay `text-[#1e293b]`.
+- **Ánh xạ (Map):** Tái sử dụng các vai trò ngữ nghĩa như `background`, `surface`, `foreground`, `primary`, `border` và `ring` trong hệ thống styling hiện có của ứng dụng. Bổ sung các vai trò còn thiếu theo quy ước của phiên bản thư viện đang cài.
+- **Chuyển đổi (Migrate):** Thay thế từng đợt nhỏ theo thành phần từ giá trị gắn cứng sang tham chiếu token. Chỉ đổi giá trị token sẽ không ảnh hưởng tới những style chưa dùng token đó.
+- **Xác minh (Verify):** Kiểm tra độ tương phản văn bản/UI, trạng thái hover/focus/disabled, bố cục responsive và mọi chế độ giao diện được hỗ trợ sau mỗi đợt.
 
 ### Cách hoạt động
 
@@ -364,11 +438,19 @@ Kỹ năng cung cấp hướng dẫn riêng cho từng stack:
 
 Chỉ cần nêu stack bạn muốn trong prompt, hoặc để hệ thống dùng HTML + Tailwind theo mặc định.
 
+## Ví dụ
+
+### Trước/sau: dashboard vận hành
+
+Một dashboard vận hành đơn giản ([trước](https://skill-fixture-before.theroost.dev)) được thiết kế lại chỉ bằng hệ thống thiết kế mà UI UX Pro Max đã tạo cho nó ([sau](https://ui-ux-pro-max-after.theroost.dev)), từ lệnh `search.py "internal operations dashboard" --design-system --density 8 --motion 3 --variance 4`.
+
+*Ví dụ minh họa do cộng đồng đóng góp; không phải bản demo chính thức, benchmark hay bài kiểm thử runtime của kỹ năng.*
+
 ## Lệnh tạo hệ thống thiết kế (nâng cao)
 
 Để truy cập trực tiếp trình tạo hệ thống thiết kế:
 
-> Lưu ý: Nếu bạn cài đặt qua Continue, hãy thay `.claude/skills/` bằng `.continue/skills/` trong các lệnh bên dưới. Với Droid (Factory), hãy dùng `.factory/skills/`.
+> Lưu ý: Nếu bạn cài đặt qua Continue, hãy thay `.claude/skills/` bằng `.continue/skills/` trong các lệnh bên dưới. Với Droid (Factory), hãy dùng `.factory/skills/`. Với ZCode, dùng `.zcode/skills/`. Với MiniMax Code, dùng `.minimax/skills/`. Với Amazon Q Developer, dùng `.amazonq/skills/` (Amazon Q chỉ tự động nạp quy tắc tại `.amazonq/rules/ui-ux-pro-max.md`; dữ liệu và script trong `.amazonq/skills/` là các tệp được quy tắc đó tham chiếu).
 
 ```bash
 # Tạo hệ thống thiết kế với đầu ra ASCII
@@ -376,6 +458,10 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "beauty spa wellness" --d
 
 # Tạo đầu ra Markdown
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech banking" --design-system -f markdown
+
+# Xuất design token (yêu cầu --design-system)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens dtcg
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens css
 
 # Tìm kiếm theo miền
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "glassmorphism" --domain style
@@ -388,6 +474,10 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "orphan heading line bala
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "badge chip label wraps to second line" --domain ux
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "rapid chip animation interrupted" --domain ux
 
+# Giao diện RTL / tiếng Ả Rập, Do Thái, Ba Tư (miền style và product)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "dashboard" --domain style --rtl=full
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech" --domain product --rtl=partial
+
 # Hướng dẫn riêng cho từng stack
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "form validation" --stack react
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "responsive layout" --stack html-tailwind
@@ -399,6 +489,26 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "enterprise tableview den
 
 Tìm kiếm cho web stack có nhận biết phiên bản. Truy vấn không nêu phiên bản chính cũ sẽ trả về hướng dẫn hiện hành, đang được áp dụng. Các thuật ngữ cũ hoặc phiên bản chính cũ được nêu rõ (ví dụ `Svelte 4` hoặc `Next.js 15`) chỉ trả về những dòng hướng dẫn cũ đã được tuyển chọn, có nhãn `Status` và `Applies To`; nếu chưa có hướng dẫn cũ phù hợp, tìm kiếm sẽ không trả về kết quả thay vì trộn lẫn các thế hệ framework.
 
+### Tương thích RTL (`--rtl`)
+
+Mỗi dòng style và product đều mang giá trị `rtl_level` cho các giao diện viết từ phải sang trái (tiếng Ả Rập, Do Thái, Ba Tư, Urdu):
+
+| Mức độ | Ý nghĩa |
+|-------|---------|
+| `full` | Không phụ thuộc hướng viết: bố cục vẫn đúng nguyên vẹn sau khi lật gương. |
+| `partial` | Lật gương gọn gàng, nhưng từng thành phần và chuyển động riêng lẻ cần tinh chỉnh. |
+| `caveats` | Phong cách hoặc sản phẩm gắn với hướng đọc (chữ động học, dòng thời gian LTR, giao diện mã/terminal, bản đồ và thứ tự chỗ ngồi). |
+
+```bash
+# Chỉ các phong cách lật gương mà không cần xử lý thêm
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "dashboard" --domain style --rtl=full
+
+# Mọi mức độ, kết quả đã lọc vẫn được gắn nhãn rtl_level
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "mobile" --domain style --rtl
+```
+
+`--rtl` yêu cầu chỉ định rõ `--domain style` hoặc `--domain product`. Bộ lọc được áp dụng sau khi xếp hạng nhưng trước khi cắt theo `-n/--max-results`, nên giới hạn nhỏ không bao giờ làm ẩn dòng phù hợp. Tùy chọn này không dùng được cùng `--design-system` và `--stack`.
+
 ### Lưu hệ thống thiết kế (mô hình Master + Overrides)
 
 Lưu hệ thống thiết kế vào tệp để **truy xuất phân cấp giữa các phiên làm việc**:
@@ -409,7 +519,25 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 
 # Đồng thời tạo tệp ghi đè riêng cho một trang
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist -p "MyApp" --page "dashboard"
+
+# Đồng thời ghi tệp preview.html độc lập cạnh MASTER.md
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --preview -p "MyApp"
+
+# Lưu các token máy đọc được cạnh MASTER.md (token chỉ ở cấp master)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens dtcg -p "MyApp"
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens css -p "MyApp"
 ```
+
+`--preview` yêu cầu `--design-system`. Khi dùng cùng `--persist`, lệnh ghi `preview.html` cạnh `MASTER.md`. Khi không có `--persist`, hãy truyền `--output-dir` để ghi `preview.html` vào đó, hoặc bỏ qua để tạo một tệp tạm và in ra đường dẫn. Các tệp đã tồn tại sẽ được bỏ qua trừ khi bạn truyền thêm `--force`.
+
+Bản xem trước dùng bố cục RTL khi tìm thấy một chữ cái RTL trong truy vấn hoặc (nếu truy vấn không có) trong tên dự án. Tên thương hiệu hay từ viết tắt bằng chữ Latinh đứng đầu không cản trở việc suy luận RTL, và chỉ riêng chữ số sẽ không kích hoạt nó. Dùng `--lang` để đặt thẻ ngôn ngữ HTML, `--direction rtl` hoặc `--direction ltr` để đặt hướng bố cục tường minh, và `--ui-direction ltr` (hoặc `rtl`) để điều khiển độc lập phần giao diện xem trước khi dùng tiêu đề đa hệ chữ (tiêu đề dự án dùng `dir="auto"` với cách ly hai chiều Unicode). Văn bản chữ Ả Rập mặc định dùng `ar`. Với bản xem trước tiếng Ba Tư hoặc Urdu, hãy truyền `--lang fa` hoặc `--lang ur` để đặt ngôn ngữ mà vẫn giữ bố cục RTL.
+
+```bash
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "clinic" --design-system --preview -p "Clinic" --lang ar --direction rtl
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --design-system --preview -p "Dashboard — العربية" --ui-direction ltr
+```
+
+`--tokens dtcg` in ra JSON chuẩn W3C Design Tokens; `--tokens css` in ra các biến CSS `:root` được đặt tên giống như trong `cli/assets/skills/design-system/scripts/generate-tokens.cjs`. Cả hai đều yêu cầu `--design-system`. Khi dùng cùng `--persist`, `tokens.json` được ghi cạnh `MASTER.md` (và `tokens.css` khi dùng `--tokens css`). Các tệp ghi đè `--page` không xuất tệp token.
 
 Lệnh trên tạo cấu trúc thư mục `design-system/`:
 
@@ -417,6 +545,9 @@ Lệnh trên tạo cấu trúc thư mục `design-system/`:
 design-system/
 └── myapp/                  # Mỗi dự án một thư mục (slug của -p "MyApp")
     ├── MASTER.md           # Nguồn tham chiếu chung (màu sắc, kiểu chữ, khoảng cách, thành phần)
+    ├── preview.html        # Bản xem trước tĩnh của bảng màu, kiểu chữ và thành phần đã tạo
+    ├── tokens.json         # W3C Design Tokens (khi lưu cùng --tokens)
+    ├── tokens.css          # Biến CSS (khi lưu cùng --tokens css)
     └── pages/
         └── dashboard.md    # Ghi đè riêng cho trang (chỉ những điểm khác với Master)
 ```
@@ -479,10 +610,18 @@ npm run check:assets
 npm run verify:data
 npm run typecheck
 
+# 4b. Chạy các cổng CI còn lại trước khi mở PR
+# verify:data chưa bao gồm các kiểm thử hợp đồng của hướng dẫn đã render, nên thay đổi
+# ở mô tả kích hoạt hoặc danh sách stack vẫn cần chạy bước này.
+cd .. && python3 -m pytest .claude/skills -q
+cd cli && npx playwright test   # cần: npm ci && npx playwright install chromium
+cd ../gallery && npm test
+
 # 5. Build và kiểm thử CLI
 # `npm run build` dùng Bun khi có, nếu không sẽ dùng đầu ra của trình biên dịch TypeScript sau `npm ci`.
 npm run build
 node dist/index.js init --ai claude --offline  # Kiểm thử trong thư mục tạm
+node dist/index.js init --ai claude --dry-run  # Xem trước các thao tác cài đặt (không ghi tệp)
 
 # 6. Tạo PR (không bao giờ push trực tiếp lên main)
 git checkout -b feat/your-feature
@@ -558,6 +697,26 @@ Workflow phát hành sử dụng `GITHUB_TOKEN` mặc định để tạo bản 
 
 ## Khắc phục sự cố
 
+### Claude Code báo `response exceeded the ... output token maximum`
+
+Đây là giới hạn cho một phản hồi đơn lẻ của Claude Code, không phải lỗi của trình cài đặt UI/UX Pro Max hay các script tìm kiếm. Trước tiên, hãy yêu cầu Claude chia tác vụ thành các bước nhỏ hơn và ghi dần các kết quả lớn vào tệp.
+
+Nếu bạn thực sự cần một phản hồi đơn lẻ lớn hơn và mô hình đang dùng hỗ trợ mức đó, hãy đặt giới hạn output token cho Claude Code trước khi bắt đầu phiên mới. Ví dụ:
+
+```bash
+# macOS, Linux, or WSL
+export CLAUDE_CODE_MAX_OUTPUT_TOKENS="64000"
+claude
+```
+
+```powershell
+# Windows PowerShell
+$env:CLAUDE_CODE_MAX_OUTPUT_TOKENS = "64000"
+claude
+```
+
+Thay đổi biến môi trường shell chỉ áp dụng cho các chương trình chạy từ shell đó, nên hãy khởi động lại Claude Code sau khi đặt biến. Claude Code giới hạn các giá trị vượt quá mức tối đa của mô hình đang dùng; ngưỡng tối đa khác nhau tùy mô hình và nhà cung cấp. Tăng giá trị này cũng có thể làm tăng độ trễ và mức sử dụng, đồng thời giảm ngữ cảnh hiệu dụng trước khi tự động nén. Xem [tài liệu tham khảo biến môi trường chính thức của Claude Code](https://code.claude.com/docs/en/env-vars#variables).
+
 ### `uipro: unknown command 'uninstall'` hoặc `unknown command 'update'`
 
 Phiên bản `ui-ux-pro-max-cli` đã cài của bạn đã cũ. Hãy cập nhật rồi thử lại:
@@ -584,6 +743,8 @@ rm -rf .claude/skills/ui-ux-pro-max   # Claude Code
 rm -rf .cursor/skills/ui-ux-pro-max   # Cursor
 rm -rf .windsurf/skills/ui-ux-pro-max # Windsurf
 rm -rf .agents/skills/ui-ux-pro-max   # Antigravity / Codex
+rm -rf .github/skills/ui-ux-pro-max   # GitHub Copilot (dự án)
+rm -rf ~/.copilot/skills/ui-ux-pro-max # GitHub Copilot (toàn hệ thống)
 ```
 
 ### Hộp thoại "Upload a skill" của Claude.ai báo "Zip contains too many files (maximum 200)"
