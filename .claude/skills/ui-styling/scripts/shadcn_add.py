@@ -22,6 +22,19 @@ _SAFE_VERSION = re.compile(r"^[0-9A-Za-z.+-]+$")
 _UNSAFE_NAME = re.compile(r"[&|<>^%\"!()\x00-\x1f\x7f]")
 
 
+def _is_safe_component_name(component: str) -> bool:
+    """Reject names that shadcn could parse as a CLI flag or a path."""
+    return (
+        isinstance(component, str)
+        and bool(component)
+        and component == component.strip()
+        and not component.startswith("-")
+        and "/" not in component
+        and "\\" not in component
+        and not _UNSAFE_NAME.search(component)
+    )
+
+
 class ShadcnInstaller:
     """Handle shadcn/ui component installation."""
 
@@ -129,7 +142,7 @@ class ShadcnInstaller:
         if not components:
             return False, "No components specified"
 
-        invalid = [c for c in components if _UNSAFE_NAME.search(c)]
+        invalid = [c for c in components if not _is_safe_component_name(c)]
         if invalid:
             return False, f"Invalid component name: {invalid[0]!r}"
 
