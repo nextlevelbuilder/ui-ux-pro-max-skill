@@ -46,8 +46,37 @@
 
 <p align="center">
   <i>다른 프로젝트</i><br>
-  <a href="https://nextlevelbuilder.io">NextLevelBuilder.io</a> | <a href="https://goclaw.sh">GoClaw.sh</a> | <a href="https://claudekit.cc">ClaudeKit.cc</a> | <a href="https://tose.sh">TOSE.sh</a>
+  <a href="https://nextlevelbuilder.io">NextLevelBuilder.io</a> | <a href="https://goclaw.sh">GoClaw.sh</a> | <a href="https://agentkit.best">AgentKit.best</a> | <a href="https://tose.sh">TOSE.sh</a>
 </p>
+
+---
+
+<p align="center">
+  <span>새 스킬도 확인해 보세요:</span>
+  <br/>
+  <a href="https://github.com/viettranx/3dviz-pro-max" target="_blank">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.nextlevelbuilder.io/skills/3dviz/wordmark-dark.svg">
+      <img src="https://cdn.nextlevelbuilder.io/skills/3dviz/wordmark.svg" alt="3Dviz Pro Max" height="56">
+    </picture>
+  </a>
+</p>
+
+<p align="center"><b>아이디어를 탐험할 가치가 있는 3D 장면으로 바꿔 보세요.</b></p>
+
+<p align="center">
+  <img src="https://cdn.nextlevelbuilder.io/skills/3dviz/harness-village.gif" width="800" alt="Harness Village: a fantasy village with camera navigation and animated creatures">
+</p>
+
+<p align="center">
+  <sub><b>시각적 영감을 위한 예시이며 벤치마크가 아닙니다.</b> 이 스킬이 만들어지기 <i>전</i>에 작성자가 직접 녹화한 프로젝트로, UI에 베트남어가 포함되어 있습니다. 영어 데모나 스킬 런타임 테스트가 아닌 과거 기록 영상입니다 — <a href="https://github.com/viettranx/3dviz-pro-max/blob/main/docs/demos/README.md">미디어 출처</a>를 참고하세요.</sub>
+</p>
+
+<p align="center">
+  🤌 웹사이트: <a href="https://3dviz.dev/" target="_blank">https://3dviz.dev/</a>
+</p>
+
+---
 
 ## v2.0의 새로운 기능
 
@@ -163,7 +192,7 @@ v2.0의 핵심 기능은 **디자인 시스템 생성기**입니다. AI 기반 �
 - **글꼴 조합 74개** - Google Fonts 가져오기 코드가 포함된 엄선된 타이포그래피 조합
 - **차트 유형 25개** - 대시보드 및 분석 화면을 위한 권장 사항
 - **기술 스택 22개** - React, Next.js, Astro, Vue, Nuxt.js, Nuxt UI, Svelte, SwiftUI, React Native, Flutter, HTML+Tailwind, shadcn/ui, Jetpack Compose, Angular, Laravel, Three.js, JavaFX, WPF, WinUI 3, UWP, Avalonia, Uno Platform
-- **UX 가이드라인 141개** - 모범 사례, 안티패턴, 접근성 규칙, 유연한 텍스트 레이아웃, 간결한 레이블, 취소 가능한 상호작용
+- **UX 가이드라인 141개** - 모범 사례, 안티패턴, 접근성 규칙, 유연한 텍스트 레이아웃, 간결한 레이블, 취소 가능한 상호작용, 웹 지도(출처 표기, 지도 접근성, 단계구분도, 팝업, 클러스터링), 폼 오류 처리(수정된 오류 지우기, 입력 유지, 저장되지 않은 변경 경고, 실행 취소, 대화상자 포커스). [IME 안전 Enter 단축키](docs/ime-composition.md)를 참고하세요.
 - **추론 규칙 194개** - 산업별 디자인 시스템 생성(v2.0의 새로운 기능)
 
 ### 유연한 텍스트와 컴팩트 UI
@@ -220,6 +249,16 @@ Claude Code에서 다음 두 명령어로 바로 설치할 수 있습니다.
 /plugin install ui-ux-pro-max@ui-ux-pro-max-skill
 ```
 
+에이전트 비의존 클라이언트도 `.agents/plugins/marketplace.json`을 통해 동일한 저장소를 사용할 수 있습니다(Claude 마켓플레이스와 같은 `ui-ux-pro-max` 플러그인 및 소스 사용).
+
+### GitHub CLI 사용
+
+[GitHub CLI](https://cli.github.com/)로 스킬을 설치합니다:
+
+```bash
+gh skill install nextlevelbuilder/ui-ux-pro-max-skill .claude/skills/ui-ux-pro-max
+```
+
 ### CLI 사용(권장)
 
 ```bash
@@ -249,7 +288,12 @@ uipro init --ai kilocode    # KiloCode
 uipro init --ai warp        # Warp
 uipro init --ai augment     # Augment
 uipro init --ai codewhale   # CodeWhale
-uipro init --ai openclaw    # OpenClaw
+uipro init --ai zcode       # ZCode
+uipro init --ai kimi        # Kimi Code
+uipro init --ai minimax     # MiniMax Code
+uipro init --ai amazonq     # Amazon Q Developer
+uipro init --ai openclaw    # OpenClaw (.agents/skills/)
+uipro init --ai autoclaw    # AutoClaw (skills/ or ~/.openclaw-autoclaw/skills)
 uipro init --ai universal   # Universal / Agent Standard (.agents/skills/)
 uipro init --ai all         # All assistants
 ```
@@ -271,6 +315,7 @@ uipro versions              # List available versions
 uipro update                # Refresh skill files from installed CLI package
 uipro update --global       # Refresh global skill files from installed CLI package
 uipro init --offline        # Compatibility flag; installs bundled templates
+uipro init --dry-run        # Preview install actions without writing files
 uipro uninstall             # Remove skill (auto-detect platform)
 uipro uninstall --ai claude # Remove specific platform
 uipro uninstall --global    # Remove from global install
@@ -292,7 +337,7 @@ python3 --version
 
 ### 스킬 모드(자동 활성화)
 
-**지원:** Claude Code, Cursor, Windsurf, Antigravity, Codex CLI, Continue, Gemini CLI, OpenCode, Qoder, CodeBuddy, Droid (Factory), KiloCode, Warp, Augment, CodeWhale, GitHub Copilot
+**지원:** Claude Code, Cursor, Windsurf, Antigravity, Codex CLI, Continue, Gemini CLI, OpenCode, Qoder, CodeBuddy, Droid (Factory), KiloCode, Warp, Augment, CodeWhale, ZCode, Kimi Code, MiniMax Code, Amazon Q Developer, OpenClaw, GitHub Copilot
 
 UI/UX 작업을 요청하면 스킬이 자동으로 활성화됩니다. 자연스럽게 요청하세요.
 
@@ -301,6 +346,8 @@ UI/UX 작업을 요청하면 스킬이 자동으로 활성화됩니다. 자연�
 ```
 
 > **Trae**: 먼저 **SOLO** 모드로 전환하세요. UI/UX 요청 시 스킬이 활성화됩니다.
+> **GitHub Copilot**: `.github/skills/*/SKILL.md`(또는 전역 `~/.copilot/skills/`)에서 Agent Skills를 찾습니다. 워크스페이스 수준 안내는 `.github/copilot-instructions.md`로 제공됩니다.
+> **Antigravity**: `.agents/skills/*/SKILL.md`(또는 전역 `~/.agents/skills/`)에서 Agent Skills를 찾습니다. 워크스페이스 수준 안내는 `AGENTS.md`로 제공됩니다.
 
 ### 워크플로 모드(슬래시 명령어)
 
@@ -325,6 +372,32 @@ UI/UX 작업을 요청하면 스킬이 자동으로 활성화됩니다. 자연�
 
 어두운 테마의 핀테크 뱅킹 앱을 만들어 줘
 ```
+
+### 기존 앱에 테마 적용하기
+
+[스킬 설치](#설치) 후 AI 어시스턴트에서 앱을 열고 다음과 같은 프롬프트를 사용하세요. 워크플로 모드에서는 앞에 `/ui-ux-pro-max`를 붙입니다.
+
+```text
+Use the ui-ux-pro-max skill to retheme my existing React app.
+Target style: Minimalism & Swiss Style.
+First inspect the framework and styling-library versions, routes, components,
+styles, and existing theme tokens. Keep the current component structure,
+behavior, and business logic.
+Reuse and update the existing semantic tokens for colors, typography, spacing,
+radii, shadows, and interaction states; add missing tokens rather than creating
+a parallel theme system. Replace hard-coded styles one component at a time.
+Verify contrast, keyboard focus, responsive layouts, and all supported light/dark
+modes. Summarize changed files and any remaining hard-coded styles.
+```
+
+`Minimalism & Swiss Style`을 원하는 [카탈로그 스타일](src/ui-ux-pro-max/data/styles.csv)이나 시각적 방향성으로 바꾸세요. 검색 결과는 디자인 가이드를 제공하며, 앱 코드를 자동으로 수정하지는 않습니다.
+
+**테마 마이그레이션 체크리스트:**
+
+- **감사(Audit):** 스타일시트, 인라인 스타일, `bg-blue-600`이나 `text-[#1e293b]` 같은 유틸리티에서 테마 관련 하드코딩 값을 찾습니다.
+- **매핑(Map):** 앱의 기존 스타일링 시스템에서 `background`, `surface`, `foreground`, `primary`, `border`, `ring` 같은 시맨틱 역할을 재사용합니다. 누락된 역할은 설치된 라이브러리 버전의 관례에 맞게 추가합니다.
+- **마이그레이션(Migrate):** 하드코딩된 값을 작은 컴포넌트 단위 배치로 나누어 토큰 참조로 교체합니다. 토큰만 변경해도 이를 사용하지 않는 스타일에는 영향을 주지 않습니다.
+- **검증(Verify):** 각 배치를 마칠 때마다 텍스트/UI 명암비, 호버/포커스/비활성화 상태, 반응형 레이아웃, 지원하는 모든 테마를 확인합니다.
 
 ### 작동 방식
 
@@ -353,11 +426,19 @@ UI/UX 작업을 요청하면 스킬이 자동으로 활성화됩니다. 자연�
 
 프롬프트에서 원하는 스택을 언급하거나 기본값인 HTML + Tailwind를 사용하세요.
 
+## 예시
+
+### 전후 비교: 운영 대시보드
+
+평범한 운영 대시보드([적용 전](https://skill-fixture-before.theroost.dev))에 `search.py "internal operations dashboard" --design-system --density 8 --motion 3 --variance 4`로 UI UX Pro Max가 생성한 디자인 시스템만 적용해 다시 스타일링한 결과입니다([적용 후](https://ui-ux-pro-max-after.theroost.dev)).
+
+*커뮤니티가 제공한 예시이며, 공식 데모나 벤치마크, 스킬 런타임 테스트가 아닙니다.*
+
 ## 디자인 시스템 명령어(고급)
 
 디자인 시스템 생성기에 직접 접근하려면 다음 명령어를 사용하세요.
 
-> 참고: Continue로 설치했다면 아래 명령어의 `.claude/skills/`를 `.continue/skills/`로 바꾸세요. Droid(Factory)는 `.factory/skills/`를 사용합니다.
+> 참고: Continue로 설치했다면 아래 명령어의 `.claude/skills/`를 `.continue/skills/`로 바꾸세요. Droid(Factory)는 `.factory/skills/`, ZCode는 `.zcode/skills/`, MiniMax Code는 `.minimax/skills/`, Amazon Q Developer는 `.amazonq/skills/`를 사용합니다(Amazon Q는 `.amazonq/rules/ui-ux-pro-max.md` 규칙만 자동으로 불러오며, `.amazonq/skills/` 아래의 데이터와 스크립트는 그 규칙이 참조하는 파일입니다).
 
 ```bash
 # ASCII 출력으로 디자인 시스템 생성
@@ -365,6 +446,10 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "beauty spa wellness" --d
 
 # Markdown 출력으로 생성
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech banking" --design-system -f markdown
+
+# 디자인 토큰 내보내기(--design-system 필요)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens dtcg
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens css
 
 # 도메인별 검색
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "glassmorphism" --domain style
@@ -377,6 +462,10 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "orphan heading line bala
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "badge chip label wraps to second line" --domain ux
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "rapid chip animation interrupted" --domain ux
 
+# RTL / 아랍어, 히브리어, 페르시아어 인터페이스(style 및 product 도메인)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "dashboard" --domain style --rtl=full
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech" --domain product --rtl=partial
+
 # 스택별 가이드라인
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "form validation" --stack react
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "responsive layout" --stack html-tailwind
@@ -388,6 +477,26 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "enterprise tableview den
 
 웹 스택 검색은 버전을 인식합니다. 이전 메이저 버전을 지정하지 않은 쿼리는 현재 활성 가이드라인을 반환합니다. 명시적인 레거시 용어나 이전 메이저 버전(예: `Svelte 4`, `Next.js 15`)을 지정하면 `Status`와 `Applies To`가 표시된 엄선된 레거시 행만 반환합니다. 일치하는 레거시 가이드라인이 없다면 프레임워크 세대를 섞지 않고 결과를 반환하지 않습니다.
 
+### RTL 호환성(`--rtl`)
+
+모든 스타일과 제품 행에는 오른쪽에서 왼쪽으로 쓰는 인터페이스(아랍어, 히브리어, 페르시아어, 우르두어)를 위한 `rtl_level`이 포함되어 있습니다.
+
+| 수준 | 의미 |
+|-------|------|
+| `full` | 방향 무관: 반전해도 레이아웃이 변경 없이 유지됩니다. |
+| `partial` | 깔끔하게 반전되지만 개별 컴포넌트와 모션 조정이 필요합니다. |
+| `caveats` | 스타일이나 제품이 읽기 방향을 전제로 합니다(키네틱 타이포그래피, LTR 타임라인, 코드/터미널 화면, 지도, 좌석 배치 순서). |
+
+```bash
+# 별도 작업 없이 미러링되는 스타일만 검색
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "dashboard" --domain style --rtl=full
+
+# 모든 수준 포함(필터링된 결과에도 rtl_level 태그 표시)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "mobile" --domain style --rtl
+```
+
+`--rtl` 옵션은 명시적인 `--domain style` 또는 `--domain product`가 필요합니다. 필터는 순위 산정 후 `-n/--max-results` 자르기 전에 적용되므로 제한이 작아도 일치하는 행을 숨기지 않습니다. `--design-system` 및 `--stack`과는 함께 사용할 수 없습니다.
+
 ### 디자인 시스템 저장(마스터 + 오버라이드 패턴)
 
 세션 간 **계층적 검색**을 위해 디자인 시스템을 파일로 저장하세요.
@@ -398,7 +507,25 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 
 # 페이지별 오버라이드 파일도 생성
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist -p "MyApp" --page "dashboard"
+
+# MASTER.md 옆에 독립 실행형 preview.html 파일도 함께 작성
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --preview -p "MyApp"
+
+# MASTER.md 옆에 기계가 읽을 수 있는 토큰 저장(토큰은 마스터 수준 전용)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens dtcg -p "MyApp"
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens css -p "MyApp"
 ```
+
+`--preview`에는 `--design-system`이 필요합니다. `--persist`와 함께 사용하면 `MASTER.md` 옆에 `preview.html`을 작성합니다. `--persist` 없이 `--output-dir`을 지정하면 해당 경로에 `preview.html`을 작성하고, 생략하면 임시 파일을 생성해 경로를 출력합니다. `--force`를 함께 전달하지 않으면 기존 파일은 건너뜁니다.
+
+미리보기는 쿼리 또는(쿼리에 없는 경우) 프로젝트 이름에서 RTL 문자를 찾으면 RTL 레이아웃을 사용합니다. 앞부분의 라틴 문자 브랜드나 약어는 RTL 추론을 막지 않으며 숫자만으로는 트리거되지 않습니다. `--lang`으로 HTML 언어 태그를, `--direction rtl` 또는 `--direction ltr`로 레이아웃 방향을 명시적으로 설정하고, 혼합 스크립트 제목을 쓸 때는 `--ui-direction ltr`(또는 `rtl`)로 미리보기 UI 크롬 방향을 별도로 제어할 수 있습니다(프로젝트 제목은 Unicode bidi 격리가 적용된 `dir="auto"` 사용). 아랍 문자 텍스트는 기본적으로 `ar`을 사용합니다. 페르시아어나 우르두어 미리보기는 RTL 레이아웃을 유지한 채 언어를 설정하도록 `--lang fa` 또는 `--lang ur`을 전달하세요.
+
+```bash
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "clinic" --design-system --preview -p "Clinic" --lang ar --direction rtl
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --design-system --preview -p "Dashboard — العربية" --ui-direction ltr
+```
+
+`--tokens dtcg`는 W3C Design Tokens JSON을 출력하고 `--tokens css`는 `cli/assets/skills/design-system/scripts/generate-tokens.cjs`와 동일한 이름 규칙의 `:root` CSS 변수를 출력합니다. 둘 다 `--design-system`이 필요합니다. `--persist`와 함께 실행하면 `MASTER.md` 옆에 `tokens.json`(`--tokens css` 사용 시 `tokens.css`)이 작성됩니다. `--page` 오버라이드는 토큰 파일을 생성하지 않습니다.
 
 다음과 같은 `design-system/` 폴더 구조가 생성됩니다.
 
@@ -406,6 +533,9 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 design-system/
 └── myapp/                  # 프로젝트마다 폴더 하나(-p "MyApp"의 슬러그)
     ├── MASTER.md           # 전역 단일 정보 출처(색상, 타이포그래피, 간격, 컴포넌트)
+    ├── preview.html        # 생성된 팔레트, 타이포그래피, 컴포넌트의 정적 미리보기
+    ├── tokens.json         # W3C Design Tokens(--tokens와 함께 저장 시)
+    ├── tokens.css          # CSS 변수(--tokens css와 함께 저장 시)
     └── pages/
         └── dashboard.md    # 페이지별 오버라이드(마스터와 다른 내용만 기록)
 ```
@@ -466,10 +596,18 @@ npm run check:assets
 npm run verify:data
 npm run typecheck
 
+# 4b. PR을 열기 전에 나머지 CI 게이트 실행
+# verify:data에는 렌더링된 가이드 계약 테스트가 포함되지 않으므로
+# 활성화 설명이나 스택 목록을 변경한 경우 반드시 실행해야 합니다.
+cd .. && python3 -m pytest .claude/skills -q
+cd cli && npx playwright test   # 필요: npm ci && npx playwright install chromium
+cd ../gallery && npm test
+
 # 5. CLI 빌드 및 테스트
 # `npm run build`는 Bun이 있으면 사용하고, 없으면 `npm ci` 후 TypeScript 컴파일러 출력을 사용합니다.
 npm run build
 node dist/index.js init --ai claude --offline  # Test in a temp folder
+node dist/index.js init --ai claude --dry-run  # Preview install actions (no writes)
 
 # 6. PR 생성(main에 직접 푸시하지 않음)
 git checkout -b feat/your-feature
@@ -546,6 +684,26 @@ gh run download "$run_id" --name "catalog-refresh-review-$run_id"
 
 ## 문제 해결
 
+### Claude Code에서 `response exceeded the ... output token maximum` 오류가 보고되는 경우
+
+이 문제는 UI/UX Pro Max 설치 도구 또는 검색 스크립트의 오류가 아니라 단일 Claude Code 응답의 제한입니다. 먼저 Claude에게 작업을 더 작은 단계로 나누고 큰 결과는 파일에 점진적으로 기록하도록 요청하세요.
+
+더 큰 단일 응답이 실제로 필요하고 활성 모델이 이를 지원하는 경우 새 세션을 시작하기 전에 Claude Code의 출력 토큰 제한을 설정하세요. 예:
+
+```bash
+# macOS, Linux, or WSL
+export CLAUDE_CODE_MAX_OUTPUT_TOKENS="64000"
+claude
+```
+
+```powershell
+# Windows PowerShell
+$env:CLAUDE_CODE_MAX_OUTPUT_TOKENS = "64000"
+claude
+```
+
+셸 환경 변수 변경은 해당 셸에서 실행되는 프로그램에만 적용되므로 변수를 설정한 후 Claude Code를 다시 시작하세요. Claude Code는 활성 모델의 출력 한도를 초과하는 값을 제한하며, 모델과 제공자별 상한은 다릅니다. 이 값을 높이면 지연 시간과 사용량이 증가하고 자동 압축 전에 사용할 수 있는 유효 컨텍스트가 줄어들 수 있습니다. 공식 [Claude Code 환경 변수 참고 문서](https://code.claude.com/docs/en/env-vars#variables)를 확인하세요.
+
 ### `uipro: unknown command 'uninstall'` 또는 `unknown command 'update'`
 
 설치된 `ui-ux-pro-max-cli` 버전이 오래되었습니다. 업데이트한 후 다시 시도하세요.
@@ -572,6 +730,8 @@ rm -rf .claude/skills/ui-ux-pro-max   # Claude Code
 rm -rf .cursor/skills/ui-ux-pro-max   # Cursor
 rm -rf .windsurf/skills/ui-ux-pro-max # Windsurf
 rm -rf .agents/skills/ui-ux-pro-max   # Antigravity / Codex
+rm -rf .github/skills/ui-ux-pro-max   # GitHub Copilot (project)
+rm -rf ~/.copilot/skills/ui-ux-pro-max # GitHub Copilot (global)
 ```
 
 ### Claude.ai의 "Upload a skill" 대화상자에서 "Zip contains too many files (maximum 200)"가 표시되는 경우
