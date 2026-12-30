@@ -550,10 +550,31 @@ _SYNONYM_RULES = [
     for pattern_str, replacement in [_synonym_rule(variant, canonical)]
 ]
 
-_SYNONYM_CANDIDATE_RE = re.compile(
-    "(?:" + "|".join(_synonym_rule(variant, canonical)[0] for variant, canonical in _SORTED_SYNONYMS) + ")",
-    re.IGNORECASE,
-)
+
+def _compile_synonym_candidates():
+    # This guard only answers yes/no. Share word boundaries across aliases
+    # here and keep the longest-first substitutions in _SYNONYM_RULES.
+    words, cjk = [], []
+    initials = set()
+    for variant, canonical in _SORTED_SYNONYMS:
+        if _CJK_CHAR_RE.search(variant):
+            cjk.append(_synonym_rule(variant, canonical)[0])
+            initials.add(variant[0])
+        else:
+            words.append(re.escape(variant))
+
+    groups = []
+    if words:
+        groups.append(rf"(?<!\w)(?:{'|'.join(words)})(?!\w)")
+    if cjk:
+        # Skip the CJK alternatives at unrelated characters. A mixed alias
+        # such as ecサイト can start with an ASCII letter.
+        first = re.escape("".join(sorted(initials)))
+        groups.append(rf"(?=[{first}])(?:{'|'.join(cjk)})")
+    return re.compile("|".join(groups), re.IGNORECASE)
+
+
+_SYNONYM_CANDIDATE_RE = _compile_synonym_candidates()
 
 
 def _normalize(text):
