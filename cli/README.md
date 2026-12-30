@@ -49,16 +49,16 @@ GitHub's unauthenticated API allows 60 requests/hour per IP. If you hit rate lim
 
 ```bash
 # 1. Pass directly as a flag (one-off use)
-uipro init --token ghp_yourtoken
-uipro versions --token ghp_yourtoken
-uipro update --token ghp_yourtoken
+uipro init --token <your-github-token>
+uipro versions --token <your-github-token>
+uipro update --token <your-github-token>
 
 # 2. Set as a project-scoped environment variable (recommended)
-export UI_PRO_MAX_GITHUB_TOKEN=ghp_yourtoken
+export UI_PRO_MAX_GITHUB_TOKEN=<your-github-token>
 uipro init
 
 # 3. Fallback: GITHUB_TOKEN is also read if UI_PRO_MAX_GITHUB_TOKEN is not set
-export GITHUB_TOKEN=ghp_yourtoken
+export GITHUB_TOKEN=<your-github-token>
 uipro init
 ```
 

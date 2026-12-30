@@ -475,7 +475,7 @@ class GeminiImageTypeTests(unittest.TestCase):
         self.client = Mock()
         for patcher in (
             patch.dict(sys.modules, _fake_genai(self.client)),
-            patch.object(logo_generate, "GEMINI_API_KEY", "test-key"),
+            patch.object(logo_generate, "GEMINI_API_KEY", "unit-test-placeholder"),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -573,7 +573,7 @@ class ExitStatusTests(unittest.TestCase):
             "429 RESOURCE_EXHAUSTED"
         )
         with patch.dict(sys.modules, _fake_genai(client)), patch.object(
-            logo_generate, "GEMINI_API_KEY", "test-key"
+            logo_generate, "GEMINI_API_KEY", "unit-test-placeholder"
         ), self.assertRaises(SystemExit) as raised:
             self._run_main("--prompt", "test mark", "--output", str(self.dir / "logo.png"))
 

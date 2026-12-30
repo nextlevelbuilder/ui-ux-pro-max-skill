@@ -92,20 +92,20 @@ Options: `--style`, `--industry`, `--prompt`, `--provider`, `--atlas-model`, `--
 ## Setup
 
 ```bash
-export GEMINI_API_KEY="your-key"
+export GEMINI_API_KEY="<your-api-key>"
 pip install google-genai
 
 # Optional Atlas Cloud provider (no extra Python package required)
-export ATLASCLOUD_API_KEY="your-key"
+export ATLASCLOUD_API_KEY="<your-api-key>"
 
 # Optional MuAPI provider (no extra Python package required)
-export MUAPI_API_KEY="your-key"
+export MUAPI_API_KEY="<your-api-key>"
 
 # Optional MartLLM provider (no extra Python package required)
-export UBERLLM_API_KEY="your-key"  # https://martllm.com/signup
+export UBERLLM_API_KEY="<your-api-key>"  # https://martllm.com/signup
 
 # Optional WorldRouter provider (no extra Python package required)
-export WORLDROUTER_API_KEY="your-key"  # https://www.worldrouter.ai/dashboard/api-keys
+export WORLDROUTER_API_KEY="<your-api-key>"  # https://www.worldrouter.ai/dashboard/api-keys
 ```
 
 MuAPI uses the asynchronous model endpoint and prediction result API. See the

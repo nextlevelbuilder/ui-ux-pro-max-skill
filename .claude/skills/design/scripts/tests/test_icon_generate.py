@@ -32,7 +32,7 @@ def gen(monkeypatch):
     spec = importlib.util.spec_from_file_location("icon_generate_under_test", SCRIPT)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    mod.GEMINI_API_KEY = "test-key"
+    mod.GEMINI_API_KEY = "unit-test-placeholder"
     return mod
 
 
