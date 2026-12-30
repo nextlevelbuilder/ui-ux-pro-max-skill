@@ -28,7 +28,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qs, quote_plus, urlsplit
 
-from core import (CSV_CONFIG, STACK_CONFIG, STACK_CURRENT_APPLICABILITY,
+from core import (CSV_CONFIG, RTL_LEVELS, STACK_CONFIG, STACK_CURRENT_APPLICABILITY,
                   _STACK_COLS, DATA_DIR)
 from reasoning_contract import parse_decision_rules
 
@@ -291,6 +291,9 @@ def _check_style_contract(styles, products, reasoning, problems,
     for row in products:
         references += _split(row.get("Primary Style Recommendation", ""), "+")
         references += _split(row.get("Secondary Styles", ""), ",")
+        rtl = row.get("rtl_level", "")
+        if rtl not in RTL_LEVELS:
+            problems.append(f"[product:{row.get('Product Type', '')}] invalid rtl_level '{rtl}'")
     for row in reasoning:
         references += _split(row.get("Style_Priority", ""), "+")
     for reference in sorted(set(references)):
@@ -324,6 +327,9 @@ def _check_style_contract(styles, products, reasoning, problems,
                 problems.append(f"[style:{style_id}] invalid {field} vocabulary")
         if row.get("Preferred Mode") not in {"auto", "light", "dark"}:
             problems.append(f"[style:{style_id}] invalid Preferred Mode")
+        rtl = row.get("rtl_level", "")
+        if rtl not in RTL_LEVELS:
+            problems.append(f"[style:{style_id}] invalid rtl_level '{rtl}'")
         length = len(row.get("AI Prompt Keywords", "").split())
         prompt_lengths.setdefault(row.get("Type", ""), []).append(length)
         if length > 40:
