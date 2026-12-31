@@ -49,12 +49,17 @@ def fail(message):
     raise ValueError(message)
 
 
+def _reject_json_constant(value):
+    """Reject non-RFC numeric constants (Infinity, -Infinity, NaN)."""
+    raise ValueError(f"non-RFC JSON numeric constant: {value}")
+
+
 def read_json(path, max_bytes=MAX_INPUT_BYTES):
     if path.stat().st_size > max_bytes:
         fail(f"{path}: input exceeds {max_bytes} bytes")
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        return json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
         fail(f"{path}: invalid JSON: {exc}")
 
 
@@ -99,7 +104,7 @@ def fetch_live_catalog():
         raw = response.read(MAX_INPUT_BYTES + 1)
     if len(raw) > MAX_INPUT_BYTES:
         fail(f"Google Fonts response exceeds {MAX_INPUT_BYTES} bytes")
-    return json.loads(raw)
+    return json.loads(raw, parse_constant=_reject_json_constant)
 
 
 def validate_api(payload, expected_count):
@@ -138,7 +143,8 @@ def validate_api(payload, expected_count):
             isinstance(a, dict) and set(a) == {"tag", "start", "end"}
             and isinstance(a["tag"], str) and isinstance(a["start"], (int, float))
             and not isinstance(a["start"], bool) and isinstance(a["end"], (int, float))
-            and not isinstance(a["end"], bool) and a["start"] <= a["end"] for a in axes
+            and not isinstance(a["end"], bool) and math.isfinite(a["start"]) and math.isfinite(a["end"])
+            and a["start"] <= a["end"] for a in axes
         ):
             fail(f"{family}: invalid axes")
         if len({axis["tag"] for axis in axes}) != len(axes):
