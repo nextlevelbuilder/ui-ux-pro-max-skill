@@ -59,12 +59,23 @@ const MINIMAL_TOKENS = [
 ];
 
 function extractTokens(css, minimal = false) {
-  // Extract :root block
   const rootMatch = css.match(/:root\s*\{([^}]+)\}/g);
   if (!rootMatch) return '';
 
+  // generate-tokens.cjs emits theme overrides after the :root blocks.
+  // Only a standalone .dark rule should apply to every dark container.
+  const darkBlocks = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('}')
+    .filter(block => /^\s*\.dark\s*\{/.test(block));
+
+  const root = formatBlock(':root', rootMatch, minimal);
+  const dark = formatBlock('.dark', darkBlocks, minimal);
+  return dark ? `${root}\n${dark}` : root;
+}
+
+function formatBlock(selector, blocks, minimal) {
   let allVars = [];
-  for (const block of rootMatch) {
+  for (const block of blocks) {
     const vars = block.match(/--[\w-]+:\s*[^;]+;/g) || [];
     allVars = allVars.concat(vars);
   }
@@ -78,7 +89,8 @@ function extractTokens(css, minimal = false) {
   // Dedupe
   allVars = [...new Set(allVars)];
 
-  return `:root {\n  ${allVars.join('\n  ')}\n}`;
+  if (!allVars.length && selector === '.dark') return '';
+  return `${selector} {\n  ${allVars.join('\n  ')}\n}`;
 }
 
 // Parse args
