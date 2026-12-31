@@ -93,6 +93,31 @@ function extractTypography(content) {
 }
 
 /**
+ * Return the first column of each data row in a markdown table, skipping the
+ * header and separator rows. A naive `/\|([^|]+)\|/g` scan matches adjacent
+ * cell pairs, pulling header words and reason-column text into the result while
+ * dropping every other term.
+ */
+function extractTableFirstColumn(text) {
+  const rows = [];
+  let separatorIndex = -1;
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('|')) continue;
+    const cells = trimmed.split('|').slice(1, -1).map(cell => cell.trim());
+    if (cells.length && cells.every(cell => /^:?-{3,}:?$/.test(cell))) {
+      separatorIndex = rows.length;
+      continue;
+    }
+    rows.push(cells);
+  }
+  const dataRows = separatorIndex >= 0 ? rows.slice(separatorIndex) : rows.slice(1);
+  return dataRows
+    .map(cells => cells[0] || '')
+    .filter(cell => cell && !cell.includes('---'));
+}
+
+/**
  * Extract voice/tone information
  */
 function extractVoice(content) {
@@ -123,12 +148,7 @@ function extractVoice(content) {
     /### Prohibited[\s\S]*?(?=###|##|$)/i
   );
   if (prohibitedMatch) {
-    const terms = prohibitedMatch[0].match(/\|\s*([^|]+)\s*\|/g);
-    if (terms) {
-      voice.prohibited = terms
-        .map((t) => t.replace(/\|/g, "").trim())
-        .filter((t) => t && !t.includes("Avoid") && !t.includes("---"));
-    }
+    voice.prohibited = extractTableFirstColumn(prohibitedMatch[0]);
   }
 
   // Fallback: look for Forbidden Phrases
@@ -231,15 +251,7 @@ function extractImageStyle(content) {
     /### Visual Don'ts[\s\S]*?\|[\s\S]*?(?=###|##|$)/i
   );
   if (dontsMatch) {
-    const dontRows = dontsMatch[0].match(/\|\s*([^|]+)\s*\|\s*([^|]+)\s*\|/g);
-    if (dontRows) {
-      dontRows.forEach((row) => {
-        const match = row.match(/\|\s*([^|]+)\s*\|\s*([^|]+)\s*\|/);
-        if (match && !match[1].includes("Avoid") && !match[1].includes("---")) {
-          imageStyle.donts.push(match[1].trim());
-        }
-      });
-    }
+    imageStyle.donts = extractTableFirstColumn(dontsMatch[0]);
   }
 
   // Extract example prompts (content between ``` blocks after specific headers)
