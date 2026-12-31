@@ -470,6 +470,85 @@ class WorldRouterGenerationTests(unittest.TestCase):
             )
 
 
+class QuickSilverProGenerationTests(unittest.TestCase):
+    def setUp(self):
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        self.dir = Path(temp_dir.name)
+
+    @staticmethod
+    def _answer(data):
+        return {"data": [{"b64_json": base64.b64encode(data).decode("ascii")}]}
+
+    @patch.object(logo_generate, "_json_request")
+    def test_quicksilverpro_posts_once_with_a_size_and_saves_the_image(self, json_request):
+        json_request.return_value = self._answer(PNG)
+        output = str(self.dir / "logo.png")
+
+        saved = logo_generate._generate_with_quicksilverpro(
+            "logo prompt", output, "16:9", "quicksilverpro-key", "qwen-image-3.5"
+        )
+
+        json_request.assert_called_once_with(
+            f"{logo_generate.QUICKSILVERPRO_API_BASE}/images/generations",
+            "quicksilverpro-key",
+            method="POST",
+            payload={
+                "model": "qwen-image-3.5",
+                "prompt": "logo prompt",
+                "n": 1,
+                "size": "1280x720",
+            },
+            timeout=logo_generate.QUICKSILVERPRO_TIMEOUT,
+        )
+        self.assertEqual(saved, output)
+        self.assertEqual(Path(saved).read_bytes(), PNG)
+
+    def test_quicksilverpro_sizes_match_every_aspect_ratio(self):
+        self.assertEqual(
+            set(logo_generate.QUICKSILVERPRO_SIZES), set(logo_generate.ASPECT_RATIOS)
+        )
+        for ratio, size in logo_generate.QUICKSILVERPRO_SIZES.items():
+            width, height = (int(edge) for edge in size.split("x"))
+            ratio_width, ratio_height = (int(part) for part in ratio.split(":"))
+            self.assertEqual(width * ratio_height, height * ratio_width)
+            self.assertLessEqual(width * height, 1024 * 1024)
+
+    @patch.object(logo_generate, "_json_request")
+    def test_quicksilverpro_uses_the_extension_of_the_returned_type(self, json_request):
+        json_request.return_value = self._answer(JPEG)
+
+        with patch("sys.stdout", new_callable=io.StringIO):
+            saved = logo_generate._generate_with_quicksilverpro(
+                "logo prompt", str(self.dir / "logo.png"), "1:1", "k", "m"
+            )
+
+        self.assertEqual(saved, str(self.dir / "logo.jpg"))
+        self.assertFalse((self.dir / "logo.png").exists())
+
+    @patch.object(logo_generate, "_json_request")
+    def test_quicksilverpro_rejects_missing_or_non_image_data(self, json_request):
+        for answer, message in (
+            ({"data": []}, "did not return an image"),
+            ({"data": [{}]}, "did not return an image"),
+            ({"data": [{"b64_json": "not base64!"}]}, "invalid image data"),
+            (self._answer(b"<html>"), "not a PNG, JPEG or WebP"),
+        ):
+            with self.subTest(message=message):
+                json_request.return_value = answer
+                with self.assertRaisesRegex(RuntimeError, message):
+                    logo_generate._generate_with_quicksilverpro(
+                        "logo prompt", str(self.dir / "logo.png"), "1:1", "k", "m"
+                    )
+        self.assertEqual(list(self.dir.iterdir()), [])
+
+    def test_quicksilverpro_requires_api_key(self):
+        with self.assertRaisesRegex(RuntimeError, "QUICKSILVERPRO_API_KEY not set"):
+            logo_generate._generate_with_quicksilverpro(
+                "logo prompt", "logo.png", "1:1", None, "qwen-image-3.5"
+            )
+
+
 class GeminiImageTypeTests(unittest.TestCase):
     def setUp(self):
         self.client = Mock()
