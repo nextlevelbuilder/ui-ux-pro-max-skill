@@ -1,12 +1,11 @@
-import { mkdir, rm, access, cp, mkdtemp, readdir } from 'node:fs/promises';
-import { join, basename } from 'node:path';
-import { exec, execFile } from 'node:child_process';
+import { mkdir, rm, access, cp, mkdtemp, readdir, copyFile } from 'node:fs/promises';
+import { join, basename, dirname } from 'node:path';
+import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import type { AIType } from '../types/index.js';
 import { AI_FOLDERS } from '../types/index.js';
 
-const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
 
 const EXCLUDED_FILES = ['settings.local.json'];
@@ -41,6 +40,34 @@ async function exists(path: string): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Node-only recursive copy used when `fs.promises.cp` is unavailable.
+ *
+ * The previous fallback interpolated paths into a shell command
+ * (`cp -r "${src}/." "${dst}"` / `xcopy "${src}" "${dst}"`), which both ran
+ * arbitrary shell expansions for paths containing `$`, backticks or quotes and
+ * skipped the EXCLUDED_FILES filter.
+ */
+export async function copyFoldersWithNodeFs(
+  sourceDir: string,
+  targetDir: string,
+  filter: (src: string) => boolean
+): Promise<void> {
+  await mkdir(targetDir, { recursive: true });
+  const entries = await readdir(sourceDir, { withFileTypes: true });
+  for (const entry of entries) {
+    const source = join(sourceDir, entry.name);
+    if (!filter(source)) continue;
+    const target = join(targetDir, entry.name);
+    if (entry.isDirectory()) {
+      await copyFoldersWithNodeFs(source, target, filter);
+    } else if (entry.isFile()) {
+      await mkdir(dirname(target), { recursive: true });
+      await copyFile(source, target);
+    }
   }
 }
 
@@ -82,13 +109,10 @@ export async function copyFolders(
       await cp(sourcePath, targetPath, { recursive: true, filter: filterFn });
       copiedFolders.push(folder);
     } catch {
-      // Try shell fallback for older Node versions
+      // Node-only fallback for older Node versions: no shell interpolation and
+      // the same EXCLUDED_FILES filter as the primary copy path.
       try {
-        if (process.platform === 'win32') {
-          await execAsync(`xcopy "${sourcePath}" "${targetPath}" /E /I /Y`);
-        } else {
-          await execAsync(`cp -r "${sourcePath}/." "${targetPath}"`);
-        }
+        await copyFoldersWithNodeFs(sourcePath, targetPath, filterFn);
         copiedFolders.push(folder);
       } catch {
         // Skip if copy fails
