@@ -53,6 +53,7 @@ import binascii
 import ipaddress
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime
@@ -239,10 +240,16 @@ def _validate_public_https_url(url):
     try:
         ip = ipaddress.ip_address(hostname)
     except ValueError:
+        # libc's getaddrinfo() resolves decimal, octal, hex and shortened IPv4
+        # forms (e.g. 2130706433, 0177.0.0.1, 0x7f000001, 127.1) to loopback
+        # or private addresses. ipaddress rejects those hostnames, so reject
+        # numeric-only forms instead of letting them bypass the SSRF guard.
+        numeric_part = r"(?:0[xX][0-9a-fA-F]+|[0-9]+)"
+        if re.fullmatch(rf"{numeric_part}(?:\.{numeric_part}){{0,3}}", hostname):
+            raise ValueError("Provider media URL used a numeric/obfuscated address")
         return
-    else:
-        if not ip.is_global:
-            raise ValueError("Provider media URL used a non-public address")
+    if not ip.is_global:
+        raise ValueError("Provider media URL used a non-public address")
 
 
 def _json_request(
