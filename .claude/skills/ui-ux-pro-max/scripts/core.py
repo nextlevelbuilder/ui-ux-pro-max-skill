@@ -187,7 +187,7 @@ STACK_CURRENT_APPLICABILITY = {
 _STACK_QUERY_NAMES = {
     "react": r"react",
     "nextjs": r"next(?:\.js|js)?",
-    "vue": r"vue",
+    "vue": r"vue(?:\.js)?",
     "svelte": r"svelte",
     "astro": r"astro",
     "angular": r"angular",

@@ -136,6 +136,19 @@ class TestWebStackFreshness(unittest.TestCase):
         self.assertEqual(result["count"], 0)
         self.assertEqual(result["results"], [])
 
+    def test_vue_js_version_queries_respect_generation_boundaries(self):
+        for version in ("Vue 2", "Vue.js 2"):
+            with self.subTest(version=version):
+                result = search_stack(f"{version} script setup defineProps", "vue")
+                self.assertEqual(result["count"], 0)
+                self.assertEqual(result["results"], [])
+
+        for version in ("Vue.js 3", "Vue.js 2fa", "migrate Vue.js 2 to Vue.js 3"):
+            with self.subTest(version=version):
+                result = search_stack(f"{version} script setup defineProps", "vue")
+                self.assertGreater(result["count"], 0)
+                self.assertEqual({row["Status"] for row in result["results"]}, {"active"})
+
     def test_current_high_drift_queries_return_current_contracts(self):
         cases = {
             ("nextjs", "Next.js 16 request interception proxy"): "proxy",
