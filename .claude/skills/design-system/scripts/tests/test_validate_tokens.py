@@ -65,3 +65,41 @@ def test_ignores_lines_inside_a_multiline_block_comment(tmp_path):
     assert "#ff0000" not in result.stdout, result.stdout
     assert "Found 1 potential" in result.stdout, result.stdout
     assert result.returncode == 1
+
+
+def test_flags_hardcoded_value_after_inline_block_comment(tmp_path):
+    """A closed same-line block comment must not hide code that follows it."""
+    result = _run(
+        tmp_path,
+        "/* fallback */ background: #FF0000;\n"
+        ".a { /* note */ padding: 24px; }\n",
+    )
+    assert "#FF0000" in result.stdout, result.stdout
+    assert "24px" in result.stdout, result.stdout
+    assert "Line 1:" in result.stdout, result.stdout
+    assert result.returncode == 1
+
+
+def test_flags_code_after_closing_block_comment_on_same_line(tmp_path):
+    """The line that closes a multi-line comment is still scanned past `*/`."""
+    result = _run(
+        tmp_path,
+        "/*\n"
+        " * Example: color: #ff0000;\n"
+        " */ .a { color: #123456; }\n",
+    )
+    assert "#123456" in result.stdout, result.stdout
+    assert "#ff0000" not in result.stdout, result.stdout
+    assert "Found 1 potential" in result.stdout, result.stdout
+    assert result.returncode == 1
+
+
+def test_line_comment_with_block_marker_does_not_open_comment(tmp_path):
+    """A `/*` inside a // line comment must not swallow subsequent code."""
+    result = _run(
+        tmp_path,
+        "// see /* documentation\n"
+        ".a { color: #123456; }\n",
+    )
+    assert "#123456" in result.stdout, result.stdout
+    assert result.returncode == 1

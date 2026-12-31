@@ -126,6 +126,40 @@ function shouldSkip(filePath) {
 /**
  * Scan file for violations
  */
+/**
+ * Blank out block comments while preserving column offsets, so code that
+ * follows a closed comment on the same line is still scanned. Returns the
+ * sanitized line and the block-comment state for the next line.
+ */
+function stripBlockComments(line, inBlockComment) {
+  let out = '';
+  let i = 0;
+
+  while (i < line.length) {
+    if (inBlockComment) {
+      const end = line.indexOf('*/', i);
+      if (end === -1) {
+        out += ' '.repeat(line.length - i);
+        break;
+      }
+      out += ' '.repeat(end + 2 - i);
+      i = end + 2;
+      inBlockComment = false;
+    } else {
+      const start = line.indexOf('/*', i);
+      if (start === -1) {
+        out += line.slice(i);
+        break;
+      }
+      out += line.slice(i, start) + '  ';
+      i = start + 2;
+      inBlockComment = true;
+    }
+  }
+
+  return { code: out, inBlockComment };
+}
+
 function scanFile(filePath) {
   const content = fs.readFileSync(filePath, 'utf-8');
   const lines = content.split('\n');
@@ -134,24 +168,19 @@ function scanFile(filePath) {
   let inBlockComment = false;
 
   lines.forEach((line, index) => {
-    const trimmed = line.trim();
+    // A // line comment (outside a block comment) is skipped wholesale so a
+    // `/*` inside documentation or a URL never opens a block comment.
+    if (!inBlockComment && line.trim().startsWith('//')) {
+      return;
+    }
 
-    // Skip comments, including every line of a block comment that opens at the
-    // start of a line (JSDoc, license headers, commented-out CSS).
-    if (inBlockComment) {
-      if (trimmed.includes('*/')) inBlockComment = false;
-      return;
-    }
-    if (trimmed.startsWith('/*')) {
-      if (!trimmed.includes('*/', 2)) inBlockComment = true;
-      return;
-    }
-    if (trimmed.startsWith('//')) {
-      return;
-    }
+    const stripped = stripBlockComments(line, inBlockComment);
+    inBlockComment = stripped.inBlockComment;
+    const code = stripped.code;
+    const trimmed = code.trim();
 
     for (const [name, pattern] of Object.entries(patterns)) {
-      const matches = line.match(pattern.regex);
+      const matches = code.match(pattern.regex);
       if (matches) {
         matches.forEach(match => {
           // Skip common exceptions
@@ -162,12 +191,12 @@ function scanFile(filePath) {
           violations.push({
             file: filePath,
             line: index + 1,
-            column: line.indexOf(match) + 1,
+            column: code.indexOf(match) + 1,
             value: match,
             type: name,
             message: pattern.message,
             suggestion: pattern.suggestion,
-            context: line.trim().substring(0, 80)
+            context: trimmed.substring(0, 80)
           });
         });
       }
