@@ -22,8 +22,8 @@ import os
 import re
 import sys
 import io
-import tempfile
 import unicodedata
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -1599,9 +1599,10 @@ def _write_persisted_file(path: Path, content: str, force: bool) -> None:
     """Write fully to a temp file, then publish atomically."""
     temp_name = None
     try:
-        with tempfile.NamedTemporaryFile(
-                mode='w', encoding='utf-8', dir=path.parent,
-                prefix=f".{path.name}.", suffix=".tmp", delete=False) as handle:
+        # Not tempfile: it always creates files as 0600, and the published file
+        # would keep that mode. open() applies the user's umask.
+        with open(path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp"), 'x',
+                  encoding='utf-8') as handle:
             temp_name = handle.name
             handle.write(content)
             handle.flush()
