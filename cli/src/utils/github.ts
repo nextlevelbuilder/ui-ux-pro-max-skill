@@ -66,7 +66,28 @@ function checkRateLimit(response: Response): void {
   }
 }
 
-function getAuthHeaders(token?: string): Record<string, string> {
+const GITHUB_AUTH_HOSTS = new Set([
+  'api.github.com',
+  'github.com',
+]);
+
+export function isGitHubAuthHost(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/\.$/, '');
+    return (
+      GITHUB_AUTH_HOSTS.has(host) ||
+      host.endsWith('.githubusercontent.com') ||
+      host.endsWith('.github.com')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function getAuthHeaders(token?: string, url?: string): Record<string, string> {
+  // Release asset browser_download_url comes from release metadata. Never send
+  // the user's PAT to a non-GitHub host (e.g. a tampered/compromised release).
+  if (url && !isGitHubAuthHost(url)) return {};
   const resolved = (token || process.env['UI_PRO_MAX_GITHUB_TOKEN'] || process.env['GITHUB_TOKEN'])?.trim();
   return resolved ? { 'Authorization': `Bearer ${resolved}` } : {};
 }
@@ -82,7 +103,7 @@ export async function fetchReleases(
       headers: {
         'Accept': 'application/vnd.github.v3+json',
         'User-Agent': USER_AGENT,
-        ...getAuthHeaders(token),
+        ...getAuthHeaders(token, url),
       },
       signal,
     });
@@ -108,7 +129,7 @@ export async function getLatestRelease(
       headers: {
         'Accept': 'application/vnd.github.v3+json',
         'User-Agent': USER_AGENT,
-        ...getAuthHeaders(token),
+        ...getAuthHeaders(token, url),
       },
       signal,
     });
@@ -134,7 +155,7 @@ export async function downloadRelease(
       headers: {
         'User-Agent': USER_AGENT,
         'Accept': 'application/octet-stream',
-        ...getAuthHeaders(token),
+        ...getAuthHeaders(token, url),
       },
       signal,
     });
