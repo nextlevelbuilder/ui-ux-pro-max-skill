@@ -126,3 +126,47 @@ def test_style_markup_in_comments_and_script_strings_is_ignored():
     <script>const sample = '<b style="color: #def">';</script>
     <style>b { color: #123; }</style>"""
     assert _hex_errors(html) == ["Hardcoded hex color in <style>: #123"]
+
+
+@pytest.mark.parametrize(
+    "color, description",
+    [
+        ("rgb(255 0 0)", "rgb color"),
+        ("rgb(10 20 30 / 0.5)", "rgb color"),
+        ("rgba(10 20 30/50%)", "rgba color"),
+        ("rgba(10 20 30)", "rgba color"),
+        ("rgb(100% 0% 20% / .5)", "rgb color"),
+        ("rgb(59 130 246)", "rgb color"),  # Brand exceptions require alpha.
+        ("rgba(245 158 110 / .5)", "rgba color"),  # Not the allowed 245 158 11.
+        ("rgb(10, 20, 30)", "rgb color"),
+        ("rgba(10, 20, 30, 0.5)", "rgba color"),
+    ],
+)
+def test_rgb_literals_are_flagged_in_styles_and_attributes(color, description):
+    html = (
+        '<link rel="stylesheet" href="design-tokens.css">'
+        f'<style>p {{ color: {color} }}</style><p style="background: {color}"></p>'
+    )
+    result = validator.validate_html(html, Path("slide.html"))
+    assert result.errors == [
+        f"Hardcoded {description} in <style>: {color}",
+        f"Hardcoded {description} in inline style: {color}",
+    ]
+
+
+@pytest.mark.parametrize("color", ["rgba(59, 130, 246, .5)", "rgb(59 130 246 / 0.5)", "rgba(59 130 246/50%)"])
+def test_transparent_brand_colors_are_allowed(color):
+    html = f'<link href="design-tokens.css"><p style="color: {color}"></p>'
+    result = validator.validate_html(html, Path("slide.html"), verbose=True)
+    assert result.errors == []
+    assert f"Allowed brand rgba: {color}" in result.warnings
+
+
+def test_modern_rgb_in_scripts_and_token_fallbacks_is_allowed():
+    html = """<link href="design-tokens.css">
+    <script>const color = "rgb(255 0 0)";</script>
+    <style>p { color: var(--color-link, rgba(10 20 30 / 50%)); }</style>
+    <span style="color: rgb(var(--channels) / .5)"></span>"""
+    result = validator.validate_html(html, Path("slide.html"), verbose=True)
+    assert result.errors == []
+    assert "Allowed in <script>: rgb(255 0 0)" in result.warnings
