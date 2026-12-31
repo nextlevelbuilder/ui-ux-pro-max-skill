@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { generatePreviewStyle, parseCssKeywords } from "./cssGenerator";
+import {
+  generateBackgroundGradient,
+  generatePreviewStyle,
+  parseCssKeywords,
+  withAlpha,
+} from "./cssGenerator";
 import { DEFAULT_FILTERS, filterStyles, withStatusFilter } from "./filterStyles";
 import { parseStylesCSV } from "./parseStyles";
 
@@ -204,4 +209,35 @@ test("preview keeps values that are already valid CSS", () => {
       css,
     );
   }
+});
+
+test("withAlpha only appends hex alpha to six-digit hex colors", () => {
+  assert.equal(withAlpha("#0080FF", "22"), "#0080FF22");
+  assert.equal(withAlpha("rgba(30,41,59,0.2)", "44"), "rgba(30, 41, 59, 0.053)");
+  assert.equal(withAlpha("rgb(30, 41, 59)", "33"), "rgba(30, 41, 59, 0.2)");
+  // Short hex and other CSS colors are already valid and must stay untouched.
+  assert.equal(withAlpha("#abc", "22"), "#abc");
+  assert.equal(withAlpha("hsl(210, 80%, 50%)", "22"), "hsl(210, 80%, 50%)");
+});
+
+test("background gradient stays valid CSS for rgba extracted colors", () => {
+  // From bitcoin-defi-mobile and neumorphism-mobile in data/styles.csv.
+  const mixed = generateBackgroundGradient(["rgba(30,41,59,0.2)", "#0080FF"], false);
+  assert.equal(
+    mixed,
+    "linear-gradient(135deg, rgba(30, 41, 59, 0.027), #0080FF11)",
+  );
+  assert.doesNotMatch(mixed, /rgba\([^)]*\)[0-9A-Fa-f]{2}/);
+
+  const single = generateBackgroundGradient(["rgba(255,255,255,0.6)"], true);
+  assert.equal(
+    single,
+    "linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04))",
+  );
+  assert.doesNotMatch(single, /rgba\([^)]*\)[0-9A-Fa-f]{2}/);
+
+  assert.equal(
+    generateBackgroundGradient(["#0080FF", "#8B00FF"], false),
+    "linear-gradient(135deg, #0080FF22, #8B00FF11)",
+  );
 });

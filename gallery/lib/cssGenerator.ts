@@ -131,6 +131,36 @@ export function generatePreviewStyle(
   return baseStyle;
 }
 
+const HEX6_RE = /^#[0-9A-Fa-f]{6}$/;
+const RGBA_RE = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*([\d.]+)\s*\)$/;
+const RGB_RE = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/;
+
+/**
+ * Apply a two-digit hex opacity to a color.
+ *
+ * Hex colors accept the suffix directly; rgb()/rgba() colors need the alpha
+ * channel expressed numerically instead, because appending "22" to
+ * "rgba(30,41,59,0.2)" produces invalid CSS. Any other valid CSS color
+ * (e.g. a 3-digit hex or hsl()) is returned unchanged.
+ */
+export function withAlpha(color: string, alphaHex: string): string {
+  const value = color.trim();
+  if (HEX6_RE.test(value)) {
+    return `${value}${alphaHex}`;
+  }
+  const factor = Math.round((parseInt(alphaHex, 16) / 255) * 1000) / 1000;
+  const rgba = RGBA_RE.exec(value);
+  if (rgba) {
+    const opacity = Math.round(Number(rgba[4]) * factor * 1000) / 1000;
+    return `rgba(${rgba[1]}, ${rgba[2]}, ${rgba[3]}, ${opacity})`;
+  }
+  const rgb = RGB_RE.exec(value);
+  if (rgb) {
+    return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${factor})`;
+  }
+  return value;
+}
+
 export function generateBackgroundGradient(
   colors: string[],
   isDark: boolean
@@ -143,12 +173,12 @@ export function generateBackgroundGradient(
   if (colors.length === 1) {
     const c = colors[0];
     return isDark
-      ? `linear-gradient(135deg, ${c}33, ${c}11)`
-      : `linear-gradient(135deg, ${c}22, ${c}11)`;
+      ? `linear-gradient(135deg, ${withAlpha(c, "33")}, ${withAlpha(c, "11")})`
+      : `linear-gradient(135deg, ${withAlpha(c, "22")}, ${withAlpha(c, "11")})`;
   }
   const c1 = colors[0];
   const c2 = colors[1];
   return isDark
-    ? `linear-gradient(135deg, ${c1}44, ${c2}22)`
-    : `linear-gradient(135deg, ${c1}22, ${c2}11)`;
+    ? `linear-gradient(135deg, ${withAlpha(c1, "44")}, ${withAlpha(c2, "22")})`
+    : `linear-gradient(135deg, ${withAlpha(c1, "22")}, ${withAlpha(c2, "11")})`;
 }
