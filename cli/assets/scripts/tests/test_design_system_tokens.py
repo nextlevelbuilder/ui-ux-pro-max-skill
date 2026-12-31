@@ -294,6 +294,31 @@ class TokenCliTest(unittest.TestCase):
         self.assertIn("primary", payload["tokens"]["color"])
 
 
+class CyclicTokenReferenceTest(unittest.TestCase):
+    def test_cyclic_references_do_not_overflow(self):
+        tokens = {
+            "primitive": {
+                "color": {
+                    "self": {"$value": "{primitive.color.self}"},
+                    "a": {"$value": "{primitive.color.b}"},
+                    "b": {"$value": "{primitive.color.a}"},
+                    "ok": {"$value": "#2563EB"},
+                }
+            },
+            "semantic": {
+                "color": {
+                    "primary": {"$value": "{primitive.color.ok}"},
+                    "broken": {"$value": "{primitive.color.a}"},
+                }
+            },
+        }
+        css = format_tokens_css(tokens)
+        values = dict(CSS_VAR.findall(css))
+        self.assertEqual(values.get("--color-primary"), "#2563EB")
+        self.assertIn("{primitive.color.", values.get("--color-broken", ""))
+        self.assertIn("{primitive.color.", values.get("--primitive-color-self", ""))
+
+
 @unittest.skipUnless(_node_available(), "Node.js is required to round-trip tokens through generate-tokens.cjs")
 class GenerateTokensRoundTripTest(unittest.TestCase):
     def test_cjs_css_matches_tokens_css_output(self):

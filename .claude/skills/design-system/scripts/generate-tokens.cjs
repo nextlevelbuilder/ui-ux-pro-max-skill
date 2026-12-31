@@ -48,10 +48,18 @@ Options:
 /**
  * Resolve token references like {primitive.color.blue.600}
  */
-function resolveReference(value, tokens) {
+function resolveReference(value, tokens, seen = new Set()) {
   if (typeof value !== 'string' || !value.startsWith('{')) {
     return value;
   }
+
+  // A token may reference itself or form a cycle with another token. Stop
+  // following the chain once a reference repeats so CSS generation reports
+  // the unresolved reference instead of crashing with a stack overflow.
+  if (seen.has(value)) {
+    return value;
+  }
+  seen.add(value);
 
   const path = value.slice(1, -1).split('.');
   let result = tokens;
@@ -62,7 +70,7 @@ function resolveReference(value, tokens) {
 
   // 0 and "" are token values too, so test for the key, not a truthy value.
   if (result?.$value !== undefined) {
-    return resolveReference(result.$value, tokens);
+    return resolveReference(result.$value, tokens, seen);
   }
 
   return result || value;
