@@ -426,3 +426,31 @@ def test_sync_keeps_palettes_named_coral_purple_and_mint(tmp_path):
     assert "{primitive." not in css
     for index, hex_value in enumerate(palettes.values(), start=1):
         assert f"--color-chart-{index}: {hex_value};" in css
+
+
+def test_partial_brand_palette_does_not_emit_dangling_semantic_refs(tmp_path):
+    """A guidelines file with only Primary must not leave unresolved `{primitive.color.*}` values."""
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "docs" / "brand-guidelines.md").write_text(
+        "### Primary Colors\n\n"
+        "| Label | Hex |\n"
+        "|---|---|\n"
+        "| Primary | #2563EB |\n",
+        encoding="utf-8",
+    )
+    tokens_path = tmp_path / "assets" / "design-tokens.json"
+    tokens_path.write_text(
+        json.dumps({"semantic": {"color": {"primary": {"$value": "#000000"}}}}),
+        encoding="utf-8",
+    )
+
+    result = _run(tmp_path, "--force")
+    assert result.returncode == 0, result.stderr + result.stdout
+
+    css = (tmp_path / "assets" / "design-tokens.css").read_text(encoding="utf-8")
+    assert "{primitive." not in css
+    assert "--color-primary: #2563EB;" in css
+    assert "--color-error: #2563EB;" in css
+    for name in ("secondary", "accent", "success", "info"):
+        assert f"--color-{name}:" not in css

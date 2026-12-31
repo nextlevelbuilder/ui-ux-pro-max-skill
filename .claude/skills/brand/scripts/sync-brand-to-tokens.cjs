@@ -277,39 +277,51 @@ function updateDesignTokens(tokens, colors) {
 
   tokens.primitive.color = primitiveColors;
 
-  // Update ALL semantic color references
+  // Update ALL semantic color references, but only for roles whose primitive
+  // scale actually exists. Rewriting every entry unconditionally left dangling
+  // `{primitive.color.<missing-role>.500}` values in the generated CSS when a
+  // brand guidelines file omitted a role.
   if (tokens.semantic?.color) {
     const sem = tokens.semantic.color;
     const p = colors.primary.name;
     const s = colors.secondary.name;
     const a = colors.accent.name;
+    const hasScale = (role) =>
+      Boolean(primitiveColors[role] && Object.keys(primitiveColors[role]).length > 0);
+    const setRef = (key, role, shade) => {
+      if (hasScale(role)) {
+        sem[key] = { "$value": `{primitive.color.${role}.${shade}}`, "$type": "color" };
+      } else {
+        delete sem[key];
+      }
+    };
 
     // Primary variants
-    sem.primary = { "$value": `{primitive.color.${p}.500}`, "$type": "color" };
-    sem['primary-hover'] = { "$value": `{primitive.color.${p}.600}`, "$type": "color" };
-    sem['primary-active'] = { "$value": `{primitive.color.${p}.700}`, "$type": "color" };
-    sem['primary-light'] = { "$value": `{primitive.color.${p}.400}`, "$type": "color" };
-    sem['primary-lighter'] = { "$value": `{primitive.color.${p}.100}`, "$type": "color" };
-    sem['primary-dark'] = { "$value": `{primitive.color.${p}.600}`, "$type": "color" };
+    setRef('primary', p, '500');
+    setRef('primary-hover', p, '600');
+    setRef('primary-active', p, '700');
+    setRef('primary-light', p, '400');
+    setRef('primary-lighter', p, '100');
+    setRef('primary-dark', p, '600');
 
     // Secondary variants
-    sem.secondary = { "$value": `{primitive.color.${s}.500}`, "$type": "color" };
-    sem['secondary-hover'] = { "$value": `{primitive.color.${s}.600}`, "$type": "color" };
-    sem['secondary-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
-    sem['secondary-dark'] = { "$value": `{primitive.color.${s}.600}`, "$type": "color" };
+    setRef('secondary', s, '500');
+    setRef('secondary-hover', s, '600');
+    setRef('secondary-light', s, '300');
+    setRef('secondary-dark', s, '600');
 
     // Accent variants
-    sem.accent = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
-    sem['accent-hover'] = { "$value": `{primitive.color.${a}.600}`, "$type": "color" };
-    sem['accent-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
+    setRef('accent', a, '500');
+    setRef('accent-hover', a, '600');
+    setRef('accent-light', a, '300');
 
     // Status colors (use accent for success, primary for error/info)
-    sem.success = { "$value": `{primitive.color.${a}.500}`, "$type": "color" };
-    sem['success-light'] = { "$value": `{primitive.color.${a}.300}`, "$type": "color" };
-    sem.error = { "$value": `{primitive.color.${p}.500}`, "$type": "color" };
-    sem['error-light'] = { "$value": `{primitive.color.${p}.300}`, "$type": "color" };
-    sem.info = { "$value": `{primitive.color.${s}.500}`, "$type": "color" };
-    sem['info-light'] = { "$value": `{primitive.color.${s}.300}`, "$type": "color" };
+    setRef('success', a, '500');
+    setRef('success-light', a, '300');
+    setRef('error', p, '500');
+    setRef('error-light', p, '300');
+    setRef('info', s, '500');
+    setRef('info-light', s, '300');
   }
 
   // Update component references (button uses primary color with opacity)
