@@ -354,8 +354,19 @@ def should_use_full_bleed(slide_index, total_slides, emotion):
     if total_slides < 3:
         return False
 
+    # slide_index is 1-based, so the last slide is total_slides (not -1).
+    # Pick at most three strategic positions in priority order (first, last,
+    # middle, first third) and reject any that would be adjacent to an
+    # already-chosen one, so full-bleed slides are never consecutive.
     third = total_slides // 3
-    strategic_positions = [1, third, third * 2, total_slides - 1]
+    priority = [1, total_slides, third * 2, third]
+    strategic_positions = []
+    for position in dict.fromkeys(priority):
+        if len(strategic_positions) >= 3:
+            break
+        if any(abs(position - chosen) <= 1 for chosen in strategic_positions):
+            continue
+        strategic_positions.append(position)
 
     return slide_index in strategic_positions
 
