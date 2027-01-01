@@ -24,6 +24,17 @@ if sys.stderr.encoding and sys.stderr.encoding.lower() != 'utf-8':
     sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 
 
+def positive_int(value):
+    """Argparse type for a positive integer (result limits and 1-based positions)."""
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
+    if number <= 0:
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
+    return number
+
+
 def format_result(result, domain):
     """Format a single search result for display"""
     output = []
@@ -137,7 +148,7 @@ Contextual Search (Premium System):
     parser.add_argument("query", help="Search query")
     parser.add_argument("-d", "--domain", choices=AVAILABLE_DOMAINS,
                         help="Specific domain to search (auto-detected if not specified)")
-    parser.add_argument("-n", "--max-results", type=int, default=3,
+    parser.add_argument("-n", "--max-results", type=positive_int, default=3,
                         help="Maximum results to return (default: 3)")
     parser.add_argument("--all", action="store_true",
                         help="Search across all domains")
@@ -147,9 +158,9 @@ Contextual Search (Premium System):
     # Contextual search options
     parser.add_argument("--context", action="store_true",
                         help="Use contextual search with layout/typography/color recommendations")
-    parser.add_argument("--position", type=int, default=1,
+    parser.add_argument("--position", type=positive_int, default=1,
                         help="Slide position in deck (1-based, default: 1)")
-    parser.add_argument("--total", type=int, default=9,
+    parser.add_argument("--total", type=positive_int, default=9,
                         help="Total slides in deck (default: 9)")
     parser.add_argument("--prev-emotion", type=str, default=None,
                         help="Previous slide's emotion for contrast calculation")
