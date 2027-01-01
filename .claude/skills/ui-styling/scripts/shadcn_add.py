@@ -61,9 +61,13 @@ class ShadcnInstaller:
                 config = json.load(f)
 
             aliases = config.get("aliases", {})
+            if not isinstance(aliases, dict):
+                return []
             ui_alias = aliases.get("ui") or (
                 aliases.get("components", "components").rstrip("/") + "/ui"
             )
+            if not isinstance(ui_alias, str) or not ui_alias:
+                return []
             ui_dir = self._resolve_alias_dir(ui_alias)
 
             if ui_dir is None:
@@ -72,7 +76,7 @@ class ShadcnInstaller:
             # With "tsx": false, shadcn writes JavaScript components as .jsx.
             extension = "tsx" if config.get("tsx", True) else "jsx"
             return [f.stem for f in ui_dir.glob(f"*.{extension}") if f.is_file()]
-        except (json.JSONDecodeError, KeyError, OSError):
+        except (json.JSONDecodeError, KeyError, OSError, AttributeError, TypeError):
             return []
 
     def _resolve_alias_dir(self, alias: str) -> Optional[Path]:
@@ -94,13 +98,18 @@ class ShadcnInstaller:
         if pkg_json.exists():
             try:
                 pkg = json.loads(pkg_json.read_text(encoding="utf-8"))
+                if not isinstance(pkg, dict):
+                    return "2.3.0"  # pinned fallback; update when newer stable release is needed
                 for section in ("dependencies", "devDependencies"):
-                    version = pkg.get(section, {}).get("shadcn")
+                    deps = pkg.get(section, {})
+                    if not isinstance(deps, dict):
+                        continue
+                    version = deps.get("shadcn")
                     if version:
                         version = version.lstrip("^~>=<").split()[0]
                         if _SAFE_VERSION.match(version):
                             return version
-            except (json.JSONDecodeError, KeyError):
+            except (json.JSONDecodeError, KeyError, OSError, AttributeError, TypeError):
                 pass
         return "2.3.0"  # pinned fallback; update when newer stable release is needed
 
