@@ -303,6 +303,8 @@ _SYNONYMS = {
     "أمن سيبراني": "cybersecurity security",
     "ألعاب": "gaming game",
     "معرض أعمال": "portfolio agency creative",
+    "مصمم": "designer creative agency portfolio graphic",
+    "مصممة": "designer creative agency portfolio graphic",
     "داكن": "dark mode",
     "مظلم": "dark mode",
     "زجاجي": "glassmorphism glass",
