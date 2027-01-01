@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="htmx-config"
+      content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'
+    >
+    <title>{% block title %}Jinja3 + HTMX Quickstart{% endblock %}</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      body { margin: 0; padding: 1.5rem; line-height: 1.5; }
+      main { max-width: 42rem; margin: 0 auto; }
+      .skip-link { position: absolute; left: -9999px; }
+      .skip-link:focus { position: static; display: inline-block; margin-bottom: 1rem; }
+      .stack { display: grid; gap: 1rem; }
+      .error { color: #b91c1c; margin: 0.25rem 0 0; }
+      .htmx-indicator { opacity: 0; transition: opacity 150ms ease; }
+      .htmx-request .htmx-indicator { opacity: 1; }
+      @media (prefers-reduced-motion: reduce) {
+        .htmx-indicator { transition-duration: 0.01ms; }
+      }
+    </style>
+    <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header>
+      <nav aria-label="Primary">
+        <a href="{{ url_for('index') }}">Home</a>
+      </nav>
+    </header>
+    <main id="main-content" class="stack">
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>

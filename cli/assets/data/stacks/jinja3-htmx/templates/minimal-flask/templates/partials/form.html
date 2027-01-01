@@ -1,0 +1,25 @@
+<form
+  id="item-form"
+  method="post"
+  action="{{ url_for('create_item') }}"
+  hx-post="{{ url_for('create_item') }}"
+  hx-target="#item-list"
+  hx-swap="innerHTML"
+  hx-disabled-elt="find button[type='submit']"
+  hx-indicator="#form-loading"
+>
+  <label for="title">Item title</label>
+  <input
+    id="title"
+    name="title"
+    type="text"
+    maxlength="120"
+    value="{{ title_input | default('') }}"
+    {% if error %}aria-invalid="true" aria-describedby="title-error"{% endif %}
+  >
+  <button type="submit">Add item</button>
+  <span id="form-loading" class="htmx-indicator" role="status">Saving…</span>
+  {% if error %}
+    <p id="title-error" class="error" role="alert">{{ error }}</p>
+  {% endif %}
+</form>

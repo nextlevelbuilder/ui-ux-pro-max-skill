@@ -1,0 +1,7 @@
+<ul id="items">
+  {% for item in items %}
+    <li>{{ item.title }}</li>
+  {% else %}
+    <li>No items yet. Add one above.</li>
+  {% endfor %}
+</ul>

@@ -139,6 +139,13 @@ STACK_OFFICIAL_HOSTS = {
     "threejs": {"threejs.org", "github.com", "www.npmjs.com", "www.w3.org"},
     "laravel": {"laravel.com"},
     "pyside6-qss": {"doc.qt.io", "qfluentwidgets.com"},
+    "jinja3-htmx": {
+        "jinja.palletsprojects.com",
+        "htmx.org",
+        "flask.palletsprojects.com",
+        "tailwindcss.com",
+        "developer.mozilla.org",
+    },
 }
 REQUIRED_UX_GUIDANCE = {
     "Focus Not Obscured (Minimum)": "Web",

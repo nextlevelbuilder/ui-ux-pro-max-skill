@@ -15,14 +15,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 10.180590466442855,
+        "margin": 10.398317916190809,
         "normalized_query": "frosted glass transparent blurred layered UI",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 9.240573829729811,
+        "runner_up_score": 8.86976170566722,
         "search_query": "frosted glass transparent blurred layered UI",
         "token_coverage": 1.0,
-        "top_score": 19.421164296172666
+        "top_score": 19.26807962185803
       },
       "expectedRoute": null,
       "grades": [
@@ -54,14 +54,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 0.2007607310218411,
+        "margin": 0.15676042849034388,
         "normalized_query": "inclusive high contrast interface with keyboard navigation and screen readers",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 18.40140231643771,
+        "runner_up_score": 18.478837056703245,
         "search_query": "inclusive high contrast interface with keyboard nav and screen readers",
         "token_coverage": 0.8888888888888888,
-        "top_score": 18.602163047459552
+        "top_score": 18.63559748519359
       },
       "expectedRoute": null,
       "grades": [
@@ -93,14 +93,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 17.678305652755625,
+        "margin": 17.83078568552294,
         "normalized_query": "beauty spa wellness soft pink lavender palette",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 7.159928053272678,
+        "runner_up_score": 7.233627544151941,
         "search_query": "beauty spa wellness soft pink lavender palette",
         "token_coverage": 0.8571428571428571,
-        "top_score": 24.838233706028305
+        "top_score": 25.06441322967488
       },
       "expectedRoute": null,
       "grades": [
@@ -132,14 +132,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 0.29636583933813654,
+        "margin": 0.061120945651598646,
         "normalized_query": "cybersecurty threat dashboard matrix green dark pallete",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 6.62187033218134,
+        "runner_up_score": 6.682122731965259,
         "search_query": "cybersecurty threat dashboard matrix green dark pallete",
         "token_coverage": 0.5714285714285714,
-        "top_score": 6.918236171519476
+        "top_score": 6.743243677616857
       },
       "expectedRoute": null,
       "grades": [
@@ -171,14 +171,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 12.637395123197123,
+        "margin": 12.666259358041408,
         "normalized_query": "trend over time growth timeline line chart",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 3.1856244638240696,
+        "runner_up_score": 3.1922603628897934,
         "search_query": "trend over time growth timeline line chart",
         "token_coverage": 1.0,
-        "top_score": 15.823019587021193
+        "top_score": 15.858519720931202
       },
       "expectedRoute": null,
       "grades": [
@@ -207,14 +207,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 0.08727362229790625,
+        "margin": 0.08722551774164344,
         "normalized_query": "show whether two measures move together using dots and bubbles",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 2.7743314821590044,
+        "runner_up_score": 2.782397098716492,
         "search_query": "show whether two measures move together using dots and bubbles",
         "token_coverage": 0.2222222222222222,
-        "top_score": 2.8616051044569106
+        "top_score": 2.8696226164581353
       },
       "expectedRoute": null,
       "grades": [
@@ -323,14 +323,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 18.297270037662248,
+        "margin": 19.2949203681583,
         "normalized_query": "salon massage skincare booking and wellness service",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 7.065266409246995,
+        "runner_up_score": 7.137970329352749,
         "search_query": "salon massage skincare booking and wellness service",
         "token_coverage": 1.0,
-        "top_score": 25.362536446909242
+        "top_score": 26.43289069751105
       },
       "expectedRoute": null,
       "grades": [
@@ -352,14 +352,14 @@
       "diagnostics": {
         "abstained": true,
         "calibration_version": "2026-08-12-v1",
-        "margin": 0.6408757429869336,
+        "margin": 0.6628571442346134,
         "normalized_query": "platform for monitoring digital threats and protecting systems",
         "query_rewrites": [],
         "reason": "low-confidence",
-        "runner_up_score": 5.294892947558106,
+        "runner_up_score": 5.314850988148206,
         "search_query": "platform for monitoring digital threats and protecting systems",
         "token_coverage": 0.5,
-        "top_score": 5.935768690545039
+        "top_score": 5.977708132382819
       },
       "expectedRoute": null,
       "grades": [],
@@ -390,14 +390,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 7.712612997594313,
+        "margin": 8.657701718208084,
         "normalized_query": "visible focus and complete keyboard navigation for web users",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 9.166328360401398,
+        "runner_up_score": 9.931424956496414,
         "search_query": "visible focus and complete keyboard navigation for web users",
         "token_coverage": 1.0,
-        "top_score": 16.87894135799571
+        "top_score": 18.5891266747045
       },
       "expectedRoute": null,
       "grades": [
@@ -421,37 +421,37 @@
           "Issue": "Excessive Motion"
         },
         {
-          "Category": "Animation",
-          "Issue": "Reduced Motion"
+          "Category": "Maps",
+          "Issue": "Map Camera Reduced Motion"
         },
         {
           "Category": "Animation",
-          "Issue": "Continuous Animation"
+          "Issue": "Reduced Motion"
         }
       ],
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 3.342400772580876,
+        "margin": 3.439027010527875,
         "normalized_query": "stop animations making people sick and honor their motion preference",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 4.7581916385107546,
+        "runner_up_score": 4.9830251517696045,
         "search_query": "stop animations making people sick and honor their motion preference",
-        "token_coverage": 0.2222222222222222,
-        "top_score": 8.10059241109163
+        "token_coverage": 0.3333333333333333,
+        "top_score": 8.42205216229748
       },
       "expectedRoute": null,
       "grades": [
         1,
-        2,
-        0
+        0,
+        2
       ],
       "id": "domain-ux-motion-paraphrase",
       "route": "ux",
       "scores": {
         "mrr3": 1.0,
-        "ndcg3": 0.7967075809905066,
+        "ndcg3": 0.6885288809404666,
         "p1": 1.0,
         "p3": 0.6666666666666666
       }
@@ -645,16 +645,16 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 0.47825840830284605,
+        "margin": 0.5134805816556263,
         "normalized_query": "GSAP reveal elements when they enter the viewport on scroll",
         "query_rewrites": [
           "gsap->animation"
         ],
         "reason": "matched",
-        "runner_up_score": 7.3587320792912365,
+        "runner_up_score": 8.397971419183685,
         "search_query": "GSAP reveal elements when they enter the viewport on scroll animation",
         "token_coverage": 0.5555555555555556,
-        "top_score": 7.836990487594083
+        "top_score": 8.911452000839311
       },
       "expectedRoute": null,
       "grades": [
@@ -687,14 +687,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 0.19985661655781062,
+        "margin": 0.21541638609680458,
         "normalized_query": "skeletn shimmer loader while async content waits",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 3.464834479866627,
+        "runner_up_score": 3.8762981920419373,
         "search_query": "skeletn shimmer loader while async content waits",
         "token_coverage": 0.42857142857142855,
-        "top_score": 3.6646910964244377
+        "top_score": 4.091714578138742
       },
       "expectedRoute": null,
       "grades": [
@@ -1615,6 +1615,90 @@
     {
       "actual": [
         {
+          "Category": "Architecture",
+          "Guideline": "Return HTML fragments from HTMX endpoints"
+        },
+        {
+          "Category": "Testing",
+          "Guideline": "Smoke-test zero-JS invariants and fragment responses"
+        },
+        {
+          "Category": "Templates",
+          "Guideline": "Isolate HTMX fragments inside templates/partials/"
+        }
+      ],
+      "diagnostics": {
+        "abstained": false,
+        "calibration_version": "2026-08-12-v1",
+        "margin": 3.0142224445330967,
+        "normalized_query": "return HTML fragments from HTMX endpoints",
+        "query_rewrites": [],
+        "reason": "matched",
+        "runner_up_score": 9.060105449250793,
+        "search_query": "return HTML fragments from HTMX endpoints",
+        "token_coverage": 1.0,
+        "top_score": 12.07432789378389
+      },
+      "expectedRoute": null,
+      "grades": [
+        2,
+        0,
+        0
+      ],
+      "id": "stack-jinja3-htmx-fragments",
+      "route": "stack",
+      "scores": {
+        "mrr3": 1.0,
+        "ndcg3": 1.0,
+        "p1": 1.0,
+        "p3": 0.3333333333333333
+      }
+    },
+    {
+      "actual": [
+        {
+          "Category": "Forms",
+          "Guideline": "Configure response handling for 422 validation responses"
+        },
+        {
+          "Category": "Forms",
+          "Guideline": "Preserve submitted values and render inline validation errors"
+        },
+        {
+          "Category": "Security",
+          "Guideline": "Restrict HTMX script usage with htmx config and CSP"
+        }
+      ],
+      "diagnostics": {
+        "abstained": false,
+        "calibration_version": "2026-08-12-v1",
+        "margin": 11.139715076496085,
+        "normalized_query": "configure HTMX 422 validation response handling",
+        "query_rewrites": [],
+        "reason": "matched",
+        "runner_up_score": 5.789140007327109,
+        "search_query": "configure HTMX 422 validation response handling",
+        "token_coverage": 1.0,
+        "top_score": 16.928855083823194
+      },
+      "expectedRoute": null,
+      "grades": [
+        2,
+        0,
+        0
+      ],
+      "id": "stack-jinja3-htmx-422",
+      "route": "stack",
+      "scores": {
+        "mrr3": 1.0,
+        "ndcg3": 1.0,
+        "p1": 1.0,
+        "p3": 0.3333333333333333
+      }
+    },
+    {
+      "actual": [
+        {
           "Category": "Routing",
           "Guideline": "Use App Router for new projects"
         },
@@ -1707,21 +1791,21 @@
           "Guideline": "Let Nuxt UI declare module dependencies"
         },
         {
-          "Category": "Theming",
-          "Guideline": "Read generated theme file to find slot names"
+          "Category": "Customization",
+          "Guideline": "Lint Tailwind classes with the Nuxt UI ESLint config"
         }
       ],
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 3.838208672372261,
+        "margin": 3.596782748486312,
         "normalized_query": "install the Nuxt UI module",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 9.354004973008944,
+        "runner_up_score": 9.896668996105241,
         "search_query": "install the Nuxt UI module",
         "token_coverage": 1.0,
-        "top_score": 13.192213645381205
+        "top_score": 13.493451744591553
       },
       "expectedRoute": null,
       "grades": [
@@ -1756,14 +1840,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 13.200313041581737,
+        "margin": 14.6126106395648,
         "normalized_query": "style Nuxt UI components through meaning-based color props",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 9.334552712447977,
+        "runner_up_score": 8.989802355888209,
         "search_query": "style Nuxt UI components through meaning-based color props",
         "token_coverage": 1.0,
-        "top_score": 22.534865754029713
+        "top_score": 23.602412995453008
       },
       "expectedRoute": null,
       "grades": [
@@ -1966,14 +2050,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 6.620812025571922,
+        "margin": 6.63346964316004,
         "normalized_query": "React useState for component local state",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 6.214454784565012,
+        "runner_up_score": 6.22942364234322,
         "search_query": "React useState for component local state",
         "token_coverage": 1.0,
-        "top_score": 12.835266810136934
+        "top_score": 12.86289328550326
       },
       "expectedRoute": null,
       "grades": [
@@ -2008,14 +2092,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 1.858850894384167,
+        "margin": 1.863756958699005,
         "normalized_query": "remove subscriptions and timers when a React effect unmounts",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 7.931414442853006,
+        "runner_up_score": 7.946522086332044,
         "search_query": "remove subscriptions and timers when a React effect unmounts",
         "token_coverage": 0.7142857142857143,
-        "top_score": 9.790265337237173
+        "top_score": 9.810279045031049
       },
       "expectedRoute": null,
       "grades": [
@@ -2302,14 +2386,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 7.080993541615083,
+        "margin": 7.093988650954865,
         "normalized_query": "Three.js OrbitControls must be imported separately",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 8.686482541063965,
+        "runner_up_score": 8.713042283829605,
         "search_query": "Three.js OrbitControls must be imported separately",
         "token_coverage": 1.0,
-        "top_score": 15.767476082679048
+        "top_score": 15.80703093478447
       },
       "expectedRoute": null,
       "grades": [
@@ -2337,21 +2421,21 @@
           "Guideline": "Single Renderer Per Page"
         },
         {
-          "Category": "Raycasting",
-          "Guideline": "NDC Mouse Coordinates"
+          "Category": "Animation",
+          "Guideline": "Pause Render Loop on Tab Hidden"
         }
       ],
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 3.131031647168797,
+        "margin": 3.150753519101385,
         "normalized_query": "avoid excessive GPU work on retina screens by limiting renderer DPR",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 4.455624545484412,
+        "runner_up_score": 4.466181994068863,
         "search_query": "avoid excessive GPU work on retina screens by limiting renderer DPR",
         "token_coverage": 0.4444444444444444,
-        "top_score": 7.586656192653209
+        "top_score": 7.616935513170248
       },
       "expectedRoute": null,
       "grades": [
@@ -2796,14 +2880,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 0.40507227614749475,
+        "margin": 0.41242601748643537,
         "normalized_query": "WCAG keyboard accessibility and visible focus",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 11.718159532722154,
+        "runner_up_score": 12.94076108257001,
         "search_query": "WCAG keyboard accessibility and visible focus",
         "token_coverage": 1.0,
-        "top_score": 12.12323180886965
+        "top_score": 13.353187100056445
       },
       "expectedRoute": "ux",
       "grades": [
@@ -2839,10 +2923,10 @@
         "normalized_query": "hex color palette accent foreground destructive tokens",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 1.3810723013506525,
+        "runner_up_score": 1.363929010730924,
         "search_query": "hex color palette accent foreground destructive tokens",
         "token_coverage": 0.14285714285714285,
-        "top_score": 1.3810723013506525
+        "top_score": 1.363929010730924
       },
       "expectedRoute": "color",
       "grades": [
@@ -2874,14 +2958,14 @@
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 6.972147018311762,
+        "margin": 6.987640928890085,
         "normalized_query": "scatter chart for correlation distribution",
         "query_rewrites": [],
         "reason": "matched",
-        "runner_up_score": 3.0089233768269104,
+        "runner_up_score": 3.013355731929397,
         "search_query": "scatter chart for correlation distribution",
         "token_coverage": 1.0,
-        "top_score": 9.981070395138673
+        "top_score": 10.000996660819482
       },
       "expectedRoute": "chart",
       "grades": [
@@ -3034,39 +3118,39 @@
           "Trigger": "scroll (viewport enter)"
         },
         {
-          "Category": "Stagger List",
-          "Intensity Tier": "Subtle",
-          "Trigger": "load or scroll"
+          "Category": "Scroll Reveal",
+          "Intensity Tier": "Standard",
+          "Trigger": "scroll (viewport enter)"
         }
       ],
       "diagnostics": {
         "abstained": false,
         "calibration_version": "2026-08-12-v1",
-        "margin": 1.2795521952300577,
+        "margin": 1.401957891012649,
         "normalized_query": "GSAP ScrollTrigger stagger reveal animation",
         "query_rewrites": [
           "gsap->animation",
           "scrolltrigger->scroll"
         ],
         "reason": "matched",
-        "runner_up_score": 3.4546110204576452,
+        "runner_up_score": 4.039912978804757,
         "search_query": "GSAP ScrollTrigger stagger reveal animation animation scroll",
         "token_coverage": 0.6666666666666666,
-        "top_score": 4.734163215687703
+        "top_score": 5.441870869817406
       },
       "expectedRoute": "gsap",
       "grades": [
         0,
         0,
-        0
+        2
       ],
       "id": "auto-route-gsap",
       "route": "gsap",
       "scores": {
-        "mrr3": 0.0,
-        "ndcg3": 0.0,
+        "mrr3": 0.3333333333333333,
+        "ndcg3": 0.41311732856427996,
         "p1": 0.0,
-        "p3": 0.0
+        "p3": 0.3333333333333333
       }
     },
     {
@@ -3115,19 +3199,19 @@
       "falsePositiveTargets": [],
       "falsePositives": 0,
       "id": "negative-gibberish-alpha",
-      "negativeChecks": 34
+      "negativeChecks": 36
     },
     {
       "falsePositiveTargets": [],
       "falsePositives": 0,
       "id": "negative-gibberish-numeric",
-      "negativeChecks": 34
+      "negativeChecks": 36
     },
     {
       "falsePositiveTargets": [],
       "falsePositives": 0,
       "id": "negative-geography-fact",
-      "negativeChecks": 34
+      "negativeChecks": 36
     },
     {
       "falsePositiveTargets": [
@@ -3138,19 +3222,19 @@
       ],
       "falsePositives": 4,
       "id": "negative-math-proof",
-      "negativeChecks": 34
+      "negativeChecks": 36
     },
     {
       "falsePositiveTargets": [],
       "falsePositives": 0,
       "id": "negative-cooking",
-      "negativeChecks": 34
+      "negativeChecks": 36
     },
     {
       "falsePositiveTargets": [],
       "falsePositives": 0,
       "id": "negative-biology",
-      "negativeChecks": 34
+      "negativeChecks": 36
     },
     {
       "actual": {
@@ -3264,22 +3348,106 @@
         true
       ],
       "id": "design-system-cyber-typo"
+    },
+    {
+      "actual": [
+        {
+          "Category": "Animation",
+          "Guideline": "Use QPropertyAnimation for state transitions"
+        },
+        {
+          "Category": "Motion",
+          "Guideline": "Do not add motion to every state change"
+        },
+        {
+          "Category": "Motion",
+          "Guideline": "Keep transition durations in the 160 to 220 ms band"
+        }
+      ],
+      "diagnostics": {
+        "abstained": false,
+        "calibration_version": "2026-08-12-v1",
+        "margin": 1.9336092855525244,
+        "normalized_query": "animate a button press in a PySide6 app with QPropertyAnimation",
+        "query_rewrites": [],
+        "reason": "matched",
+        "runner_up_score": 8.856208866926849,
+        "search_query": "animate a button press in a PySide6 app with QPropertyAnimation",
+        "token_coverage": 0.8571428571428571,
+        "top_score": 10.789818152479373
+      },
+      "expectedRoute": null,
+      "grades": [
+        2,
+        1,
+        0
+      ],
+      "id": "stack-pyside6-qss-animation",
+      "route": "stack",
+      "scores": {
+        "mrr3": 1.0,
+        "ndcg3": 1.0,
+        "p1": 1.0,
+        "p3": 0.6666666666666666
+      }
+    },
+    {
+      "actual": [
+        {
+          "Category": "Threading",
+          "Guideline": "Signal and Slot are the thread-safe boundary"
+        },
+        {
+          "Category": "Threading",
+          "Guideline": "Never touch widgets from a worker thread"
+        },
+        {
+          "Category": "Layout",
+          "Guideline": "Keep the scroll area background transparent"
+        }
+      ],
+      "diagnostics": {
+        "abstained": false,
+        "calibration_version": "2026-08-12-v1",
+        "margin": 0.19987116832438545,
+        "normalized_query": "updating a widget from a background thread in PySide6",
+        "query_rewrites": [],
+        "reason": "matched",
+        "runner_up_score": 7.884549826036487,
+        "search_query": "updating a widget from a background thread in PySide6",
+        "token_coverage": 0.6666666666666666,
+        "top_score": 8.084420994360872
+      },
+      "expectedRoute": null,
+      "grades": [
+        1,
+        2,
+        0
+      ],
+      "id": "stack-pyside6-qss-threading-paraphrase",
+      "route": "stack",
+      "scores": {
+        "mrr3": 1.0,
+        "ndcg3": 0.7967075809905066,
+        "p1": 1.0,
+        "p3": 0.6666666666666666
+      }
     }
   ],
   "metrics": {
     "designSystemCoherence": 1.0,
-    "mrrAt3": 0.868421052631579,
-    "ndcgAt3": 0.861015560539328,
-    "negativeAbstention": 0.9803921568627451,
-    "precisionAt1": 0.8157894736842105,
-    "precisionAt3": 0.3815789473684211,
+    "mrrAt3": 0.8791666666666667,
+    "ndcgAt3": 0.8692353601311709,
+    "negativeAbstention": 0.9814814814814815,
+    "precisionAt1": 0.825,
+    "precisionAt3": 0.39166666666666666,
     "routingAccuracy": 1.0,
     "typoRecoveryAt3": 1.0
   },
-  "oracleFingerprint": "02e7226428c64a995ec24ae104ce4d186f5f91bf0f062556e90ef9b0fcb6d67a",
-  "runtimeFingerprint": "3f902a88e2f9bd5f12965664cd31a60a31117de69f8b19ad1968536ea3c984b7",
+  "oracleFingerprint": "3a9e74b1d5824e9aacddac81f18358e993cd91e62ee433fc489b50bcf2c81382",
+  "runtimeFingerprint": "5d5e5167b47e193491e034e5d693635d37f207d367d2bec7ea07f9e77e5354e5",
   "samples": {
-    "cases": 90,
+    "cases": 94,
     "designSystem": 8,
     "domain:chart": 2,
     "domain:color": 2,
@@ -3293,8 +3461,8 @@
     "domain:typography": 2,
     "domain:ux": 2,
     "domain:web": 2,
-    "negativeChecks": 204,
-    "retrieval": 76,
+    "negativeChecks": 216,
+    "retrieval": 80,
     "routing": 8,
     "stack:angular": 2,
     "stack:astro": 2,
@@ -3303,10 +3471,12 @@
     "stack:html-tailwind": 2,
     "stack:javafx": 2,
     "stack:jetpack-compose": 2,
+    "stack:jinja3-htmx": 2,
     "stack:laravel": 2,
     "stack:nextjs": 2,
     "stack:nuxt-ui": 2,
     "stack:nuxtjs": 2,
+    "stack:pyside6-qss": 2,
     "stack:react": 2,
     "stack:react-native": 2,
     "stack:shadcn": 2,
@@ -3325,19 +3495,19 @@
     "calibration": {
       "metrics": {
         "designSystemCoherence": 1.0,
-        "mrrAt3": 0.9316239316239316,
-        "ndcgAt3": 0.9182517276204706,
+        "mrrAt3": 0.934959349593496,
+        "ndcgAt3": 0.92223944822435,
         "negativeAbstention": 1.0,
-        "precisionAt1": 0.8974358974358975,
-        "precisionAt3": 0.40170940170940167,
+        "precisionAt1": 0.9024390243902439,
+        "precisionAt3": 0.40650406504065034,
         "routingAccuracy": 1.0,
         "typoRecoveryAt3": 0.0
       },
       "samples": {
-        "cases": 46,
+        "cases": 48,
         "designSystem": 4,
-        "negativeChecks": 102,
-        "retrieval": 39,
+        "negativeChecks": 108,
+        "retrieval": 41,
         "routing": 5,
         "typo": 0
       }
@@ -3345,19 +3515,19 @@
     "held_out": {
       "metrics": {
         "designSystemCoherence": 1.0,
-        "mrrAt3": 0.8018018018018018,
-        "ndcgAt3": 0.8006855465889345,
-        "negativeAbstention": 0.9607843137254902,
-        "precisionAt1": 0.7297297297297297,
-        "precisionAt3": 0.36036036036036034,
+        "mrrAt3": 0.8205128205128205,
+        "ndcgAt3": 0.8135131136742391,
+        "negativeAbstention": 0.9629629629629629,
+        "precisionAt1": 0.7435897435897436,
+        "precisionAt3": 0.37606837606837606,
         "routingAccuracy": 1.0,
         "typoRecoveryAt3": 1.0
       },
       "samples": {
-        "cases": 44,
+        "cases": 46,
         "designSystem": 4,
-        "negativeChecks": 102,
-        "retrieval": 37,
+        "negativeChecks": 108,
+        "retrieval": 39,
         "routing": 3,
         "typo": 5
       }
