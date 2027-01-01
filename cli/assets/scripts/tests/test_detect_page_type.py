@@ -19,3 +19,9 @@ def test_whole_words_and_plurals_still_match():
     assert _detect_page_type("products", []) == "Product Detail"
     assert _detect_page_type("user-settings", []) == "Settings / Profile"
     assert _detect_page_type("page not found", []) == "Empty State"
+
+
+def test_authentication_page_names_with_spaces_and_hyphens():
+    for name in ("Sign in", "sign-in", "Sign up", "sign-up", "Log in", "log-in"):
+        assert _detect_page_type(name, []) == "Authentication"
+    assert _detect_page_type("design inspiration", []) == "General"
