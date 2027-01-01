@@ -4,6 +4,7 @@
 import argparse
 import csv
 import json
+import math
 import os
 import re
 import sys
@@ -30,11 +31,16 @@ def fail(message):
 
 
 def read_json(path, max_bytes=25_000_000):
+    def reject_constant(value):
+        raise ValueError(f"non-RFC JSON numeric constant: {value}")
+
     if path.stat().st_size > max_bytes:
         fail(f"{path}: input exceeds {max_bytes} bytes")
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        return json.loads(
+            path.read_text(encoding="utf-8"), parse_constant=reject_constant
+        )
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
         fail(f"{path}: invalid JSON: {exc}")
 
 
@@ -77,7 +83,9 @@ def normalize_catalog(payload, expected_count):
         if name in names or component in components:
             fail(f"{name}: duplicate name or component")
         for field in ("published_in", "updated_in"):
-            if not isinstance(item[field], (int, float)) or isinstance(item[field], bool) or item[field] <= 0:
+            value = item[field]
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) or value <= 0):
                 fail(f"{name}: invalid {field}")
         names.add(name)
         components.add(component)
