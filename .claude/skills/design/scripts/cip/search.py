@@ -22,6 +22,17 @@ for _stream in (sys.stdout, sys.stderr):
         _stream.reconfigure(encoding="utf-8", errors=_stream.errors)
 
 
+def positive_int(value):
+    """Argparse type for a positive integer result limit."""
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
+    if number <= 0:
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
+    return number
+
+
 def format_results(results, domain):
     """Format search results for display"""
     if not results:
@@ -96,7 +107,7 @@ Examples:
     parser.add_argument("query", help="Search query")
     parser.add_argument("--domain", "-d", choices=list(CSV_CONFIG.keys()),
                         help="Search domain (auto-detected if not specified)")
-    parser.add_argument("--max", "-m", type=int, default=3, help="Max results (default: 3)")
+    parser.add_argument("--max", "-m", type=positive_int, default=3, help="Max results (default: 3)")
     parser.add_argument("--all", "-a", action="store_true", help="Search all domains")
     parser.add_argument("--cip-brief", "-c", action="store_true", help="Generate CIP brief")
     parser.add_argument("--brand", "-b", default="BrandName", help="Brand name for CIP brief")
