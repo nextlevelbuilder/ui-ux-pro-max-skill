@@ -27,6 +27,20 @@ _TAILWIND_CONFIG_NAMES = (
 )
 
 
+def _parse_named_spec(spec: str, kind: str) -> tuple[str, str]:
+    """Parse a NAME:VALUE spec, rejecting empty names or values."""
+    if ":" not in spec:
+        raise ValueError(f"Invalid {kind} spec: {spec!r} (expected NAME:VALUE)")
+    name, value = spec.split(":", 1)
+    name = name.strip()
+    value = value.strip()
+    if not name or not value:
+        raise ValueError(
+            f"Invalid {kind} spec: {spec!r} (name and value must be non-empty)"
+        )
+    return name, value
+
+
 class TailwindConfigGenerator:
     """Generate Tailwind CSS configuration files."""
 
@@ -308,7 +322,7 @@ module.exports = {{
 
             return True, f"Configuration written to {self.output_path}"
 
-        except OSError as e:
+        except (OSError, ValueError) as e:
             return False, f"Failed to write config: {e}"
 
     def validate_config(self) -> tuple[bool, str]:
@@ -433,11 +447,11 @@ Examples:
         colors = {}
         for color_spec in args.colors:
             try:
-                name, value = color_spec.split(":", 1)
-                colors[name] = value
-            except ValueError:
-                print(f"Invalid color spec: {color_spec}", file=sys.stderr)
+                name, value = _parse_named_spec(color_spec, "color")
+            except ValueError as e:
+                print(e, file=sys.stderr)
                 sys.exit(1)
+            colors[name] = value
         generator.add_colors(colors)
 
     # Add custom fonts
@@ -445,11 +459,19 @@ Examples:
         fonts = {}
         for font_spec in args.fonts:
             try:
-                font_type, family = font_spec.split(":", 1)
-                fonts[font_type] = [f.strip().strip("'\"") for f in family.split(",")]
-            except ValueError:
-                print(f"Invalid font spec: {font_spec}", file=sys.stderr)
+                font_type, family = _parse_named_spec(font_spec, "font")
+            except ValueError as e:
+                print(e, file=sys.stderr)
                 sys.exit(1)
+            families = []
+            for family_part in family.split(","):
+                cleaned = family_part.strip().strip("'\"").strip()
+                if cleaned:
+                    families.append(cleaned)
+            if not families:
+                print(f"Invalid font spec: {font_spec!r} (no font families)", file=sys.stderr)
+                sys.exit(1)
+            fonts[font_type] = families
         generator.add_fonts(fonts)
 
     # Add custom spacing
@@ -457,11 +479,11 @@ Examples:
         spacing = {}
         for spacing_spec in args.spacing:
             try:
-                name, value = spacing_spec.split(":", 1)
-                spacing[name] = value
-            except ValueError:
-                print(f"Invalid spacing spec: {spacing_spec}", file=sys.stderr)
+                name, value = _parse_named_spec(spacing_spec, "spacing")
+            except ValueError as e:
+                print(e, file=sys.stderr)
                 sys.exit(1)
+            spacing[name] = value
         generator.add_spacing(spacing)
 
     # Add custom breakpoints
@@ -469,11 +491,11 @@ Examples:
         breakpoints = {}
         for bp_spec in args.breakpoints:
             try:
-                name, width = bp_spec.split(":", 1)
-                breakpoints[name] = width
-            except ValueError:
-                print(f"Invalid breakpoint spec: {bp_spec}", file=sys.stderr)
+                name, width = _parse_named_spec(bp_spec, "breakpoint")
+            except ValueError as e:
+                print(e, file=sys.stderr)
                 sys.exit(1)
+            breakpoints[name] = width
         generator.add_breakpoints(breakpoints)
 
     # Add recommended plugins
