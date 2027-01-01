@@ -4,7 +4,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urljoin
 
 SCRIPTS = Path(__file__).resolve().parent.parent
 SCRIPT = SCRIPTS / "generate-slide.py"
@@ -30,7 +30,7 @@ def test_link_resolves_from_a_custom_output_folder(tmp_path):
 
     assert result.returncode == 0, result.stderr
     href = _href(out.read_text(encoding="utf-8"))
-    assert (out.parent / unquote(urlsplit(href).path)).resolve() == TOKENS_CSS.resolve(), href
+    assert urljoin(out.resolve().as_uri(), href) == TOKENS_CSS.resolve().as_uri(), href
 
 
 def test_link_escapes_special_characters_in_folder_names():
