@@ -219,6 +219,15 @@ class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
 
         self.assertIn('<html lang="en">', format_preview_html({"project_name": "Clinic ٢٠٢٦"}))
 
+    def test_designer_arabic_query_resolves_to_creative_agency(self):
+        res_product = search("مصمم", "product", max_results=3)
+        self.assertGreater(res_product["count"], 0)
+        # "مصمم" (designer) maps to designer creative agency / portfolio
+        self.assertEqual(
+            res_product["results"][0]["Product Type"],
+            "Creative Agency",
+        )
+
     def test_rtl_query_can_start_with_a_latin_acronym(self):
         from design_system import DesignSystemGenerator
         from preview import format_preview_html
