@@ -120,6 +120,7 @@ STACK_CONFIG = {
     "uno":              {"file": "stacks/uno.csv"},
     "uwp":              {"file": "stacks/uwp.csv"},
     "pyside6-qss":      {"file": "stacks/pyside6-qss.csv"},
+    "jinja3-htmx":      {"file": "stacks/jinja3-htmx.csv"},
 }
 
 # Common columns for all stacks
@@ -182,6 +183,7 @@ STACK_CURRENT_APPLICABILITY = {
     "threejs": "threejs 0.185.1",
     "laravel": "laravel 13.x",
     "pyside6-qss": "pyside6-qss 6.12",
+    "jinja3-htmx": "jinja3-htmx 3.x",
 }
 
 _STACK_QUERY_NAMES = {

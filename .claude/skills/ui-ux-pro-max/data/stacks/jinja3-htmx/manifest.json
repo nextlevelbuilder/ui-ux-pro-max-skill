@@ -1,0 +1,39 @@
+{
+  "id": "jinja3-htmx",
+  "name": "Jinja3 + HTMX (Zero-JS)",
+  "category": "web",
+  "language": "python",
+  "jsLevel": "zero",
+  "quickstartTemplate": "templates/minimal-flask",
+  "constraintFile": "techstack.md",
+  "rulesFile": "rules.md",
+  "docs": {
+    "jinja": "https://jinja.palletsprojects.com/en/3.1.x/",
+    "htmx": "https://htmx.org/docs/",
+    "flask": "https://flask.palletsprojects.com/en/stable/"
+  },
+  "forbidden": [
+    "react",
+    "vue",
+    "svelte",
+    "angular",
+    "next.js",
+    "nuxt",
+    "astro",
+    "node.js",
+    "npm",
+    "yarn",
+    "pnpm",
+    "bun",
+    "typescript",
+    "jsx",
+    "tsx",
+    "vite",
+    "webpack",
+    "esbuild",
+    "socket.io",
+    "redux",
+    "zustand",
+    "pinia"
+  ]
+}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Items — Jinja3 + HTMX Quickstart{% endblock %}
+
+{% block content %}
+  <section class="stack" aria-labelledby="page-heading">
+    <h1 id="page-heading">Items</h1>
+    <p>Server-rendered HTML fragments with zero custom JavaScript.</p>
+    {% include "partials/form.html" %}
+    <div id="item-list" aria-live="polite">
+      {% include "partials/list.html" %}
+    </div>
+  </section>
+{% endblock %}

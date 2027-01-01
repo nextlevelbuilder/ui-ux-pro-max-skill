@@ -45,7 +45,8 @@
       "avalonia",
       "uno",
       "uwp",
-      "pyside6-qss"
+      "pyside6-qss",
+      "jinja3-htmx"
     ],
     "interpretation": "Run every hard-negative case against all registered domains and stacks. Any returned row is an implicit grade-0 false positive; aggregate reporting may cap this cross-product separately."
   },
@@ -1026,6 +1027,48 @@
         "paraphrase"
       ],
       "notes": "Natural wording around @props."
+    },
+    {
+      "id": "stack-jinja3-htmx-fragments",
+      "split": "calibration",
+      "mode": "stack",
+      "query": "return HTML fragments from HTMX endpoints",
+      "stack": "jinja3-htmx",
+      "judgments": [
+        {
+          "identity": {
+            "Category": "Architecture",
+            "Guideline": "Return HTML fragments from HTMX endpoints"
+          },
+          "grade": 2
+        }
+      ],
+      "tags": [
+        "stack-positive",
+        "exact-intent"
+      ],
+      "notes": "Core zero-JS Jinja3 + HTMX server-rendered fragment contract."
+    },
+    {
+      "id": "stack-jinja3-htmx-422",
+      "split": "held_out",
+      "mode": "stack",
+      "query": "configure HTMX 422 validation response handling",
+      "stack": "jinja3-htmx",
+      "judgments": [
+        {
+          "identity": {
+            "Category": "Forms",
+            "Guideline": "Configure response handling for 422 validation responses"
+          },
+          "grade": 2
+        }
+      ],
+      "tags": [
+        "stack-positive",
+        "paraphrase"
+      ],
+      "notes": "Held-out query covering HTMX 2.x responseHandling opt-in for 422 swaps."
     },
     {
       "id": "stack-nextjs-app-router",

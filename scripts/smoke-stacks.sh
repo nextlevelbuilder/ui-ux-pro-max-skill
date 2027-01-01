@@ -25,7 +25,7 @@ PYTHON=python3
 "$PYTHON" -c '' >/dev/null 2>&1 || PYTHON=python
 
 QUERY_OVERRIDE="${1:-}"
-EXPECTED_COUNT="${EXPECTED_STACK_COUNT:-23}"
+EXPECTED_COUNT="${EXPECTED_STACK_COUNT:-24}"
 
 smoke_query() {
   case "$1" in
@@ -52,6 +52,7 @@ smoke_query() {
     uno) echo "Uno Platform WinUI XAML API surface" ;;
     uwp) echo "UWP compiled x:Bind data binding" ;;
     pyside6-qss) echo "PySide6 qfluentwidgets QSS theme" ;;
+    jinja3-htmx) echo "Jinja3 HTMX HTML fragment partial form validation" ;;
     *) return 1 ;;
   esac
 }
