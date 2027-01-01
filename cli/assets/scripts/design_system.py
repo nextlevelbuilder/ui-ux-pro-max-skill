@@ -994,6 +994,9 @@ def _char_display_width(ch: str) -> int:
     """Return terminal display column width for a single Unicode character."""
     if unicodedata.category(ch) in ("Mn", "Me", "Cf", "Cc"):
         return 0
+    # In decomposed Hangul the leading jamo already occupies the syllable's columns.
+    if "\u1160" <= ch <= "\u11ff" or "\ud7b0" <= ch <= "\ud7c6" or "\ud7cb" <= ch <= "\ud7fb":
+        return 0
     if unicodedata.east_asian_width(ch) in ("W", "F"):
         return 2
     return 1

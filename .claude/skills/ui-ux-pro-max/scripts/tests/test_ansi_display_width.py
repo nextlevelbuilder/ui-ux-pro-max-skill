@@ -12,13 +12,14 @@ Run with:
 """
 
 import sys
+import unicodedata
 import unittest
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-from design_system import BOX_WIDTH, ansi_ljust, display_width, format_ascii_box  # noqa: E402
+from design_system import BOX_WIDTH, _split_word_to_width, ansi_ljust, display_width, format_ascii_box  # noqa: E402
 
 
 class TestAnsiDisplayWidth(unittest.TestCase):
@@ -26,6 +27,12 @@ class TestAnsiDisplayWidth(unittest.TestCase):
         padded = ansi_ljust("仪表盘", 10)
         self.assertEqual(padded, "仪表盘    ")
         self.assertEqual(display_width(padded), 10)
+
+    def test_decomposed_hangul_keeps_vowels_and_final_consonants_with_the_lead(self):
+        text = unicodedata.normalize("NFD", "한글")
+        self.assertEqual(ansi_ljust(text, 6), text + "  ")
+        self.assertEqual(_split_word_to_width(text, 2),
+                         [unicodedata.normalize("NFD", ch) for ch in "한글"])
 
     def test_ansi_ljust_handles_combining_marks_and_zero_width_chars(self):
         combining = ansi_ljust("e\u0301", 5)
