@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 
 import { generatePreviewStyle, parseCssKeywords } from "./cssGenerator";
@@ -203,5 +205,72 @@ test("preview keeps values that are already valid CSS", () => {
       previewOf(`border-radius: ${css.borderRadius}, box-shadow: ${css.boxShadow}, border: ${css.border}`),
       css,
     );
+  }
+});
+
+function fullPreviewOf(css: string) {
+  return generatePreviewStyle(
+    { extractedColors: [], cssProperties: parseCssKeywords(css) },
+    false,
+  );
+}
+
+function definedStyle(style: Record<string, unknown>) {
+  return Object.fromEntries(
+    Object.entries(style).filter(([, value]) => value !== undefined),
+  );
+}
+
+test("preview drops prose and empty filter functions in forwarded properties", () => {
+  // Values taken from Brutalism, Glassmorphism, Neon Glow and Y2K Aesthetic in data/styles.csv
+  const style = fullPreviewOf(
+    "font-family: serif for reading, font-weight: 700+, transition: hover states, " +
+    "filter: drop-shadow(), backdrop-filter: blur(), text-shadow: neon glow, letter-spacing: wide",
+  );
+  assert.deepEqual(definedStyle(style), {});
+  assert.deepEqual(
+    definedStyle(fullPreviewOf(
+      "font-family: Inter/Helvetica, font-weight: 400-700, transition: none or 0s, " +
+      "filter: brightness(0.8) if needed, text-shadow: RGB offset (-2px 0 red, 2px 0 cyan)",
+    )),
+    { transition: "none" },
+  );
+  assert.equal(fullPreviewOf("filter: sepia() contrast() saturate(0.8)").filter, undefined);
+  assert.equal(fullPreviewOf("filter: hue-rotate").filter, undefined);
+});
+
+test("preview keeps valid forwarded CSS values", () => {
+  const style = fullPreviewOf(
+    "font-family: 'Press Start 2P', font-weight: 700, " +
+    "transition: 200ms cubic-bezier(0.25,0,0,1), filter: saturate(150%), " +
+    "backdrop-filter: blur(40px) saturate(180%), text-shadow: 0 0 5px cyan, " +
+    "letter-spacing: -0.05em",
+  );
+  assert.deepEqual(definedStyle(style), {
+    fontFamily: "'Press Start 2P'",
+    fontWeight: "700",
+    transition: "200ms cubic-bezier(0.25,0,0,1)",
+    filter: "saturate(150%)",
+    backdropFilter: "blur(40px) saturate(180%)",
+    WebkitBackdropFilter: "blur(40px) saturate(180%)",
+    textShadow: "0 0 5px cyan",
+    letterSpacing: "-0.05em",
+  });
+  assert.equal(fullPreviewOf("font-family: system-ui or monospace").fontFamily, "system-ui");
+  assert.equal(fullPreviewOf("transition: 150-300ms ease-out").transition, "225ms ease-out");
+});
+
+test("every catalog style emits only valid CSS values in the preview", () => {
+  const csv = readFileSync(path.resolve(__dirname, "../../data/styles.csv"), "utf8");
+  for (const style of parseStylesCSV(csv)) {
+    const preview = generatePreviewStyle(
+      { extractedColors: style.extractedColors, cssProperties: style.cssProperties },
+      false,
+    );
+    for (const [property, value] of Object.entries(preview)) {
+      if (value === undefined) continue;
+      assert.equal(typeof value, "string", `${style.styleId} ${property}`);
+      assert.doesNotMatch(value as string, /\b(?:or|for|and|with|if)\b|\(\s*\)|\+/, `${style.styleId} ${property}: ${value}`);
+    }
   }
 });
