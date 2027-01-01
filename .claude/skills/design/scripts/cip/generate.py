@@ -304,6 +304,29 @@ def generate_with_nano_banana(prompt_data, output_dir=None, model_key="flash", a
         return None
 
 
+DEFAULT_DELIVERABLES = ["business card", "letterhead", "office signage", "vehicle", "polo shirt"]
+
+
+def parse_deliverables(raw):
+    """Normalize a comma-separated string or list of deliverables.
+
+    Drops empty entries and case-insensitive duplicates while preserving order,
+    so a blank or repeated item never produces an empty or redundant mockup.
+    """
+    if raw is None:
+        return []
+    parts = raw.split(",") if isinstance(raw, str) else raw
+    seen = set()
+    result = []
+    for part in parts:
+        name = str(part).strip()
+        if not name or name.casefold() in seen:
+            continue
+        seen.add(name.casefold())
+        result.append(name)
+    return result
+
+
 def generate_cip_set(brand_name, industry, style=None, deliverables=None, output_dir=None, model_key="flash", logo_path=None, aspect_ratio="1:1"):
     """Generate a complete CIP set for a brand
 
@@ -329,8 +352,7 @@ def generate_cip_set(brand_name, industry, style=None, deliverables=None, output
     brief = get_cip_brief(brand_name, industry, style)
 
     # Default deliverables if not specified
-    if not deliverables:
-        deliverables = ["business card", "letterhead", "office signage", "vehicle", "polo shirt"]
+    deliverables = parse_deliverables(deliverables) or DEFAULT_DELIVERABLES
 
     results = []
     for deliverable in deliverables:
@@ -463,11 +485,14 @@ Image Editing Mode:
 
     if args.set or args.deliverables:
         # Generate multiple deliverables
-        deliverables = args.deliverables.split(",") if args.deliverables else None
+        deliverables = parse_deliverables(args.deliverables)
+        if args.deliverables and not deliverables:
+            print("Error: --deliverables contains no valid deliverables", file=sys.stderr)
+            sys.exit(2)
 
         if args.prompt_only:
             results = []
-            deliverables = deliverables or ["business card", "letterhead", "office signage", "vehicle", "polo shirt"]
+            deliverables = deliverables or DEFAULT_DELIVERABLES
             for d in deliverables:
                 prompt_data = build_cip_prompt(d, args.brand, args.style, args.industry, args.mockup, use_logo_image=use_logo)
                 results.append(prompt_data)
