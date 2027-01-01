@@ -31,16 +31,31 @@ function Badge({
   );
 }
 
-function getComplexityVariant(c: string): "green" | "yellow" | "red" {
-  if (c === "Low") return "green";
-  if (c === "Medium") return "yellow";
-  return "red";
+export function getComplexityVariant(c: string): BadgeVariant {
+  const normalized = c.trim().toLowerCase();
+  if (normalized === "low") return "green";
+  if (normalized === "medium") return "yellow";
+  if (normalized === "high") return "red";
+  return "gray";
 }
 
 export function getTaxonomyValue(metadata: string, key: string): string {
-  const prefix = `${key}:`;
-  const entry = metadata.split("|").find((part) => part.startsWith(prefix));
-  return entry?.slice(prefix.length) ?? "unknown";
+  const targetKey = key.trim().toLowerCase();
+  if (!targetKey) return "unknown";
+
+  for (const part of metadata.split("|")) {
+    const trimmed = part.trim();
+    const separatorIndex = trimmed.indexOf(":");
+    if (separatorIndex === -1) continue;
+
+    const entryKey = trimmed.slice(0, separatorIndex).trim().toLowerCase();
+    if (entryKey !== targetKey) continue;
+
+    const value = trimmed.slice(separatorIndex + 1).trim();
+    return value || "unknown";
+  }
+
+  return "unknown";
 }
 
 function formatTaxonomyValue(value: string): string {
