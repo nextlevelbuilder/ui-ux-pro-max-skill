@@ -76,6 +76,7 @@ class TestTailwindConfigGenerator:
         assert any("app/**" in p for p in paths)
         assert any("pages/**" in p for p in paths)
         assert any("components/**" in p for p in paths)
+        assert "./src/**/*.{js,ts,jsx,tsx}" in paths
 
     def test_default_content_paths_vue(self):
         """Test default content paths for Vue."""
