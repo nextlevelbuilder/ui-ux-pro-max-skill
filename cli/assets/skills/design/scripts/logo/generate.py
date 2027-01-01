@@ -53,6 +53,7 @@ import binascii
 import ipaddress
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime
@@ -69,6 +70,24 @@ for _stream in (sys.stdout, sys.stderr):
     _encoding = getattr(_stream, "encoding", None)
     if _encoding and _encoding.lower().replace("-", "") != "utf8" and hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors=_stream.errors)
+
+
+def safe_filename_part(value, fallback="logo"):
+    """Return a single path-safe lowercase slug for a brand name."""
+    slug = re.sub(r"[^a-z0-9_-]+", "_", str(value or "").strip().lower())
+    slug = slug.strip("_")
+    return slug or fallback
+
+
+def positive_int(value):
+    """Argparse type for a positive integer batch size."""
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
+    if number <= 0:
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
+    return number
 
 
 # Load environment variables
@@ -710,7 +729,7 @@ def generate_logo(
 
     if output_path is None:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")  # noqa: DTZ005
-        brand_slug = brand_name.lower().replace(" ", "_") if brand_name else "logo"
+        brand_slug = safe_filename_part(brand_name, "logo")
         output_path = f"{brand_slug}_{timestamp}.png"
 
     if provider == "atlas":
@@ -832,6 +851,8 @@ def generate_batch(
     print(f"  Output: {output_dir}")
     print(f"{'=' * 60}\n")
 
+    brand_slug = safe_filename_part(brand_name, "logo")
+
     for i in range(min(count, len(batch_styles))):
         style_key, style_desc = batch_styles[i]
 
@@ -841,7 +862,7 @@ def generate_batch(
             enhanced_prompt = f"{brand_context}, {enhanced_prompt}"
 
         # Generate filename
-        filename = f"{brand_name.lower().replace(' ', '_')}_{style_key}_{i + 1:02d}.png"
+        filename = f"{brand_slug}_{style_key}_{i + 1:02d}.png"
         output_path = os.path.join(output_dir, filename)
 
         print(f"[{i + 1}/{count}] Generating {style_key} variant...")
@@ -895,7 +916,7 @@ def main():
         "--output-dir", type=str, help="Output directory for batch generation"
     )
     parser.add_argument(
-        "--batch", type=int, help="Number of logo variants to generate (batch mode)"
+        "--batch", type=positive_int, help="Number of logo variants to generate (batch mode)"
     )
     parser.add_argument(
         "--brand-context", type=str, help="Additional brand context for prompts"
@@ -972,13 +993,15 @@ def main():
     prompt = args.prompt or "professional logo"
 
     # Batch mode
-    if args.batch:
+    if args.batch is not None:
+        brand_name = args.brand or "Logo"
         output_dir = (
-            args.output_dir or f"./{args.brand.lower().replace(' ', '_')}_logos"
+            args.output_dir
+            or f"./{safe_filename_part(brand_name, 'logo')}_logos"
         )
         results = generate_batch(
             prompt=prompt,
-            brand_name=args.brand or "Logo",
+            brand_name=brand_name,
             count=args.batch,
             output_dir=output_dir,
             use_pro=args.pro,

@@ -640,5 +640,48 @@ class BatchPromptTests(unittest.TestCase):
         self.assertNotIn("letter 'U'", prompt)
 
 
+class BatchOutputPathTests(unittest.TestCase):
+    def test_safe_filename_part_strips_path_separators_and_traversal(self):
+        self.assertEqual(logo_generate.safe_filename_part("../../etc/passwd"), "etc_passwd")
+        self.assertEqual(logo_generate.safe_filename_part("..\\windows\\system32"), "windows_system32")
+        self.assertEqual(logo_generate.safe_filename_part("   "), "logo")
+        self.assertEqual(logo_generate.safe_filename_part(None), "logo")
+        self.assertEqual(logo_generate.safe_filename_part("Bella Bakery"), "bella_bakery")
+
+    def test_batch_without_brand_uses_safe_default_output_dir(self):
+        with patch.object(
+            sys, "argv", ["generate.py", "--prompt", "abstract mark", "--batch", "2"]
+        ), patch.object(
+            logo_generate, "generate_batch", return_value=["logo.png"]
+        ) as batch, patch("sys.stdout", new_callable=io.StringIO):
+            logo_generate.main()
+
+        kwargs = batch.call_args.kwargs
+        self.assertEqual(kwargs["output_dir"], "./logo_logos")
+        self.assertEqual(kwargs["brand_name"], "Logo")
+        self.assertEqual(kwargs["count"], 2)
+
+    @patch.object(logo_generate.time, "sleep")
+    @patch.object(logo_generate, "generate_logo", return_value="logo.png")
+    def test_batch_filename_cannot_escape_output_dir(self, generate_logo, sleep):
+        with tempfile.TemporaryDirectory() as output_dir:
+            with patch("sys.stdout", new_callable=io.StringIO):
+                logo_generate.generate_batch("mark", "../../evil", 1, output_dir)
+            [path] = [c.kwargs["output_path"] for c in generate_logo.call_args_list]
+            self.assertEqual(Path(path).parent, Path(output_dir))
+            self.assertEqual(Path(path).name, "evil_minimalist_01.png")
+
+    def test_batch_requires_a_positive_integer(self):
+        for value in ("0", "-1"):
+            with self.subTest(value=value):
+                with patch.object(
+                    sys, "argv", ["generate.py", "--prompt", "mark", "--batch", value]
+                ), patch("sys.stderr", new_callable=io.StringIO), self.assertRaises(
+                    SystemExit
+                ) as raised:
+                    logo_generate.main()
+                self.assertEqual(raised.exception.code, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
