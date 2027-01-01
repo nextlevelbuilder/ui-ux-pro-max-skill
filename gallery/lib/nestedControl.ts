@@ -37,12 +37,13 @@ export function isNestedControlClick(
 // section) ends in a click on the card; it should leave the selection alone.
 // A selection elsewhere on the page does not block opening the card.
 export function hasTextSelectionIn(
-  selection: Pick<Selection, "isCollapsed" | "anchorNode"> | null,
+  selection: (Pick<Selection, "isCollapsed" | "anchorNode"> & {
+    focusNode?: Node | null;
+  }) | null,
   card: Pick<Node, "contains">,
 ): boolean {
-  return (
-    selection !== null &&
-    !selection.isCollapsed &&
-    card.contains(selection.anchorNode)
-  );
+  if (selection === null || selection.isCollapsed) return false;
+  const anchor = selection.anchorNode ?? null;
+  const focus = selection.focusNode ?? null;
+  return card.contains(anchor) || card.contains(focus);
 }

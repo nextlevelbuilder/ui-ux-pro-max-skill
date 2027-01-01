@@ -99,6 +99,29 @@ test("a click that ends a text selection does not open the detail dialog", () =>
   assert.equal(hasTextSelectionIn(null, card), false);
 });
 
+test("a selection dragged into or out of the card also stays untouched", () => {
+  const inside = {} as Node;
+  const elsewhere = {} as Node;
+  const card = cardContaining(inside);
+
+  assert.equal(
+    hasTextSelectionIn({ isCollapsed: false, anchorNode: elsewhere, focusNode: inside }, card),
+    true,
+  );
+  assert.equal(
+    hasTextSelectionIn({ isCollapsed: false, anchorNode: inside, focusNode: elsewhere }, card),
+    true,
+  );
+  assert.equal(
+    hasTextSelectionIn({ isCollapsed: true, anchorNode: elsewhere, focusNode: inside }, card),
+    false,
+  );
+  assert.equal(
+    hasTextSelectionIn({ isCollapsed: false, anchorNode: elsewhere, focusNode: elsewhere }, card),
+    false,
+  );
+});
+
 function showcase(accentColor: string, secondaryColor: string, isDark = false) {
   return renderToStaticMarkup(
     <UIControlsShowcase
