@@ -1671,13 +1671,21 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     if token_format:
         token_doc = tokens if tokens is not None else build_design_tokens(design_system)
         json_path = design_system_dir / "tokens.json"
+        css_path = design_system_dir / "tokens.css"
+        write_css = token_format == "css"
         try:
             _write_persisted_file(json_path, format_tokens_dtcg(token_doc), force)
             created_files.append(str(json_path))
         except FileExistsError:
-            pass
-        if token_format == "css":
-            css_path = design_system_dir / "tokens.css"
+            # Only backfill CSS for the same tokens. A different query may have
+            # generated the JSON that the no-overwrite policy just preserved.
+            if write_css:
+                try:
+                    write_css = (not css_path.exists() and json_path.is_file()
+                                 and json.loads(json_path.read_text(encoding="utf-8")) == token_doc)
+                except (OSError, ValueError):
+                    write_css = False
+        if write_css:
             try:
                 _write_persisted_file(css_path, format_tokens_css(token_doc), force)
                 created_files.append(str(css_path))

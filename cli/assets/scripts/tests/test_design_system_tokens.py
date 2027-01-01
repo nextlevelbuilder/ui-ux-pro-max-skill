@@ -227,6 +227,43 @@ class PersistTokenTest(unittest.TestCase):
             self.assertTrue(any(path.endswith("tokens.json") for path in created))
             self.assertTrue(any(path.endswith("dashboard.md") for path in created))
 
+    def test_css_backfill_respects_the_persisted_token_document(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            options = {"project_name": "Ledgerly", "persist": True, "output_dir": tmp}
+            first = generate_design_system("fintech dashboard", token_format="dtcg", **options)
+            directory = Path(first["persistence"]["design_system_dir"])
+            tokens_json = directory / "tokens.json"
+            css = directory / "tokens.css"
+            original = tokens_json.read_bytes()
+
+            other = generate_design_system("beauty spa", token_format="css", **options)
+            self.assertNotEqual(other["tokens"], first["tokens"])
+            self.assertEqual(other["persistence"]["status"], "skipped_exists")
+            self.assertEqual(tokens_json.read_bytes(), original)
+            self.assertFalse(css.exists())
+
+            # Formatting differences do not change the token values.
+            tokens_json.write_text(json.dumps(first["tokens"]), encoding="utf-8")
+            matching = generate_design_system("fintech dashboard", token_format="css", **options)
+            self.assertEqual(matching["persistence"]["created_files"], [str(css)])
+            self.assertEqual(css.read_text(encoding="utf-8"), format_tokens_css(first["tokens"]))
+
+            generate_design_system("beauty spa", token_format="css", force=True, **options)
+            self.assertEqual(json.loads(tokens_json.read_text(encoding="utf-8")), other["tokens"])
+            self.assertEqual(css.read_text(encoding="utf-8"), format_tokens_css(other["tokens"]))
+
+    def test_css_backfill_leaves_unreadable_tokens_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "design-system" / "ledgerly"
+            directory.mkdir(parents=True)
+            tokens_json = directory / "tokens.json"
+            tokens_json.write_text("{unfinished", encoding="utf-8")
+
+            generate_design_system("beauty spa", "Ledgerly", token_format="css",
+                                   persist=True, output_dir=tmp)
+            self.assertEqual(tokens_json.read_text(encoding="utf-8"), "{unfinished")
+            self.assertFalse((directory / "tokens.css").exists())
+
     def test_skip_if_exists_then_force(self):
         with tempfile.TemporaryDirectory() as tmp:
             first = generate_design_system(
