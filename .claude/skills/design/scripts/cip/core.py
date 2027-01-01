@@ -207,10 +207,17 @@ def get_cip_brief(brand_name, industry_query, style_query=None):
     # Get recommended deliverables for the industry
     key_deliverables = industry.get("Key Deliverables", "").split()
     deliverable_results = []
-    for d in key_deliverables[:5]:
+    seen_deliverables = set()
+    for d in key_deliverables:
+        if len(deliverable_results) >= 5:
+            break
         result = search(d, "deliverable", 1)
         if result.get("results"):
-            deliverable_results.append(result["results"][0])
+            top = result["results"][0]
+            name = top.get("Deliverable")
+            if name not in seen_deliverables:
+                seen_deliverables.add(name)
+                deliverable_results.append(top)
 
     return {
         "brand_name": brand_name,
