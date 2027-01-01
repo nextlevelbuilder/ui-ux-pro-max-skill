@@ -1687,6 +1687,14 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     # If page is specified, create page override file with intelligent content
     if page:
         page_file = pages_dir / f"{safe_slug(page, 'page')}.md"
+        # The page file overrides the MASTER.md on disk, which an earlier run may have written.
+        try:
+            master_pattern = re.search(r"(?m)^\*\*Pattern Name:\*\* *(.+?) *$",
+                                       master_file.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            master_pattern = None
+        if master_pattern:
+            design_system = {**design_system, "pattern": {"name": master_pattern.group(1)}}
         page_content = format_page_override_md(design_system, page, page_query)
         try:
             _write_persisted_file(page_file, page_content, force)
@@ -2135,6 +2143,38 @@ def format_page_override_md(design_system: dict, page_name: str, page_query: str
     return "\n".join(lines)
 
 
+# landing.csv only describes marketing pages. These names mean one in any product.
+_MARKETING_PAGE_NAMES = (
+    "landing", "homepage", "home page", "waitlist", "coming soon", "early access",
+    "lead magnet", "hero", "pricing", "faq", "faqs", "testimonials", "webinar", "newsletter",
+    "case study", "case studies", "product launch", "product demo", "product features",
+)
+
+# These can also be a screen inside the product, so an app-shell Master rules them out.
+_SHARED_PAGE_NAMES = (
+    "marketing", "home", "promo", "plans", "features", "about", "contact", "help", "blog",
+    "event", "conference", "community", "marketplace", "directory", "portfolio", "comparison",
+    "compare", "enterprise", "launch", "demo", "documentation", "knowledge base", "download",
+)
+
+
+def _page_is_marketing(page_name: str, design_system: dict) -> bool:
+    """Return True when the page name asks for a marketing page, not a screen inside the product."""
+    page_words = re.sub(r"[-_\s]+", " ", page_name)
+    names = _MARKETING_PAGE_NAMES
+    if design_system.get("pattern", {}).get("name") != _APP_SHELL_PATTERN["Pattern Name"]:
+        names += _SHARED_PAGE_NAMES
+    # Words before "landing page" are its topic, words after it name the screen:
+    # "analytics landing page" is marketing, "landing page analytics" is a dashboard.
+    screen = re.sub(
+        r"(?i)^.*\b(landing|waitlist|coming soon|early access|lead magnet|product (launch|demo|features|comparison))\b",
+        "landing", page_words,
+    )
+    return _matches_phrase(page_words, names) and _detect_page_type(screen, []) in (
+        "Landing / Marketing", "Pricing / Plans", "Blog / Article", "Authentication", "General",
+    )
+
+
 def _generate_intelligent_overrides(page_name: str, page_query: str, design_system: dict) -> dict:
     """
     Generate intelligent overrides based on page type using layered search.
@@ -2204,8 +2244,9 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
         if dont_text:
             components.append(f"Avoid: {dont_text}")
     
-    # Extract landing pattern info for section structure
-    if landing_results:
+    # Extract landing pattern info for section structure. This file overrides MASTER.md, so an
+    # app screen must not get one just because the query says "app", "store" or "dashboard".
+    if landing_results and _page_is_marketing(page_name, design_system):
         landing = landing_results[0]
         sections = landing.get("Section Order", "")
         cta_placement = landing.get("Primary CTA Placement", "")
@@ -2219,7 +2260,7 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
             colors["Strategy"] = color_strategy
     
     # Add page-type specific defaults if no search results
-    if not layout:
+    if not layout and not landing_results:
         layout["Max Width"] = "1200px"
         layout["Layout"] = "Responsive grid"
     
