@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type { StyleData } from "../lib/types";
 import {
+  getComplexityVariant,
   getLevelVariant,
   getTaxonomyValue,
   MetadataBadges,
@@ -51,6 +52,27 @@ test("extracts only the requested controlled taxonomy value", () => {
   assert.equal(getTaxonomyValue(baseStyle.performance, "risk"), "unknown");
 });
 
+test("trims padded taxonomy entries and matches keys case-insensitively", () => {
+  assert.equal(getTaxonomyValue("cost:low | drivers:none", "cost"), "low");
+  assert.equal(getTaxonomyValue("risk:high | requires:keyboard", "risk"), "high");
+  assert.equal(getTaxonomyValue(" cost:moderate | drivers:blur ", "cost"), "moderate");
+  assert.equal(getTaxonomyValue(" Cost : low | drivers:none ", "cost"), "low");
+  assert.equal(getTaxonomyValue("cost:   | drivers:none", "cost"), "unknown");
+  assert.equal(getTaxonomyValue("notcost:high | drivers:none", "cost"), "unknown");
+  assert.equal(getTaxonomyValue("cost | drivers:none", "cost"), "unknown");
+  assert.equal(getTaxonomyValue("cost:low", "   "), "unknown");
+});
+
+test("maps complexity values to semantic variants and unknown to gray", () => {
+  assert.equal(getComplexityVariant("Low"), "green");
+  assert.equal(getComplexityVariant("Medium"), "yellow");
+  assert.equal(getComplexityVariant("High"), "red");
+  assert.equal(getComplexityVariant(" high "), "red");
+  assert.equal(getComplexityVariant("Unknown"), "gray");
+  assert.equal(getComplexityVariant(""), "gray");
+  assert.equal(getComplexityVariant("Custom"), "gray");
+});
+
 test("maps cost, risk, and mode support levels to semantic variants", () => {
   assert.equal(getLevelVariant("low"), "green");
   assert.equal(getLevelVariant("supported"), "green");
@@ -72,6 +94,23 @@ test("renders concise labels with explicit accessible meaning", () => {
   assert.match(markup, /aria-hidden="true">A11y risk: High<\/span>/);
   assert.doesNotMatch(markup, /<span aria-label=/);
   assert.doesNotMatch(markup, /drivers:|requires:|WCAG|Excellent|Full/);
+});
+
+test("renders semantic badge colors for spaced taxonomy values and unknown complexity", () => {
+  const markup = renderToStaticMarkup(
+    <MetadataBadges
+      style={{
+        ...baseStyle,
+        complexity: "Unknown",
+        performance: "cost:low | drivers:none",
+        accessibility: " risk : high | requires:keyboard ",
+      }}
+    />,
+  );
+
+  assert.match(markup, /bg-gray-100[^>]*><span class="sr-only">Complexity: Unknown<\/span>/);
+  assert.match(markup, /bg-green-100[^>]*><span class="sr-only">Performance cost: Low<\/span>/);
+  assert.match(markup, /bg-red-100[^>]*><span class="sr-only">Accessibility risk: High<\/span>/);
 });
 
 test("filter controls expose names and selected state", () => {
