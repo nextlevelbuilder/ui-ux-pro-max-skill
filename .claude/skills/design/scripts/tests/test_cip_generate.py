@@ -132,3 +132,38 @@ def test_main_exits_0_when_part_of_a_set_is_generated(cip, monkeypatch, tmp_path
 def test_main_prompt_only_exits_0(cip, monkeypatch):
     _run_main(cip, monkeypatch, "--deliverable", "business card", "--prompt-only")
     cip.client.models.generate_content.assert_not_called()
+
+
+def test_parse_deliverables_drops_blanks_and_duplicates(cip):
+    assert cip.parse_deliverables("business card,, Business Card ,letterhead,") == [
+        "business card", "letterhead",
+    ]
+    assert cip.parse_deliverables(["", " Business Card ", "business card"]) == ["Business Card"]
+    assert cip.parse_deliverables(" , , ") == []
+
+
+def test_prompt_only_deduplicates_deliverables(cip, monkeypatch, capsys):
+    _run_main(cip, monkeypatch, "--prompt-only", "--json",
+              "--deliverables", "business card,,Business Card,letterhead")
+    import json
+    results = json.loads(capsys.readouterr().out)
+    assert len(results) == 2
+    assert results[0]["deliverable"] == "Business Card"
+    assert results[1]["deliverable"]  # "letterhead" resolves to its canonical CSV name
+
+
+def test_prompt_only_rejects_deliverables_with_no_valid_names(cip, monkeypatch):
+    with pytest.raises(SystemExit) as raised:
+        _run_main(cip, monkeypatch, "--prompt-only", "--deliverables", " , , ")
+    assert raised.value.code == 2
+
+
+def test_generate_cip_set_normalizes_deliverables(cip):
+    with mock.patch.object(cip, "get_cip_brief", return_value={}), \
+         mock.patch.object(cip, "build_cip_prompt", return_value=PROMPT_DATA) as build, \
+         mock.patch.object(cip, "generate_with_nano_banana", return_value="out.png"):
+        results = cip.generate_cip_set(
+            "Demo", "technology", deliverables=["business card", "", "Business Card", "letterhead"]
+        )
+    assert [r["deliverable"] for r in results] == ["business card", "letterhead"]
+    assert [call.kwargs["deliverable"] for call in build.call_args_list] == ["business card", "letterhead"]
