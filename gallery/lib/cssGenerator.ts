@@ -95,9 +95,11 @@ export function generatePreviewStyle(
     baseStyle.fontFamily = props.fontFamily;
   }
 
-  // Apply font-weight
+  // The catalog also describes minimum weights, ranges and headline treatments.
   if (props.fontWeight) {
-    baseStyle.fontWeight = props.fontWeight;
+    baseStyle.fontWeight = props.fontWeight
+      .replace(/^(\d+)-(\d+)$/, (_, min, max) => String((Number(min) + Number(max)) / 2))
+      .replace(/^(\d+)(?:\+|\s+uppercase\b.*)$/, "$1");
   }
 
   // Apply border, if it names a color: without one it is drawn in the text color
