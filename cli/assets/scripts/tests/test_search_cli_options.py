@@ -75,6 +75,7 @@ class TestSearchCliOptions(unittest.TestCase):
             ("--project-name", ["-p", "Demo App"]),
             ("--format", ["--format", "markdown"]),
             ("--ui-direction", ["--ui-direction", "ltr"]),
+            ("--contrast-audit", ["--contrast-audit"]),
         ]
         for expected_flag, extra_args in cases:
             with self.subTest(flag=expected_flag):
