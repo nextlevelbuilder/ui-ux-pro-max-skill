@@ -546,7 +546,7 @@ Repository này sử dụng semantic-release cùng Conventional Commits để t�
 - Nhánh `dev` tạo các bản phát hành thử nghiệm GitHub, chẳng hạn `2.6.0-beta.1`.
 - Nhánh `main` tạo các bản phát hành ổn định chính thức, chẳng hạn `2.6.0`.
 
-Ghi chú phát hành và `CHANGELOG.md` được tạo từ các thông điệp Conventional Commit. Trong quá trình chuẩn bị phát hành, số phiên bản được đồng bộ giữa `skill.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `cli/package.json` và `cli/package-lock.json`.
+Ghi chú phát hành và `CHANGELOG.md` được tạo từ các thông điệp Conventional Commit. Trong quá trình chuẩn bị phát hành, số phiên bản được đồng bộ giữa `skill.json`, `.claude-plugin/marketplace.json`, `cli/package.json` và `cli/package-lock.json`.
 
 Dùng các loại commit sau để tăng phiên bản chính xác:
 

@@ -5,6 +5,7 @@ on:
     paths:
       - 'README.md'
       - 'README.zh.md'
+      - '.claude-plugin/**'
       - '.claude/skills/**'
       - 'cli/assets/data/**'
       - 'cli/assets/scripts/**'

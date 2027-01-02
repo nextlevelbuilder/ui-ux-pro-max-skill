@@ -28,13 +28,8 @@ function replaceJsonVersion(path, updater) {
     replacements.push([/(\"metadata\"\s*:\s*\{[\s\S]*?\"version\"\s*:\s*)\"[^\"]+\"/, `$1\"${value}\"`]);
   }
 
-  function setPluginVersions(value) {
-    replacements.push([/(\"plugins\"\s*:\s*\[[\s\S]*?\"version\"\s*:\s*)\"[^\"]+\"/, `$1\"${value}\"`]);
-  }
-
   if (path === '.claude-plugin/marketplace.json') {
     setMetadataVersion(data.metadata?.version);
-    if (data.plugins?.[0]?.version) setPluginVersions(data.plugins[0].version);
   } else {
     setTopLevelVersion(data.version);
     if (data.packages?.['']?.version) {
@@ -50,15 +45,8 @@ replaceJsonVersion('skill.json', (data) => {
   data.version = version;
 });
 
-replaceJsonVersion('.claude-plugin/plugin.json', (data) => {
-  data.version = version;
-});
-
 replaceJsonVersion('.claude-plugin/marketplace.json', (data) => {
   if (data.metadata) data.metadata.version = version;
-  if (Array.isArray(data.plugins)) {
-    for (const item of data.plugins) item.version = version;
-  }
 });
 
 replaceJsonVersion('cli/package.json', (data) => {
@@ -74,4 +62,4 @@ try {
   if (err.code !== 'ENOENT') throw err;
 }
 
-console.log(`Synced release version ${version} across skill, plugin, marketplace, and CLI manifests.`);
+console.log(`Synced release version ${version} across skill, marketplace, and CLI manifests.`);

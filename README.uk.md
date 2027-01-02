@@ -685,7 +685,7 @@ gh run download "$run_id" --name "catalog-refresh-review-$run_id"
 - Гілка `dev` створює попередні бета-релізи на GitHub, наприклад `2.6.0-beta.1`.
 - Гілка `main` створює офіційні стабільні релізи на GitHub, наприклад `2.6.0`.
 
-Нотатки до релізу та `CHANGELOG.md` генеруються з повідомлень комітів у форматі Conventional Commits. Під час підготовки релізу номери версій синхронізуються у файлах `skill.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `cli/package.json` і `cli/package-lock.json`.
+Нотатки до релізу та `CHANGELOG.md` генеруються з повідомлень комітів у форматі Conventional Commits. Під час підготовки релізу номери версій синхронізуються у файлах `skill.json`, `.claude-plugin/marketplace.json`, `cli/package.json` і `cli/package-lock.json`.
 
 Використовуйте такі типи комітів для коректного підвищення версії:
 

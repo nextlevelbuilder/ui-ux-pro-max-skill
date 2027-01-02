@@ -565,7 +565,7 @@ Repository ini menggunakan semantic-release dengan Conventional Commits untuk me
 - Branch `dev` membuat GitHub prerelease beta seperti `2.6.0-beta.1`.
 - Branch `main` membuat rilis GitHub stable resmi seperti `2.6.0`.
 
-Release notes dan `CHANGELOG.md` dibuat dari pesan Conventional Commit. Nomor versi disinkronkan di `skill.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `cli/package.json`, dan `cli/package-lock.json` selama persiapan rilis.
+Release notes dan `CHANGELOG.md` dibuat dari pesan Conventional Commit. Nomor versi disinkronkan di `skill.json`, `.claude-plugin/marketplace.json`, `cli/package.json`, dan `cli/package-lock.json` selama persiapan rilis.
 
 Gunakan tipe commit berikut agar version bump benar:
 

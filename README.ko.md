@@ -534,7 +534,7 @@ gh run download "$run_id" --name "catalog-refresh-review-$run_id"
 - `dev` 브랜치는 `2.6.0-beta.1`과 같은 베타 GitHub 프리릴리스를 생성합니다.
 - `main` 브랜치는 `2.6.0`과 같은 공식 안정 릴리스를 생성합니다.
 
-릴리스 노트와 `CHANGELOG.md`는 Conventional Commit 메시지에서 생성됩니다. 릴리스 준비 중 `skill.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `cli/package.json`, `cli/package-lock.json`의 버전 번호가 동기화됩니다.
+릴리스 노트와 `CHANGELOG.md`는 Conventional Commit 메시지에서 생성됩니다. 릴리스 준비 중 `skill.json`, `.claude-plugin/marketplace.json`, `cli/package.json`, `cli/package-lock.json`의 버전 번호가 동기화됩니다.
 
 올바른 버전 증가를 위해 다음 커밋 유형을 사용하세요.
 

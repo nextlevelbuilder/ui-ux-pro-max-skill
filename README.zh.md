@@ -704,7 +704,7 @@ licenses、relevance metrics 和 offline gate，之后才能手动把 candidate 
 - `dev` 分支创建 beta GitHub 预发布，如 `2.6.0-beta.1`。
 - `main` 分支创建官方稳定版 GitHub 发布，如 `2.6.0`。
 
-发布说明和 `CHANGELOG.md` 根据约定式提交信息生成。在发布准备期间，版本号会在 `skill.json`、`.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`、`cli/package.json` 和 `cli/package-lock.json` 之间同步。
+发布说明和 `CHANGELOG.md` 根据约定式提交信息生成。在发布准备期间，版本号会在 `skill.json`、`.claude-plugin/marketplace.json`、`cli/package.json` 和 `cli/package-lock.json` 之间同步。
 
 使用以下提交类型以获得正确的版本号升级：
 
