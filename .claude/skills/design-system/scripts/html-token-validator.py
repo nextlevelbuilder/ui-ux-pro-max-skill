@@ -62,12 +62,18 @@ ASSET_DIRS = {
     'infographics': PROJECT_ROOT / 'assets' / 'infographics',
 }
 
+# Modern rgb() and rgba() share space-separated channels and optional slash alpha.
+_RGB_NUMBER = r'[+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?%?'
+_MODERN_RGB = rf'\(\s*{_RGB_NUMBER}\s+{_RGB_NUMBER}\s+{_RGB_NUMBER}(?:\s*/\s*{_RGB_NUMBER})?\s*\)'
+
 # Patterns that indicate hardcoded values (should use tokens)
 FORBIDDEN_PATTERNS = [
     # Not after &: &#9670; is a character reference, not the color #9670.
     (r'(?<!&)#[0-9A-Fa-f]{3,8}\b', 'hex color'),
     (r'rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)', 'rgb color'),
     (r'rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*[\d.]+\s*\)', 'rgba color'),
+    (rf'\brgb{_MODERN_RGB}', 'rgb color'),
+    (rf'\brgba{_MODERN_RGB}', 'rgba color'),
     (r'hsl\([^)]+\)', 'hsl color'),
     # Any font-family that isn't a var() token or a CSS-wide keyword: one family
     # or a stack, quoted or not. The lookahead needs its own \s*: with only the
@@ -75,18 +81,17 @@ FORBIDDEN_PATTERNS = [
     (r"font-family:(?!\s*(?:var\(|(?:inherit|initial|unset|revert)\b))\s*[^;}<>\n]+", 'hardcoded font'),
 ]
 
-# Allowed rgba patterns (brand colors with transparency - CSS limitation)
-# These are derived from brand tokens but need rgba for transparency
-ALLOWED_RGBA_PATTERNS = [
-    r'rgba\(\s*59\s*,\s*130\s*,\s*246',    # --color-primary (#3B82F6)
-    r'rgba\(\s*245\s*,\s*158\s*,\s*11',    # --color-secondary (#F59E0B)
-    r'rgba\(\s*16\s*,\s*185\s*,\s*129',    # --color-accent (#10B981)
-    r'rgba\(\s*20\s*,\s*184\s*,\s*166',    # --color-accent alt (#14B8A6)
-    r'rgba\(\s*0\s*,\s*0\s*,\s*0',         # black transparency (common)
-    r'rgba\(\s*255\s*,\s*255\s*,\s*255',   # white transparency (common)
-    r'rgba\(\s*15\s*,\s*23\s*,\s*42',      # --color-surface (#0F172A)
-    r'rgba\(\s*7\s*,\s*11\s*,\s*20',       # --color-background (#070B14)
-]
+# Brand channels may be hardcoded only when an alpha value is supplied.
+ALLOWED_RGB_CHANNELS = {
+    ('59', '130', '246'),   # --color-primary (#3B82F6)
+    ('245', '158', '11'),   # --color-secondary (#F59E0B)
+    ('16', '185', '129'),   # --color-accent (#10B981)
+    ('20', '184', '166'),   # --color-accent alt (#14B8A6)
+    ('0', '0', '0'),        # black
+    ('255', '255', '255'),  # white
+    ('15', '23', '42'),     # --color-surface (#0F172A)
+    ('7', '11', '20'),      # --color-background (#070B14)
+}
 
 # Allowed exceptions (external images, etc.)
 ALLOWED_EXCEPTIONS = [
@@ -138,7 +143,10 @@ def is_allowed_exception(context: str) -> bool:
 
 def is_allowed_rgba(match_text: str) -> bool:
     """Check if rgba pattern uses brand colors (allowed for transparency)."""
-    return any(re.match(pattern, match_text) for pattern in ALLOWED_RGBA_PATTERNS)
+    # Both comma and space syntax have four components when alpha is present.
+    values = match_text.partition('(')[2][:-1].strip()
+    parts = re.split(r'[\s,/]+', values)
+    return len(parts) == 4 and tuple(parts[:3]) in ALLOWED_RGB_CHANNELS
 
 
 def get_context(content: str, pos: int, chars: int = 100) -> str:
@@ -197,7 +205,7 @@ def _check_section(content: str, location: str, result: ValidationResult, verbos
                 continue
 
             # Skip rgba using brand colors (needed for transparency effects)
-            if description == 'rgba color' and is_allowed_rgba(match_text):
+            if description in ('rgb color', 'rgba color') and is_allowed_rgba(match_text):
                 if verbose:
                     result.add_warning(f"Allowed brand rgba: {match_text}")
                 continue
