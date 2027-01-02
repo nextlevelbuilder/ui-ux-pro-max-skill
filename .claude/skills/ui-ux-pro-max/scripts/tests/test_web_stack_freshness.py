@@ -131,6 +131,32 @@ class TestWebStackFreshness(unittest.TestCase):
                     "deprecated", {row["Status"] for row in result["results"]}
                 )
 
+    def test_number_counting_layout_parts_is_not_a_version(self):
+        cases = {
+            "html-tailwind": ("tailwind 3 column grid", "tailwind 3-column grid"),
+            "react": ("react 3 step form", "react 2 factor login form"),
+            "vue": ("vue 2 way binding", "vue 2-way binding"),
+            "angular": ("angular 3 step form",),
+            "flutter": ("flutter 2 column layout",),
+        }
+        for stack, queries in cases.items():
+            for query in queries:
+                with self.subTest(stack=stack, query=query):
+                    result = search_stack(query, stack)
+                    self.assertGreater(result["count"], 0)
+                    self.assertNotIn(
+                        "deprecated", {row["Status"] for row in result["results"]}
+                    )
+
+    def test_marked_version_before_a_counted_noun_stays_a_version(self):
+        for query in ("tailwind v3 column grid", "tailwind version 3 column grid",
+                      "tailwind 3.4 column grid", "tailwind@3 column grid"):
+            with self.subTest(query=query):
+                result = search_stack(query, "html-tailwind")
+                self.assertEqual(
+                    {row["Status"] for row in result["results"]}, {"deprecated"}
+                )
+
     def test_old_major_without_curated_legacy_guidance_abstains(self):
         result = search_stack("Astro 5 content collections", "astro")
         self.assertEqual(result["count"], 0)
