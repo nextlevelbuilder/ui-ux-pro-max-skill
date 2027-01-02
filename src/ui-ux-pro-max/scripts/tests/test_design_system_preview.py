@@ -11,6 +11,7 @@ or directly:
 """
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -257,6 +258,62 @@ class TestPreviewCli(unittest.TestCase):
             self.assertEqual(result["persistence"]["status"], "skipped_exists")
             self.assertEqual(result["preview"]["status"], "success")
             self.assertTrue(Path(result["preview"]["preview_file"]).exists())
+
+
+class TestPreviewSecondaryButtonContrast(unittest.TestCase):
+    BUTTON_RE = re.compile(
+        r"\.btn-secondary \{\s*background: transparent;\s*color: (#[0-9A-Fa-f]{3,8});"
+        r"\s*border-color: (#[0-9A-Fa-f]{3,8});"
+    )
+
+    def _button_colors(self, html):
+        match = self.BUTTON_RE.search(html)
+        self.assertIsNotNone(match)
+        return match.group(1), match.group(2)
+
+    def test_secondary_outline_meets_non_text_contrast_on_real_palettes(self):
+        queries = (
+            "healthcare clinic booking app",
+            "e-commerce store",
+            "fintech dashboard",
+            "beauty spa wellness",
+            "music streaming app",
+        )
+        for query in queries:
+            with self.subTest(query=query):
+                ds = generate_design_system(query, "Contrast")["design_system"]
+                text_color, border_color = self._button_colors(format_preview_html(ds))
+                self.assertGreaterEqual(
+                    _contrast_ratio(border_color, ds["colors"]["background"]), 3.0
+                )
+                self.assertGreaterEqual(
+                    _contrast_ratio(text_color, ds["colors"]["background"]), 4.5
+                )
+
+    def test_readable_secondary_border_is_kept(self):
+        ds = dict(generate_design_system("fintech dashboard", "Contrast")["design_system"])
+        ds["colors"] = {
+            **ds["colors"],
+            "background": "#FFFFFF",
+            "secondary": "#0369A1",
+            "primary": "#1D4ED8",
+            "foreground": "#111111",
+        }
+        _text_color, border_color = self._button_colors(format_preview_html(ds))
+        self.assertEqual(border_color, "#0369A1")
+
+    def test_low_contrast_secondary_border_falls_back_to_outline_text_color(self):
+        ds = dict(generate_design_system("fintech dashboard", "Contrast")["design_system"])
+        ds["colors"] = {
+            **ds["colors"],
+            "background": "#FFFFFF",
+            "secondary": "#F1F5F9",
+            "primary": "#1D4ED8",
+            "foreground": "#111111",
+        }
+        text_color, border_color = self._button_colors(format_preview_html(ds))
+        self.assertEqual(border_color, text_color)
+        self.assertEqual(border_color, "#1D4ED8")
 
 
 class TestPreviewNoScriptInjectionInCss(unittest.TestCase):
