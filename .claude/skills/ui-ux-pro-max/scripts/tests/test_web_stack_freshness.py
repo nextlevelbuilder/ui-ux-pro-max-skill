@@ -94,6 +94,46 @@ class TestWebStackFreshness(unittest.TestCase):
         self.assertGreater(result["count"], 0)
         self.assertEqual({row["Status"] for row in result["results"]}, {"active"})
 
+    def test_shadcn_examples_work_in_a_new_cli_project(self):
+        cases = {
+            # SheetContent takes the side in every base, Sheet only in React Aria.
+            ("side panels", "Use Sheet for side panels"): (
+                '<SheetContent side="right">', '<Sheet side='),
+            # TanStack Table 9 replaced useReactTable and requires features.
+            ("table sorting", "Use DataTable for complex tables"): (
+                "useTable({ features,", "useReactTable"),
+            # Only Radix has type and collapsible.
+            ("accordion multiple", "Choose accordion type"): (
+                "<Accordion multiple> with Base UI", "type="),
+            # A value without onChange makes the input read-only.
+            ("tanstack form", "TanStack Form integration"): (
+                "field.handleChange(e.target.value)", "value={field.state.value}/>"),
+            # Without --defaults, even with --yes, init stops at a question and exits 0.
+            ("non-interactive", "Select an explicit component base"): (
+                "init --base aria --defaults", "--yes"),
+            # A Base UI Button is not a link, even when it renders an anchor.
+            ("Base UI button", "Use render for Base UI composition"): (
+                '<DialogTrigger render={<Button', "render={<a"),
+            # Unchanged: Radix composes a link through asChild.
+            ("Radix asChild", "Use asChild for Radix composition"): (
+                "<Button asChild><Link", "render="),
+        }
+        for (query, guideline), (working, broken) in cases.items():
+            with self.subTest(guideline=guideline):
+                rows = {row["Guideline"]: row
+                        for row in search_stack(query, "shadcn")["results"]}
+                self.assertIn(guideline, rows)
+                self.assertIn(working, rows[guideline]["Code Good"])
+                self.assertNotIn(broken, rows[guideline]["Code Good"])
+        # The accordion row names "multiple" too and must not outrank Select, and
+        # the table row must stay above the score floor for a single word.
+        for query, guideline in (("multiple select", "Use Select for dropdowns"),
+                                 ("sort", "Use DataTable for complex tables"),
+                                 ("sort rows", "Use DataTable for complex tables")):
+            with self.subTest(query=query):
+                results = search_stack(query, "shadcn", max_results=1)["results"]
+                self.assertEqual([guideline], [row["Guideline"] for row in results])
+
     def test_shadcn_named_base_excludes_incompatible_composition_apis(self):
         result = search_stack("shadcn Base UI asChild composition", "shadcn")
         self.assertGreater(result["count"], 0)
