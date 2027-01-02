@@ -27,7 +27,7 @@ const AGENTS_SHARED_TYPES: readonly ConcreteAIType[] = [
   'openclaw',
 ];
 
-export function detectAIType(cwd: string = process.cwd()): DetectionResult {
+export function detectAIType(cwd: string = process.cwd(), isGlobal = false): DetectionResult {
   const detected: ConcreteAIType[] = [];
   const hasSharedAgentsDir = existsSync(join(cwd, '.agents'));
 
@@ -113,6 +113,10 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
     detected.push('amazonq');
   }
 
+  if (isGlobal && existsSync(join(cwd, '.rovo'))) {
+    detected.push('rovo');
+  }
+
   // Suggest based on what's detected
   let suggested: AIType | null = null;
   if (detected.length === 1) {
@@ -183,6 +187,8 @@ export function getAITypeDescription(aiType: AIType): string {
       return 'OpenClaw (.agents/skills/)';
     case 'autoclaw':
       return 'AutoClaw (skills/ locally, ~/.openclaw-autoclaw/skills/ globally)';
+    case 'rovo':
+      return 'Rovo CLI (~/.rovo/skills/, global only)';
     case 'universal':
       return 'Universal (.agents/skills/)';
     case 'all':

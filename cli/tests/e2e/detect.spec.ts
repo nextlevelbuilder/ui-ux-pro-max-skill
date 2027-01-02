@@ -122,3 +122,12 @@ test('separate .agent and .codex directories without .agents suggest all', async
   expect(detected).toEqual(['antigravity', 'codex']);
   expect(suggested).toBe('all');
 });
+
+test('Rovo CLI detection is personal and distinct from Rovo Dev', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'uipro-detect-rovo-'));
+  await mkdir(join(home, '.rovodev'));
+  expect(detectAIType(home, true).detected).not.toContain('rovo');
+  await mkdir(join(home, '.rovo'));
+  expect(detectAIType(home).detected).not.toContain('rovo');
+  expect(detectAIType(home, true)).toEqual({ detected: ['rovo'], suggested: 'rovo' });
+});

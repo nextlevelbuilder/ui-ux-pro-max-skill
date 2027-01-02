@@ -9,7 +9,7 @@ import { versionsCommand } from './commands/versions.js';
 import { updateCommand } from './commands/update.js';
 import { uninstallCommand } from './commands/uninstall.js';
 import type { AIType } from './types/index.js';
-import { AI_TYPES } from './types/index.js';
+import { AI_TYPES, supportsScope } from './types/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -20,7 +20,13 @@ const program = new Command();
 program
   .name('uipro')
   .description('CLI to install UI/UX Pro Max skill for AI coding assistants')
-  .version(pkg.version);
+  .version(pkg.version)
+  .hook('preAction', (_, command) => {
+    const { ai, global } = command.opts();
+    if (ai && !supportsScope(ai, !!global)) {
+      command.error(`Use --global with --ai ${ai} to manage personal skills.`);
+    }
+  });
 
 program
   .command('init')

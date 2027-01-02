@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { removeSkillDir } from '../../src/commands/uninstall.js';
 import {
   generatePlatformFiles,
+  findInstalledPlatforms,
+  planAllPlatformInstallActions,
   listBundledSubSkills,
   planPlatformInstallActions,
 } from '../../src/utils/template.js';
@@ -182,4 +184,32 @@ test('opencode --global uses ~/.config/opencode/skills when XDG_CONFIG_HOME name
   );
 
   expect(folders).toEqual(['.config/opencode']);
+});
+
+test('Rovo CLI installs and refreshes personal skills without touching Rovo Dev', async () => {
+  const home = await scratchDir('rovo');
+  const project = await scratchDir('project');
+  const skills = join(home, '.rovo', 'skills');
+  const legacy = join(home, '.rovodev', 'skills', 'ui-ux-pro-max', 'SKILL.md');
+  await mkdir(join(home, '.rovodev', 'skills', 'ui-ux-pro-max'), { recursive: true });
+  await writeFile(legacy, USER_SKILL);
+
+  await withHome(home, async () => {
+    expect((await planAllPlatformInstallActions(project)).has('rovo')).toBe(false);
+    expect((await planAllPlatformInstallActions(project, true)).has('rovo')).toBe(true);
+    expect(existsSync(skills)).toBe(false);
+    await generatePlatformFiles(project, 'rovo', true);
+    await expectCompleteInstall(skills);
+    const guide = join(skills, 'ui-ux-pro-max', 'SKILL.md');
+    expect(await readFile(guide, 'utf8')).toContain('~/.rovo/skills/ui-ux-pro-max/scripts/search.py');
+    expect(await findInstalledPlatforms(project, true)).toContain('rovo');
+    expect(await findInstalledPlatforms(home)).not.toContain('rovo');
+    await writeFile(guide, 'outdated');
+    await generatePlatformFiles(project, 'rovo', true, true);
+    expect(await readFile(guide, 'utf8')).toContain('name: ui-ux-pro-max');
+    await removeSkillDir(home, 'rovo', true);
+    expect(existsSync(guide)).toBe(false);
+    expect(await readFile(legacy, 'utf8')).toBe(USER_SKILL);
+    expect(existsSync(join(project, '.rovo'))).toBe(false);
+  });
 });
