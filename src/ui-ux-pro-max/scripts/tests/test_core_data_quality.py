@@ -135,6 +135,28 @@ class TestAccessibilityGuidance(unittest.TestCase):
                     "reduced-motion" in text or "user-controlled" in text,
                     "every motion recipe needs an explicit opt-out",
                 )
+                # gsap.matchMedia() takes a scope, so its .matches is undefined.
+                self.assertNotIn("gsap.matchmedia('(prefers", text)
+
+    def test_motion_snippets_can_animate_as_pasted(self):
+        rows = {row["No"]: row["GSAP Snippet"] for row in read_rows("motion.csv")}
+
+        magnetic = rows["3"]
+        for name, axis in (("xTo", "x"), ("yTo", "y")):
+            self.assertIn(f"const {name} = gsap.quickTo(el, '{axis}'", magnetic)
+            self.assertIn(f"{name}(0)", magnetic)
+        for event, handler in (("pointermove", "onPointerMove"),
+                               ("pointerleave", "onPointerLeave")):
+            self.assertIn(f"el.addEventListener('{event}', {handler})", magnetic)
+            self.assertIn(f"el.removeEventListener('{event}', {handler})", magnetic)
+
+        # GSAP reads a CSS translateY(100%) as y in px, so the wipe needs explicit start values.
+        self.assertIn(
+            "tl.fromTo('.transition-overlay', { y: 0, yPercent: 100 }, { yPercent: 0,",
+            rows["11"],
+        )
+        # Without targets, Flip animates the removed element of the old route.
+        self.assertIn("Flip.from(state, { targets: '.hero-image',", rows["12"])
 
 
 class TestChartsTypographyAndIcons(unittest.TestCase):
