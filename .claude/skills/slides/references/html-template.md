@@ -13,10 +13,12 @@ Complete HTML structure with navigation, tokens, and Chart.js integration.
     <title>Presentation Title</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
-        /* Paste embed-tokens.cjs output here */
+        /* Replace this block with the embed-tokens.cjs output */
         :root {
             --color-primary: #FF6B6B;
             --color-background: #0D0D0D;
+            --color-foreground: #fff;
+            --primitive-gradient-primary: linear-gradient(135deg, #FF6B6B, #FF8E53);
             /* ... more tokens */
         }
 
@@ -24,7 +26,7 @@ Complete HTML structure with navigation, tokens, and Chart.js integration.
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             background: var(--color-background);
-            color: #fff;
+            color: var(--color-foreground);
             font-family: var(--typography-font-body, 'Inter', sans-serif);
             overflow: hidden;
         }
@@ -83,7 +85,7 @@ Complete HTML structure with navigation, tokens, and Chart.js integration.
         h1, h2 { font-family: var(--typography-font-heading, 'Space Grotesk', sans-serif); }
         .slide-title {
             font-size: clamp(32px, 6vw, 80px);
-            background: var(--primitive-gradient-primary, linear-gradient(135deg, #FF6B6B, #FF8E53));
+            background: var(--primitive-gradient-primary, currentColor);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             line-height: 1.1;
@@ -129,16 +131,16 @@ Complete HTML structure with navigation, tokens, and Chart.js integration.
             z-index: 1000;
         }
         .nav-btn {
-            background: rgba(255,255,255,0.1);
+            background: color-mix(in srgb, currentColor 10%, transparent);
             border: none;
-            color: #fff;
+            color: inherit;
             width: 40px; height: 40px;
             border-radius: 50%;
             cursor: pointer;
             font-size: 18px;
         }
-        .nav-btn:hover { background: rgba(255,255,255,0.2); }
-        .slide-counter { color: rgba(255,255,255,0.6); font-size: 14px; }
+        .nav-btn:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
+        .slide-counter { opacity: 0.8; font-size: 14px; }
     </style>
 </head>
 <body>
@@ -228,8 +230,8 @@ new Chart(document.getElementById('revenueChart'), {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#B8B8D0' } },
-            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#B8B8D0' } }
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: getComputedStyle(document.body).color } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: getComputedStyle(document.body).color } }
         }
     }
 });
@@ -276,7 +278,7 @@ new Chart(document.getElementById('revenueChart'), {
 
 ```html
 <div class="slide slide-with-bg" style="background-image: url('https://images.pexels.com/...')">
-    <div class="overlay" style="background: linear-gradient(135deg, rgba(13,13,13,0.9), rgba(13,13,13,0.7))"></div>
+    <div class="overlay" style="position: absolute; inset: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--color-background) 90%, transparent), color-mix(in srgb, var(--color-background) 70%, transparent))"></div>
     <div class="content" style="position: relative; z-index: 1;">
         <!-- Slide content -->
     </div>
@@ -289,6 +291,7 @@ new Chart(document.getElementById('revenueChart'), {
 |----------|-------|
 | `--color-primary` | Brand primary (CTA, highlights) |
 | `--color-background` | Slide background |
+| `--color-foreground` | Text, navigation |
 | `--color-secondary` | Secondary elements |
 | `--primitive-gradient-primary` | Title gradients |
 | `--typography-font-heading` | Headlines |
