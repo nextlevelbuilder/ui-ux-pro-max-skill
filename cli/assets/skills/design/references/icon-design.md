@@ -117,6 +117,6 @@ python3 scripts/icon/generate.py --list-categories
 ## Setup
 
 ```bash
-export GEMINI_API_KEY="your-key"
+export GEMINI_API_KEY="<your-api-key>"
 pip install google-genai
 ```

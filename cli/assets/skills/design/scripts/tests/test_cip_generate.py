@@ -35,7 +35,7 @@ def load_cip(monkeypatch):
     ui-ux-pro-max search core, so sys.modules and sys.path are restored afterwards.
     """
     monkeypatch.setattr(sys, "path", list(sys.path))
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "unit-test-placeholder")
     monkeypatch.delenv("GEMINI_FLASH_IMAGE_MODEL", raising=False)
     monkeypatch.delenv("GEMINI_PRO_IMAGE_MODEL", raising=False)
 

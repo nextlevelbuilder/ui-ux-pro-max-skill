@@ -311,17 +311,17 @@ python3 --version || python --version
 ## Setup
 
 ```bash
-export GEMINI_API_KEY="your-key"  # https://aistudio.google.com/apikey
+export GEMINI_API_KEY="<your-api-key>"  # https://aistudio.google.com/apikey
 pip install google-genai pillow
 
 # Optional MuAPI provider (no extra Python package required)
-export MUAPI_API_KEY="your-key"
+export MUAPI_API_KEY="<your-api-key>"
 
 # Optional MartLLM provider (no extra Python package required)
-export UBERLLM_API_KEY="your-key"  # https://martllm.com/signup
+export UBERLLM_API_KEY="<your-api-key>"  # https://martllm.com/signup
 
 # Optional WorldRouter provider (no extra Python package required)
-export WORLDROUTER_API_KEY="your-key"  # https://www.worldrouter.ai/dashboard/api-keys
+export WORLDROUTER_API_KEY="<your-api-key>"  # https://www.worldrouter.ai/dashboard/api-keys
 ```
 
 MuAPI uses the asynchronous model endpoint and prediction result API. See the

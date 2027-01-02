@@ -118,6 +118,6 @@ Set `GEMINI_FLASH_IMAGE_MODEL` or `GEMINI_PRO_IMAGE_MODEL` to use another Gemini
 ## Setup
 
 ```bash
-export GEMINI_API_KEY="your-key"
+export GEMINI_API_KEY="<your-api-key>"
 pip install google-genai pillow
 ```
