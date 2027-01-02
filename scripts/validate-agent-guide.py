@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate agent guide claims and run its locked semantic examples."""
 
+import ast
 import csv
 import json
 import re
@@ -18,17 +19,35 @@ GUIDE = TEMPLATES / "base/skill-content.md"
 CLAUDE_GUIDE = ROOT / ".claude/skills/ui-ux-pro-max/SKILL.md"
 README = ROOT / "README.md"
 README_ZH = ROOT / "README.zh.md"
-DOMAINS = {
-    "product", "style", "typography", "color", "landing", "chart", "ux",
-    "gsap", "react", "web", "icons", "google-fonts",
-}
-FLAGS = {
-    "--domain", "-d", "--stack", "-s", "--max-results", "-n", "--json",
-    "--full", "--design-system", "-ds", "--project-name", "-p", "--format",
-    "-f", "--persist", "--page", "--output-dir", "-o", "--force", "--preview",
-    "--variance", "--motion", "--density", "--tokens",
+SEARCH_SCRIPT = ROOT / "src/ui-ux-pro-max/scripts/search.py"
+sys.path.insert(0, str(SEARCH_SCRIPT.parent))
+from core import CSV_CONFIG  # noqa: E402
 
-}
+# Derive the command contract from the CLI itself rather than maintaining a
+# second copy: search.py gained --rtl/--lang/--direction/--ui-direction and the
+# hardcoded FLAGS began rejecting valid documented commands.
+DOMAINS = set(CSV_CONFIG)
+
+
+def cli_flags():
+    """Every option string registered by search.py's add_argument calls."""
+    tree = ast.parse(SEARCH_SCRIPT.read_text(encoding="utf-8"))
+    flags = set()
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "add_argument"):
+            for arg in node.args:
+                if (isinstance(arg, ast.Constant)
+                        and isinstance(arg.value, str)
+                        and arg.value.startswith("-")):
+                    flags.add(arg.value)
+    if not flags:
+        raise RuntimeError(f"no CLI flags found in {SEARCH_SCRIPT}")
+    return flags
+
+
+FLAGS = cli_flags()
 PLATFORM_COUNT = 26
 GUIDE_REQUIREMENTS = (
     "## Query Contract", "one dominant intent", "Retry once",
