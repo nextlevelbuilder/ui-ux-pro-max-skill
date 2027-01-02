@@ -206,6 +206,25 @@ class TestWebStackFreshness(unittest.TestCase):
         )
         self.assertNotIn("catch(e) {}", _rows("react")[39]["Code Good"].casefold())
 
+    def test_react_and_nextjs_examples_work_when_copied(self):
+        cases = {
+            # onChange receives the event, not the value.
+            ("react", "controlled input form", "Controlled components for forms"): (
+                "onChange={(e) => setVal(e.target.value)}", "onChange={setVal}"),
+            # An empty dependency array keeps the first context value forever.
+            ("react", "context value performance", "Memoize context values"): (
+                "[user, theme])", ", [])"),
+            # Next.js ignores metadata keys it does not know, without a warning.
+            ("nextjs", "metadata open graph social image", "Include OpenGraph images"): (
+                "openGraph: {", "opengraph: {"),
+        }
+        for (stack, query, guideline), (working, broken) in cases.items():
+            with self.subTest(stack=stack, guideline=guideline):
+                row = search_stack(query, stack, max_results=1)["results"][0]
+                self.assertEqual(row["Guideline"], guideline)
+                self.assertIn(working, row["Code Good"])
+                self.assertNotIn(broken, row["Code Good"])
+
 
 if __name__ == "__main__":
     unittest.main()
