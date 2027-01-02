@@ -5,7 +5,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 GENERATE = Path(__file__).resolve().parents[1] / "generate.py"
+SEARCH = Path(__file__).resolve().parents[1] / "search.py"
 
 
 def test_batch_survives_non_utf8_stdout(tmp_path):
@@ -44,3 +47,33 @@ def test_batch_survives_non_utf8_stdout(tmp_path):
     assert "BATCH COMPLETE: 0/1 logos generated" in result.stdout
     assert "✗" in result.stdout
     assert result.returncode == 1
+
+
+@pytest.mark.parametrize(
+    "cli_args,expected",
+    [
+        (["tech startup", "--design-brief", "-p", "東京カフェ"], "LOGO DESIGN BRIEF: 東京カフェ"),
+        (["東京 tech", "--json"], '"query": "東京 tech"'),
+        (["東京 tech"], "**Query:** 東京 tech"),
+    ],
+)
+def test_search_survives_non_utf8_stdout(tmp_path, cli_args, expected):
+    # search.py prints user queries/brand names verbatim and uses json.dumps(..., ensure_ascii=False).
+    env = dict(os.environ)
+    env.update({
+        "PYTHONUTF8": "0",
+        "PYTHONIOENCODING": "cp1252",
+    })
+    result = subprocess.run(
+        [sys.executable, str(SEARCH), *cli_args],
+        capture_output=True,
+        stdin=subprocess.DEVNULL,
+        env=env,
+        cwd=tmp_path,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+    assert "UnicodeEncodeError" not in result.stderr, result.stderr
+    assert result.returncode == 0, result.stderr
+    assert expected in result.stdout

@@ -9,7 +9,17 @@ Domains: style, color, industry
 """
 
 import argparse
+import sys
 from core import CSV_CONFIG, MAX_RESULTS, search, search_all
+
+# Queries, brand names, and --json (ensure_ascii=False) can contain non-Latin
+# characters, which raise UnicodeEncodeError when stdout/stderr is a cp1252 pipe
+# or file (Windows without PYTHONUTF8). Same guard as logo/generate.py and
+# cip/search.py.
+for _stream in (sys.stdout, sys.stderr):
+    _encoding = getattr(_stream, "encoding", None)
+    if _encoding and _encoding.lower().replace("-", "") != "utf8" and hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors=_stream.errors)
 
 
 def format_output(result):
