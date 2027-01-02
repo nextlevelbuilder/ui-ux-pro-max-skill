@@ -152,20 +152,41 @@ async function loadTemplate(templateName: string): Promise<string> {
   return readFile(templatePath, 'utf-8');
 }
 
+// Plain YAML scalars that would be parsed as a non-string unless quoted.
+const YAML_NON_STRING =
+  /^(?:~|null|true|false|yes|no|on|off|[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|0x[0-9a-fA-F]+|0o[0-7]+|\.inf|\.nan)$/i;
+
+/**
+ * Serialize one frontmatter value as a valid YAML scalar.
+ * Double-quoted strings must escape backslashes, quotes and control characters,
+ * otherwise values such as `C:\Tools` or multi-line descriptions break YAML.
+ */
+function yamlScalar(value: string): string {
+  const needsQuotes =
+    value === '' ||
+    /^\s|\s$/.test(value) ||
+    /[:\n\r\t#"[\]{},*&!|>%@`\\]/.test(value) ||
+    YAML_NON_STRING.test(value);
+  if (!needsQuotes) return value;
+
+  const escaped = value
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/\t/g, '\\t');
+  return `"${escaped}"`;
+}
+
 /**
  * Render frontmatter section
  */
-function renderFrontmatter(frontmatter: Record<string, string> | null): string {
+export function renderFrontmatter(frontmatter: Record<string, string> | null): string {
   if (!frontmatter) return '';
 
   const lines = ['---'];
   for (const [key, value] of Object.entries(frontmatter)) {
-    // Quote values that contain special characters
-    if (value.includes(':') || value.includes('"') || value.includes('\n')) {
-      lines.push(`${key}: "${value.replace(/"/g, '\\"')}"`);
-    } else {
-      lines.push(`${key}: ${value}`);
-    }
+    lines.push(`${key}: ${yamlScalar(value)}`);
   }
   lines.push('---', '');
   return lines.join('\n');
