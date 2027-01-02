@@ -56,10 +56,14 @@ class BM25:
         """Build BM25 index from documents"""
         self.corpus = [self.tokenize(doc) for doc in documents]
         self.N = len(self.corpus)
+        self.doc_lengths = []
+        self.avgdl = 0
+        self.idf = {}
+        self.doc_freqs = defaultdict(int)
         if self.N == 0:
             return
         self.doc_lengths = [len(doc) for doc in self.corpus]
-        self.avgdl = sum(self.doc_lengths) / self.N
+        self.avgdl = sum(self.doc_lengths) / self.N or 1.0
 
         for doc in self.corpus:
             seen = set()
@@ -75,6 +79,9 @@ class BM25:
         """Score all documents against query"""
         query_tokens = self.tokenize(query)
         scores = []
+
+        if self.avgdl == 0:
+            return [(idx, 0) for idx in range(len(self.corpus))]
 
         for idx, doc in enumerate(self.corpus):
             score = 0

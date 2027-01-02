@@ -591,6 +591,11 @@ class BM25:
         """Build BM25 index from documents"""
         self.corpus = [self.tokenize(doc) for doc in documents]
         self.N = len(self.corpus)
+        self.doc_lengths = []
+        self.avgdl = 0
+        self.idf = {}
+        self.doc_freqs = defaultdict(int)
+        self._term_freqs = []
         if self.N == 0:
             return
         self.doc_lengths = [len(doc) for doc in self.corpus]
