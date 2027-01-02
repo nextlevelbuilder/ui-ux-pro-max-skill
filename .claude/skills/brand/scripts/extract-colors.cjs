@@ -28,7 +28,9 @@ const DEFAULT_GUIDELINES_PATH = "docs/brand-guidelines.md";
  * Extract hex colors from markdown content
  */
 function extractHexColors(text) {
-  const hexPattern = /#[0-9A-Fa-f]{6}\b/g;
+  // Accept both 6-digit and 3-digit hex; the 6-digit branch comes first and
+  // the word boundary prevents a long hex from being split into a 3-digit prefix.
+  const hexPattern = /#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b/g;
   return [...new Set(text.match(hexPattern) || [])];
 }
 
@@ -81,14 +83,20 @@ function parseBrandColors(guidelinesPath) {
  * Convert hex to RGB
  */
 function hexToRgb(hex) {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result
-    ? {
-        r: parseInt(result[1], 16),
-        g: parseInt(result[2], 16),
-        b: parseInt(result[3], 16),
-      }
-    : null;
+  const match = /^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.exec(String(hex).trim());
+  if (!match) return null;
+  let digits = match[1];
+  if (digits.length === 3) {
+    digits = digits
+      .split("")
+      .map((digit) => digit + digit)
+      .join("");
+  }
+  return {
+    r: parseInt(digits.slice(0, 2), 16),
+    g: parseInt(digits.slice(2, 4), 16),
+    b: parseInt(digits.slice(4, 6), 16),
+  };
 }
 
 /**
@@ -322,6 +330,7 @@ function main() {
 
 // Export functions for use as module
 module.exports = {
+  extractHexColors,
   parseBrandColors,
   hexToRgb,
   rgbToHex,
