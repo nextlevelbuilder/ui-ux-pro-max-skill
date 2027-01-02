@@ -62,3 +62,17 @@ class CommunityDocsTest(unittest.TestCase):
         self.assertLess(quickstart.index(STACK_CD), quickstart.index("./scripts/setup.sh"))
         self.assertNotIn("YMungerDev/claude-website-design-stack", quickstart)
         self.assertTrue((REPO / "stack" / "scripts" / "setup.sh").is_file())
+
+    def test_no_stray_preview_demo_and_pr_hygiene_checklist(self):
+        self.assertFalse((REPO / "preview" / "xiaomaomi-app.html").exists())
+        self.assertFalse((REPO / "preview").exists())
+
+        contributing = read_repo_text("CONTRIBUTING.md")
+        structure = section_until_next_heading(contributing, "Project Structure")
+        self.assertNotIn("preview/", structure)
+
+        pr_guidelines = section_until_next_heading(contributing, "Pull Request Guidelines")
+        self.assertIn("unrelated demo/preview", pr_guidelines)
+
+        pr_template = read_repo_text(".github/PULL_REQUEST_TEMPLATE.md")
+        self.assertIn("unrelated demo/preview files", pr_template)
