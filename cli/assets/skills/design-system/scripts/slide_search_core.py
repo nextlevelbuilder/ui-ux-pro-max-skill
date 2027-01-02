@@ -132,6 +132,11 @@ def _search_csv(filepath, search_cols, output_cols, query, max_results):
     bm25.fit(documents)
     ranked = bm25.score(query)
 
+    # The entry with exactly this name comes first. BM25 only sees "slide" in
+    # "Q&A Slide" and found Title Slide.
+    name = query.strip().lower()
+    ranked.sort(key=lambda item: data[item[0]].get(output_cols[0], "").lower() != name)
+
     # Get top results with score > 0
     results = []
     for idx, score in ranked[:max_results]:
