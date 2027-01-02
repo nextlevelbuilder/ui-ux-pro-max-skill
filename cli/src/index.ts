@@ -8,6 +8,7 @@ import { initCommand } from './commands/init.js';
 import { versionsCommand } from './commands/versions.js';
 import { updateCommand } from './commands/update.js';
 import { uninstallCommand } from './commands/uninstall.js';
+import { doctorCommand } from './commands/doctor.js';
 import type { AIType } from './types/index.js';
 import { AI_TYPES } from './types/index.js';
 
@@ -86,6 +87,25 @@ program
     await uninstallCommand({
       ai: options.ai as AIType | undefined,
       global: options.global,
+    });
+  });
+
+program
+  .command('doctor')
+  .description('Diagnose UI/UX Pro Max installation and environment health')
+  .option('-a, --ai <type>', `AI assistant type (${AI_TYPES.join(', ')})`)
+  .option('-g, --global', 'Inspect global installation in home directory (~/)')
+  .option('--json', 'Print structured JSON (no colors) for CI and scripts')
+  .action(async (options) => {
+    if (options.ai && !AI_TYPES.includes(options.ai)) {
+      console.error(`Invalid AI type: ${options.ai}`);
+      console.error(`Valid types: ${AI_TYPES.join(', ')}`);
+      process.exit(1);
+    }
+    await doctorCommand({
+      ai: options.ai as AIType | undefined,
+      global: options.global,
+      json: options.json,
     });
   });
 

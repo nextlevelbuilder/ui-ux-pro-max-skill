@@ -39,6 +39,11 @@ uipro init --global         # Install globally to home directory (~/)
 uipro versions              # List available versions
 uipro update                # Update the global CLI to the latest release
 uipro update --global       # Refresh globally installed skill files from this CLI package
+uipro uninstall             # Remove installed skill files from the current project
+uipro doctor                # Diagnose local install, Python, and search.py health
+uipro doctor --ai claude    # Scope diagnostics to one assistant
+uipro doctor --global       # Inspect ~/ instead of the current project
+uipro doctor --json         # Machine-readable report for CI and scripts
 ```
 
 ## GitHub Authentication
