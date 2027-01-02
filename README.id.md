@@ -46,8 +46,37 @@ Skill AI yang menyediakan kecerdasan desain untuk membangun UI/UX profesional di
 
 <p align="center">
   <i>Proyek lainnya</i><br>
-  <a href="https://nextlevelbuilder.io">NextLevelBuilder.io</a> | <a href="https://goclaw.sh">GoClaw.sh</a> | <a href="https://claudekit.cc">ClaudeKit.cc</a> | <a href="https://tose.sh">TOSE.sh</a>
+  <a href="https://nextlevelbuilder.io">NextLevelBuilder.io</a> | <a href="https://goclaw.sh">GoClaw.sh</a> | <a href="https://agentkit.best">AgentKit.best</a> | <a href="https://tose.sh">TOSE.sh</a>
 </p>
+
+---
+
+<p align="center">
+  <span>Lihat Skill Terbaru Kami:</span>
+  <br/>
+  <a href="https://github.com/viettranx/3dviz-pro-max" target="_blank">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.nextlevelbuilder.io/skills/3dviz/wordmark-dark.svg">
+      <img src="https://cdn.nextlevelbuilder.io/skills/3dviz/wordmark.svg" alt="3Dviz Pro Max" height="56">
+    </picture>
+  </a>
+</p>
+
+<p align="center"><b>Ubah ide menjadi adegan 3D yang layak dijelajahi.</b></p>
+
+<p align="center">
+  <img src="https://cdn.nextlevelbuilder.io/skills/3dviz/harness-village.gif" width="800" alt="Harness Village: a fantasy village with camera navigation and animated creatures">
+</p>
+
+<p align="center">
+  <sub><b>Inspirasi visual, bukan benchmark.</b> Proyek milik penulis yang direkam <i>sebelum</i> skill ini ada; UI-nya berbahasa Vietnam. Rekaman historis, bukan demo berbahasa Inggris atau uji runtime skill — lihat <a href="https://github.com/viettranx/3dviz-pro-max/blob/main/docs/demos/README.md">provenance media</a>.</sub>
+</p>
+
+<p align="center">
+  🤌 Situs web: <a href="https://3dviz.dev/" target="_blank">https://3dviz.dev/</a>
+</p>
+
+---
 
 ## Yang Baru di v2.0
 
@@ -238,6 +267,16 @@ Instal langsung di Claude Code dengan dua perintah:
 /plugin install ui-ux-pro-max@ui-ux-pro-max-skill
 ```
 
+Klien agnostik agent juga dapat menggunakan repository yang sama melalui `.agents/plugins/marketplace.json` (plugin dan sumber `ui-ux-pro-max` yang sama dengan Claude Marketplace).
+
+### Menggunakan GitHub CLI
+
+Instal skill menggunakan [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh skill install nextlevelbuilder/ui-ux-pro-max-skill .claude/skills/ui-ux-pro-max
+```
+
 ### Menggunakan CLI (Direkomendasikan)
 
 ```bash
@@ -267,7 +306,12 @@ uipro init --ai kilocode    # KiloCode
 uipro init --ai warp        # Warp
 uipro init --ai augment     # Augment
 uipro init --ai codewhale   # CodeWhale
-uipro init --ai openclaw    # OpenClaw
+uipro init --ai zcode       # ZCode
+uipro init --ai kimi        # Kimi Code
+uipro init --ai minimax     # MiniMax Code
+uipro init --ai amazonq     # Amazon Q Developer
+uipro init --ai openclaw    # OpenClaw (.agents/skills/)
+uipro init --ai autoclaw    # AutoClaw (skills/ atau ~/.openclaw-autoclaw/skills)
 uipro init --ai universal   # Universal / Agent Standard (.agents/skills/)
 uipro init --ai all         # All assistants
 ```
@@ -289,6 +333,7 @@ uipro versions              # List available versions
 uipro update                # Refresh skill files from installed CLI package
 uipro update --global       # Refresh global skill files from installed CLI package
 uipro init --offline        # Compatibility flag; installs bundled templates
+uipro init --dry-run        # Preview install actions without writing files
 uipro uninstall             # Remove skill (auto-detect platform)
 uipro uninstall --ai claude # Remove specific platform
 uipro uninstall --global    # Remove from global install
@@ -310,7 +355,7 @@ Jika belum ada, instal sendiri dari [python.org](https://www.python.org/download
 
 ### Mode Skill (Aktif Otomatis)
 
-**Didukung:** Claude Code, Cursor, Windsurf, Antigravity, Codex CLI, Continue, Gemini CLI, OpenCode, Qoder, CodeBuddy, Droid (Factory), KiloCode, Warp, Augment, CodeWhale, GitHub Copilot
+**Didukung:** Claude Code, Cursor, Windsurf, Antigravity, Codex CLI, Continue, Gemini CLI, OpenCode, Qoder, CodeBuddy, Droid (Factory), KiloCode, Warp, Augment, CodeWhale, ZCode, Kimi Code, MiniMax Code, Amazon Q Developer, OpenClaw, GitHub Copilot
 
 Skill akan aktif otomatis saat Anda meminta pekerjaan UI/UX. Cukup gunakan percakapan secara natural:
 
@@ -319,6 +364,8 @@ Build a landing page for my SaaS product
 ```
 
 > **Trae**: Beralihlah ke mode **SOLO** terlebih dahulu. Skill akan aktif untuk permintaan UI/UX.
+> **GitHub Copilot**: Menemukan Agent Skills dari `.github/skills/*/SKILL.md` (atau `~/.copilot/skills/` secara global). Panduan tingkat workspace disediakan melalui `.github/copilot-instructions.md`.
+> **Antigravity**: Menemukan Agent Skills dari `.agents/skills/*/SKILL.md` (atau `~/.agents/skills/` secara global). Panduan tingkat workspace disediakan melalui `AGENTS.md`.
 
 ### Mode Workflow (Slash Command)
 
@@ -343,6 +390,32 @@ Make a mobile app UI for e-commerce
 
 Build a fintech banking app with dark theme
 ```
+
+### Terapkan tema ke aplikasi yang sudah ada
+
+Setelah [menginstal skill](#instalasi), buka aplikasi Anda di asisten AI dan gunakan prompt seperti ini. Pada Mode Workflow, awali dengan `/ui-ux-pro-max`.
+
+```text
+Use the ui-ux-pro-max skill to retheme my existing React app.
+Target style: Minimalism & Swiss Style.
+First inspect the framework and styling-library versions, routes, components,
+styles, and existing theme tokens. Keep the current component structure,
+behavior, and business logic.
+Reuse and update the existing semantic tokens for colors, typography, spacing,
+radii, shadows, and interaction states; add missing tokens rather than creating
+a parallel theme system. Replace hard-coded styles one component at a time.
+Verify contrast, keyboard focus, responsive layouts, and all supported light/dark
+modes. Summarize changed files and any remaining hard-coded styles.
+```
+
+Ganti `Minimalism & Swiss Style` dengan [gaya katalog](src/ui-ux-pro-max/data/styles.csv) atau arahan visual pilihan Anda. Hasil pencarian memberikan panduan desain; pencarian tersebut tidak secara otomatis menulis ulang aplikasi Anda.
+
+**Checklist migrasi tema:**
+
+- **Audit:** Temukan nilai hard-coded terkait tema pada stylesheet, inline style, dan utilitas seperti `bg-blue-600` atau `text-[#1e293b]`.
+- **Map:** Gunakan ulang peran semantik seperti `background`, `surface`, `foreground`, `primary`, `border`, dan `ring` pada sistem styling aplikasi yang ada. Tambahkan peran yang belum ada mengikuti konvensi versi library yang terpasang.
+- **Migrasi:** Ganti nilai hard-coded dengan referensi token dalam batch komponen kecil. Mengubah token saja tidak akan memengaruhi style yang belum memakainya.
+- **Verifikasi:** Periksa kontras teks/UI, state hover/focus/disabled, layout responsif, dan setiap tema yang didukung setelah tiap batch.
 
 ### Cara Kerjanya
 
@@ -371,11 +444,19 @@ Skill menyediakan panduan khusus stack untuk:
 
 Cukup sebutkan stack pilihan Anda di prompt, atau biarkan default ke HTML + Tailwind.
 
+## Contoh
+
+### Sebelum/sesudah: dasbor operasional
+
+Sebuah dasbor operasional polos ([sebelum](https://skill-fixture-before.theroost.dev)) yang ditata ulang hanya menggunakan design system yang dihasilkan oleh UI UX Pro Max ([sesudah](https://ui-ux-pro-max-after.theroost.dev)), dari `search.py "internal operations dashboard" --design-system --density 8 --motion 3 --variance 4`.
+
+*Contoh ilustratif yang dikontribusikan oleh komunitas; bukan demo resmi, benchmark, ataupun uji runtime dari skill.*
+
 ## Command Design System (Lanjutan)
 
 Untuk mengakses design system generator secara langsung:
 
-> Catatan: Jika Anda menginstal melalui Continue, ganti `.claude/skills/` dengan `.continue/skills/` pada command di bawah. Untuk Droid (Factory), gunakan `.factory/skills/`.
+> Catatan: Jika Anda menginstal melalui Continue, ganti `.claude/skills/` dengan `.continue/skills/` pada command di bawah. Untuk Droid (Factory), gunakan `.factory/skills/`. Untuk ZCode, gunakan `.zcode/skills/`. Untuk MiniMax Code, gunakan `.minimax/skills/`. Untuk Amazon Q Developer, gunakan `.amazonq/skills/` (Amazon Q hanya memuat otomatis aturan di `.amazonq/rules/ui-ux-pro-max.md`; data dan script di bawah `.amazonq/skills/` adalah file yang dirujuk oleh aturan tersebut).
 
 ```bash
 # Generate design system with ASCII output
@@ -383,6 +464,10 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "beauty spa wellness" --d
 
 # Generate with Markdown output
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech banking" --design-system -f markdown
+
+# Export design tokens (requires --design-system)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens dtcg
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens css
 
 # Domain-specific search
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "glassmorphism" --domain style
@@ -395,6 +480,10 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "orphan heading line bala
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "badge chip label wraps to second line" --domain ux
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "rapid chip animation interrupted" --domain ux
 
+# RTL / Arabic, Hebrew, Persian interfaces (style and product domains)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "dashboard" --domain style --rtl=full
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech" --domain product --rtl=partial
+
 # Stack-specific guidelines
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "form validation" --stack react
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "responsive layout" --stack html-tailwind
@@ -406,36 +495,78 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "enterprise tableview den
 
 Pencarian web-stack memahami versi. Query tanpa major version lama akan mengembalikan panduan yang aktif dan terkini. Istilah legacy atau major version lama yang eksplisit (misalnya, `Svelte 4` atau `Next.js 15`) hanya mengembalikan row legacy yang sudah dikurasi, dengan label `Status` dan `Applies To`; jika tidak ada panduan legacy yang sesuai, pencarian tidak mengembalikan hasil alih-alih mencampur generasi framework.
 
+### Kompatibilitas RTL (`--rtl`)
+
+Setiap baris style dan product memiliki `rtl_level` untuk antarmuka kanan-ke-kiri (Arab, Ibrani, Persia, Urdu):
+
+| Level | Arti |
+|-------|------|
+| `full` | Netral terhadap arah tulisan: layout tetap berfungsi utuh setelah dicerminkan. |
+| `partial` | Tercermin dengan rapi, namun komponen dan animasi tertentu perlu penyesuaian. |
+| `caveats` | Style atau product menyandikan arah baca (tipografi kinetik, timeline LTR, permukaan kode/terminal, peta, dan urutan kursi). |
+
+```bash
+# Only styles that mirror without extra work
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "dashboard" --domain style --rtl=full
+
+# All levels, filtered results still tagged with rtl_level
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "mobile" --domain style --rtl
+```
+
+`--rtl` memerlukan `--domain style` atau `--domain product` secara eksplisit. Filter diterapkan setelah ranking namun sebelum pemangkasan `-n/--max-results`, sehingga batas yang sempit tidak akan menyembunyikan baris yang cocok. Opsi ini ditolak jika digunakan bersama `--design-system` dan `--stack`.
+
 ### Menyimpan Design System (Pola Master + Overrides)
 
 Simpan design system ke file untuk **hierarchical retrieval lintas sesi**:
 
 ```bash
-# Generate and persist to design-system/MASTER.md
+# Generate and persist to design-system/myapp/MASTER.md
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist -p "MyApp"
 
 # Also create a page-specific override file
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist -p "MyApp" --page "dashboard"
+
+# Also write a self-contained preview.html next to MASTER.md
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --preview -p "MyApp"
+
+# Persist machine-readable tokens next to MASTER.md (tokens are master-level only)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens dtcg -p "MyApp"
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens css -p "MyApp"
 ```
+
+`--preview` memerlukan `--design-system`. Bersama `--persist`, flag ini menulis `preview.html` di sebelah `MASTER.md`. Tanpa `--persist`, berikan `--output-dir` untuk menulis `preview.html` ke sana, atau hilangkan agar menghasilkan file sementara yang path-nya dicetak. File yang sudah ada akan dilewati kecuali Anda juga menyertakan `--force`.
+
+Preview menggunakan layout RTL bila menemukan huruf RTL di dalam query atau, jika query tidak memilikinya, di dalam nama proyek. Merek atau akronim Latin di awal tidak menghalangi inferensi RTL, dan angka saja tidak memicunya. Gunakan `--lang` untuk mengatur tag bahasa HTML, `--direction rtl` atau `--direction ltr` untuk mengatur arah layout secara eksplisit, serta `--ui-direction ltr` (atau `rtl`) untuk mengontrol UI preview secara terpisah saat menggunakan judul skrip campuran (judul proyek menggunakan `dir="auto"` dengan isolasi bidi Unicode). Teks skrip Arab default ke `ar`. Untuk preview Persia atau Urdu, berikan `--lang fa` atau `--lang ur` untuk mengatur bahasa sambil mempertahankan layout RTL.
+
+```bash
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "clinic" --design-system --preview -p "Clinic" --lang ar --direction rtl
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --design-system --preview -p "Dashboard — العربية" --ui-direction ltr
+```
+
+`--tokens dtcg` mencetak W3C Design Tokens JSON; `--tokens css` mencetak variabel CSS `:root` yang dinamai sama seperti di `cli/assets/skills/design-system/scripts/generate-tokens.cjs`. Keduanya memerlukan `--design-system`. Dengan `--persist`, `tokens.json` ditulis di sebelah `MASTER.md` (dan `tokens.css` saat memakai `--tokens css`). Override `--page` tidak menghasilkan file token.
 
 Ini membuat struktur folder `design-system/`:
 
 ```
 design-system/
-├── MASTER.md           # Global Source of Truth (colors, typography, spacing, components)
-└── pages/
-    └── dashboard.md    # Page-specific overrides (only deviations from Master)
+└── myapp/                  # One folder per project (slug of -p "MyApp")
+    ├── MASTER.md           # Global Source of Truth (colors, typography, spacing, components)
+    ├── preview.html        # Static preview of the generated palette, type, and components
+    ├── tokens.json         # W3C Design Tokens (when persisted with --tokens)
+    ├── tokens.css          # CSS variables (when persisted with --tokens css)
+    └── pages/
+        └── dashboard.md    # Page-specific overrides (only deviations from Master)
 ```
 
 **Cara kerja hierarchical retrieval:**
-1. Saat membuat halaman tertentu (misalnya, "Checkout"), periksa `design-system/pages/checkout.md` terlebih dahulu
+1. Saat membuat halaman tertentu (misalnya, "Checkout"), periksa `design-system/[project-slug]/pages/checkout.md` terlebih dahulu
 2. Jika file halaman ada, aturannya **menimpa** file Master
-3. Jika tidak, gunakan `design-system/MASTER.md` saja
+3. Jika tidak, gunakan `design-system/[project-slug]/MASTER.md` saja
 
 **Prompt context-aware retrieval:**
 ```
-I am building the [Page Name] page. Please read design-system/MASTER.md.
-Also check if design-system/pages/[page-name].md exists.
+I am building the [Page Name] page. Please read design-system/[project-slug]/MASTER.md.
+Also check if design-system/[project-slug]/pages/[page-name].md exists.
 If the page file exists, prioritize its rules.
 If not, use the Master rules exclusively.
 Now, generate the code...
@@ -483,10 +614,18 @@ npm run check:assets
 npm run verify:data
 npm run typecheck
 
+# 4b. Run the remaining CI gates before opening a PR
+# verify:data does not include the rendered-guide contract tests, so a change
+# to the activation description or the stack list still needs this.
+cd .. && python3 -m pytest .claude/skills -q
+cd cli && npx playwright test   # needs: npm ci && npx playwright install chromium
+cd ../gallery && npm test
+
 # 5. Build and test CLI
 # `npm run build` uses Bun when available and falls back to TypeScript compiler output after `npm ci`.
 npm run build
 node dist/index.js init --ai claude --offline  # Test in a temp folder
+node dist/index.js init --ai claude --dry-run  # Preview install actions (no writes)
 
 # 6. Create PR (never push directly to main)
 git checkout -b feat/your-feature
@@ -577,6 +716,26 @@ Workflow rilis menggunakan `GITHUB_TOKEN` default untuk rilis GitHub dan secret 
 
 ## Troubleshooting
 
+### Claude Code melaporkan `response exceeded the ... output token maximum`
+
+Ini adalah batas untuk satu respons tunggal di Claude Code, bukan error pada installer UI/UX Pro Max maupun script pencariannya. Pertama, minta Claude untuk memecah tugas menjadi langkah-langkah yang lebih kecil dan menulis hasil berukuran besar ke file secara bertahap.
+
+Jika Anda benar-benar membutuhkan satu respons yang lebih besar dan model yang aktif mendukungnya, atur batas token output Claude Code sebelum memulai sesi baru. Sebagai contoh:
+
+```bash
+# macOS, Linux, or WSL
+export CLAUDE_CODE_MAX_OUTPUT_TOKENS="64000"
+claude
+```
+
+```powershell
+# Windows PowerShell
+$env:CLAUDE_CODE_MAX_OUTPUT_TOKENS = "64000"
+claude
+```
+
+Perubahan environment variable shell hanya berlaku untuk program yang dijalankan dari shell tersebut, jadi mulai ulang Claude Code setelah menyetel variabelnya. Claude Code membatasi nilai di atas batas output model yang aktif; batas tiap model dan penyedia berbeda-beda. Menaikkan nilai ini juga dapat menambah latensi dan penggunaan, serta mengurangi context efektif yang tersedia sebelum auto-compaction. Lihat [referensi environment-variable resmi Claude Code](https://code.claude.com/docs/en/env-vars#variables).
+
 ### `uipro: unknown command 'uninstall'` atau `unknown command 'update'`
 
 Versi `ui-ux-pro-max-cli` yang terinstal sudah usang. Perbarui lalu coba lagi:
@@ -603,6 +762,8 @@ rm -rf .claude/skills/ui-ux-pro-max   # Claude Code
 rm -rf .cursor/skills/ui-ux-pro-max   # Cursor
 rm -rf .windsurf/skills/ui-ux-pro-max # Windsurf
 rm -rf .agents/skills/ui-ux-pro-max   # Antigravity / Codex
+rm -rf .github/skills/ui-ux-pro-max   # GitHub Copilot (project)
+rm -rf ~/.copilot/skills/ui-ux-pro-max # GitHub Copilot (global)
 ```
 
 ### Dialog "Upload a skill" Claude.ai menampilkan "Zip contains too many files (maximum 200)"
