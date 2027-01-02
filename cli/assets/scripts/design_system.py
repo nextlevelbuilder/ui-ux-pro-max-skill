@@ -1359,17 +1359,21 @@ def _token_color_entries(colors: dict):
             yield key.replace("_", "-"), value
 
 
-def _resolve_token_reference(value, tokens):
+def _resolve_token_reference(value, tokens, seen=None):
     """Resolve DTCG `{group.token}` references the same way generate-tokens.cjs does."""
     if not isinstance(value, str) or not value.startswith("{") or not value.endswith("}"):
         return value
+    seen = set() if seen is None else seen
+    if value in seen:
+        return value
+    seen.add(value)
     node = tokens
     for key in value[1:-1].split("."):
         if not isinstance(node, dict):
             return value
         node = node.get(key)
     if isinstance(node, dict) and "$value" in node:
-        return _resolve_token_reference(node["$value"], tokens)
+        return _resolve_token_reference(node["$value"], tokens, seen)
     return value if node is None else node
 
 

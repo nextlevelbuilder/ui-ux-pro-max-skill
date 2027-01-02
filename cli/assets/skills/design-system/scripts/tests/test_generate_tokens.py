@@ -94,3 +94,36 @@ class ReferenceTest(unittest.TestCase):
         self.assertEqual(light_values.get("--text-features"), "")
         self.assertEqual(light_values.get("--overlay-dim"), "0.5")
         self.assertEqual(dark_values.get("--overlay-dim"), "0")
+
+    def test_cyclic_reference_does_not_overflow_the_stack(self):
+        tokens = {
+            "primitive": {
+                "color": {
+                    "self": {"$value": "{primitive.color.self}"},
+                    "a": {"$value": "{primitive.color.b}"},
+                    "b": {"$value": "{primitive.color.a}"},
+                    "ok": {"$value": "#2563EB"},
+                }
+            },
+            "semantic": {
+                "color": {
+                    "primary": {"$value": "{primitive.color.ok}"},
+                    "broken": {"$value": "{primitive.color.a}"},
+                }
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "tokens.json"
+            config.write_text(json.dumps(tokens), encoding="utf-8")
+            proc = subprocess.run(
+                ["node", str(SKILL / "scripts/generate-tokens.cjs"), "--config", str(config)],
+                capture_output=True,
+                encoding="utf-8",
+                check=False,
+            )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        declaration = r"(--[\w-]+):\s*([^;]*);"
+        values = dict(re.findall(declaration, proc.stdout))
+        self.assertEqual(values.get("--color-primary"), "#2563EB")
+        self.assertIn("{primitive.color.", values.get("--color-broken", ""))
+        self.assertIn("{primitive.color.", values.get("--primitive-color-self", ""))
