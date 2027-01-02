@@ -54,6 +54,7 @@ CSS_IMPORT = re.compile(
     r"\s*@import\s+url\((['\"])(https://fonts\.googleapis\.com/css2\?[^'\"]+)\1\);\s*",
     re.I,
 )
+CONFIGURED_ROLE_FONT = re.compile(r"\b(heading|body): \['([^']+)'")
 FONT_WEIGHT = re.compile(r"(?<!\d)(?:[1-9]00)(?!\d)")
 ICON_IMPORT = re.compile(
     r"import\s*\{\s*[A-Z][A-Za-z0-9]*(?:\s*,\s*[A-Z][A-Za-z0-9]*)*\s*\}"
@@ -454,6 +455,18 @@ def _configured_font_names(config):
     return set(re.findall(r"'([^']+)'", config))
 
 
+def _italic_only_fonts(family_declarations):
+    names = set()
+    for declaration in family_declarations:
+        name, _, axis_values = declaration.partition(":")
+        axes, _, values = axis_values.partition("@")
+        # css2 lists axes alphabetically, so ital always comes first.
+        if (axes.split(",")[0] == "ital"
+                and all(value.split(",")[0] == "1" for value in values.split(";"))):
+            names.add(name)
+    return names
+
+
 def _imported_weights(family_declarations):
     weights = set()
     for declaration in family_declarations:
@@ -483,6 +496,12 @@ def _check_typography_contract(rows, problems):
         named = {row.get("Heading Font", ""), row.get("Body Font", "")}
         if not named <= families or not named <= configured:
             problems.append(f"[typography:{pairing}] named/imported/configured fonts differ")
+        for role, font in CONFIGURED_ROLE_FONT.findall(row.get("Tailwind Config", "")):
+            if font != row.get(f"{role.title()} Font", ""):
+                problems.append(
+                    f"[typography:{pairing}] {role.title()} Font differs from Tailwind {role}")
+        if row.get("Body Font", "") in _italic_only_fonts(url_families):
+            problems.append(f"[typography:{pairing}] Body Font is imported in italic only")
         import_match = CSS_IMPORT.fullmatch(row.get("CSS Import", ""))
         if not import_match:
             problems.append(f"[typography:{pairing}] invalid CSS Import")
