@@ -16,6 +16,7 @@ Run with:
     python3 -m unittest discover -s src/ui-ux-pro-max/scripts/tests -v
 """
 
+import csv
 import json
 import shutil
 import subprocess
@@ -144,6 +145,51 @@ class MissingDataFilesTest(unittest.TestCase):
             self.assertIn("Unable to read required data file", proc.stderr)
             self.assertIn("styles.csv", proc.stderr)
             self.assertNotIn("Traceback", proc.stderr)
+
+    def test_wrong_width_rows_fail_in_all_modes(self):
+        cases = (
+            ("ux-guidelines.csv", "focus ring", "--domain", "ux"),
+            ("stacks/react.csv", "component", "--stack", "react"),
+            ("styles.csv", "saas dashboard", "--design-system"),
+        )
+        for relative, *args in cases:
+            for delta in (-1, 1, None):
+                with self.subTest(file=relative, delta=delta), tempfile.TemporaryDirectory() as tmp:
+                    script = self.make_install(Path(tmp))
+                    catalog = script.parent.parent / "data" / relative
+                    with catalog.open(encoding="utf-8", newline="") as f:
+                        width = len(next(csv.reader(f)))
+                    with catalog.open("a", encoding="utf-8", newline="") as f:
+                        f.write("\n")
+                        # A whitespace-only line is a one-field record, not an empty cell.
+                        row = ["  "] if delta is None else ["value"] * (width + delta)
+                        csv.writer(f).writerow(row)
+
+                    for output in ([], ["--json"]):
+                        proc = self.run_search(script, *args, *output)
+                        self.assertEqual(proc.returncode, 1)
+                        self.assertIn(catalog.name, proc.stderr)
+                        self.assertIn(f"expected {width} fields", proc.stderr)
+                        self.assertNotIn("Traceback", proc.stderr)
+                        if output:
+                            self.assertIn(catalog.name, json.loads(proc.stdout)["error"])
+                        else:
+                            self.assertEqual(proc.stdout, "")
+
+    def test_empty_cells_and_quoted_commas_are_valid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = self.make_install(Path(tmp))
+            catalog = script.parent.parent / "data" / "ux-guidelines.csv"
+            with catalog.open(encoding="utf-8", newline="") as f:
+                header = next(csv.reader(f))
+            with catalog.open("a", encoding="utf-8", newline="") as f:
+                f.write("\n")
+                csv.DictWriter(f, fieldnames=header).writerow({"Issue": "Zephyr, Quokka"})
+            proc = self.run_search(script, "zephyr quokka", "--domain", "ux", "--json")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            result = json.loads(proc.stdout)["results"][0]
+            self.assertEqual(result["Issue"], "Zephyr, Quokka")
+            self.assertEqual(result["Description"], "")
 
     def test_valid_data_still_succeeds(self):
         with tempfile.TemporaryDirectory() as tmp:

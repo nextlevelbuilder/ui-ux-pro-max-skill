@@ -27,7 +27,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
-from core import search, DATA_DIR
+from core import search, DATA_DIR, read_catalog_rows
 from reasoning_contract import apply_decision_rules, parse_decision_rules
 
 # Force UTF-8 for stdout/stderr to handle emojis/box-drawing chars on Windows (cp1252 default)
@@ -540,9 +540,10 @@ def _read_csv_rows(filepath: Path) -> list:
         raise DataFileError(f"Required data file not found: {filepath}")
     try:
         with open(filepath, 'r', encoding='utf-8', newline='') as f:
-            rows = list(csv.DictReader(f))
+            rows = read_catalog_rows(f)
     except (OSError, UnicodeDecodeError, csv.Error) as exc:
-        raise DataFileError(f"Unable to read required data file: {filepath}") from exc
+        detail = f": {exc}" if isinstance(exc, csv.Error) else ""
+        raise DataFileError(f"Unable to read required data file: {filepath}{detail}") from exc
     if not rows:
         raise DataFileError(f"Required data file is empty: {filepath}")
     return rows
