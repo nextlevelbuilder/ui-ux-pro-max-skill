@@ -11,6 +11,7 @@ import argparse
 import html
 import json
 import os
+import re
 import sys
 import base64
 from pathlib import Path
@@ -408,7 +409,9 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
     html_content = "".join(html_parts)
 
     # Save HTML
-    output_path = output_path or images_dir / f"{brand_name.lower().replace(' ', '-')}-cip-presentation.html"
+    # On Windows ":" writes into a hidden NTFS stream; "/" and "?" fail the save.
+    slug = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", brand_name.lower().replace(" ", "-"))
+    output_path = output_path or images_dir / f"{slug}-cip-presentation.html"
     output_path = Path(output_path)
 
     with open(output_path, "w", encoding="utf-8") as f:

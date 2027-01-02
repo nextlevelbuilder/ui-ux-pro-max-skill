@@ -53,6 +53,7 @@ import binascii
 import ipaddress
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime
@@ -210,6 +211,12 @@ def enhance_prompt(base_prompt, style=None, industry=None, brand_name=None):
 
     combined = ", ".join(prompt_parts)
     return LOGO_PROMPT_TEMPLATE.format(prompt=combined)
+
+
+def _brand_slug(brand_name):
+    """Brand name as a filename part."""
+    # On Windows ":" writes into a hidden NTFS stream; "/" and "?" fail the save.
+    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", brand_name.lower().replace(" ", "_"))
 
 
 class _SafeRedirectHandler(HTTPRedirectHandler):
@@ -710,7 +717,7 @@ def generate_logo(
 
     if output_path is None:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")  # noqa: DTZ005
-        brand_slug = brand_name.lower().replace(" ", "_") if brand_name else "logo"
+        brand_slug = _brand_slug(brand_name) if brand_name else "logo"
         output_path = f"{brand_slug}_{timestamp}.png"
 
     if provider == "atlas":
@@ -841,7 +848,7 @@ def generate_batch(
             enhanced_prompt = f"{brand_context}, {enhanced_prompt}"
 
         # Generate filename
-        filename = f"{brand_name.lower().replace(' ', '_')}_{style_key}_{i + 1:02d}.png"
+        filename = f"{_brand_slug(brand_name)}_{style_key}_{i + 1:02d}.png"
         output_path = os.path.join(output_dir, filename)
 
         print(f"[{i + 1}/{count}] Generating {style_key} variant...")
@@ -974,7 +981,7 @@ def main():
     # Batch mode
     if args.batch:
         output_dir = (
-            args.output_dir or f"./{args.brand.lower().replace(' ', '_')}_logos"
+            args.output_dir or f"./{_brand_slug(args.brand)}_logos"
         )
         results = generate_batch(
             prompt=prompt,

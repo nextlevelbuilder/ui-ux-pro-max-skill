@@ -70,3 +70,16 @@ def test_folder_without_images_reports_an_error(tmp_path):
 
     assert "No PNG, JPEG or WebP images found" in result.stdout
     assert not output.exists()
+
+
+def test_default_output_name_drops_characters_windows_cannot_store(tmp_path):
+    (tmp_path / "demo-business-card-20260101_120000.png").write_bytes(b"png")
+
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--brand", "AC/DC: Why?", "--images", str(tmp_path)],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+    assert (tmp_path / "ac-dc--why--cip-presentation.html").is_file(), result.stdout + result.stderr
