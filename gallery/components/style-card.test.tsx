@@ -3,7 +3,7 @@ import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { hasTextSelectionIn, isNestedControlClick } from "../lib/nestedControl";
-import { previewColors } from "../lib/previewColors";
+import { isReadableOn, labelColorOn, previewColors } from "../lib/previewColors";
 import { InteractiveChecklist } from "./InteractiveChecklist";
 import { StyleCardTitle } from "./StyleCardTitle";
 import { StyleStatusBadge } from "./StyleStatusBadge";
@@ -161,6 +161,20 @@ test("preview controls keep the first two palette colors that can be seen", () =
   assert.deepEqual(previewColors(["#FFFFFF", "#F5F5F5"], true), {
     accentColor: "#FFFFFF",
     secondaryColor: "#F5F5F5",
+  });
+});
+
+test("contrast helpers normalize short and alpha hex colors and ignore invalid ones", () => {
+  assert.equal(isReadableOn("#fff", "#000"), true);
+  assert.equal(isReadableOn("#ffffff", "#000000ff"), true);
+  assert.equal(labelColorOn("#000"), "#ffffff");
+  assert.equal(labelColorOn("#00000080"), "#ffffff");
+  assert.equal(labelColorOn("#fff"), "#000000");
+  assert.equal(isReadableOn("#zzzzzz", "#000"), false);
+  assert.equal(labelColorOn("#not-a-color"), "#000000");
+  assert.deepEqual(previewColors(["#000", "#f00", "rgba(0,0,0,0.2)", "#zzzzzz"], false), {
+    accentColor: "#000000",
+    secondaryColor: "#FF0000",
   });
 });
 

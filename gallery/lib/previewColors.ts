@@ -1,12 +1,36 @@
 // A smaller difference than this in every RGB channel reads as the same color.
 const MIN_CHANNEL_DIFFERENCE = 30;
 
-function channels(hex: string): number[] {
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+// Accept #RGB, #RRGGBB and #RRGGBBAA (alpha ignored for contrast); return null
+// for anything else so invalid hex never turns into NaN channel comparisons.
+function channels(hex: string): number[] | null {
+  const match = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/.exec(
+    String(hex).trim(),
+  );
+  if (!match) return null;
+  let digits = match[1].slice(0, 6);
+  if (digits.length === 3) {
+    digits = digits
+      .split("")
+      .map((digit) => digit + digit)
+      .join("");
+  }
+  return [0, 2, 4].map((i) => parseInt(digits.slice(i, i + 2), 16));
+}
+
+function normalizeHex(hex: string): string | null {
+  const rgb = channels(hex);
+  if (!rgb) return null;
+  return (
+    "#" +
+    rgb.map((value) => value.toString(16).padStart(2, "0")).join("").toUpperCase()
+  );
 }
 
 function luminance(hex: string): number {
-  const [r, g, b] = channels(hex)
+  const rgb = channels(hex);
+  if (!rgb) return 0;
+  const [r, g, b] = rgb
     .map((v) => v / 255)
     .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -14,6 +38,7 @@ function luminance(hex: string): number {
 
 /** WCAG contrast at or above the 4.5:1 minimum for normal text. */
 export function isReadableOn(text: string, background: string): boolean {
+  if (!channels(text) || !channels(background)) return false;
   const [a, b] = [luminance(text), luminance(background)];
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5;
 }
@@ -37,14 +62,16 @@ export function previewColors(
   palette: string[],
   isDark: boolean
 ): { accentColor: string; secondaryColor: string } {
-  const screen = channels(previewBackground(isDark));
-  const visible = palette.filter(
-    (color) =>
-      color.startsWith("#") &&
-      channels(color).some(
-        (value, i) => Math.abs(value - screen[i]) >= MIN_CHANNEL_DIFFERENCE
-      )
-  );
+  const screen = channels(previewBackground(isDark))!;
+  const visible: string[] = [];
+  for (const entry of palette) {
+    const color = normalizeHex(entry);
+    if (!color) continue;
+    const rgb = channels(color)!;
+    if (rgb.some((value, i) => Math.abs(value - screen[i]) >= MIN_CHANNEL_DIFFERENCE)) {
+      visible.push(color);
+    }
+  }
   return {
     accentColor: visible[0] || (isDark ? "#6366f1" : "#3b82f6"),
     secondaryColor:
