@@ -233,6 +233,37 @@ class TestSearchDomains(unittest.TestCase):
         self.assertEqual(result["count"], 0)
         self.assertEqual(result["diagnostics"]["reason"], "unsupported-library")
 
+    def test_google_font_named_in_the_query_comes_first(self):
+        for query, family in (
+            ("Open Sans", "Open Sans"),
+            ("  open   sans font ", "Open Sans"),
+            ("Roboto", "Roboto"),
+            ("font Roboto", "Roboto"),
+            ("google fonts roboto", "Roboto"),
+            ("Roboto font family", "Roboto"),
+            ("Noto Sans", "Noto Sans"),
+            ("Playfair Display", "Playfair Display"),
+            ("anton", "Anton"),
+            ("RUBIK", "Rubik"),
+            ("Inter", "Inter"),
+            ("Cute Font", "Cute Font"),
+        ):
+            with self.subTest(query=query):
+                result = search(query, domain="google-fonts", max_results=1)
+                self.assertEqual([family], [row["Family"] for row in result["results"]])
+
+    def test_google_fonts_other_than_the_named_one_keep_their_ranking(self):
+        config = CSV_CONFIG["google-fonts"]
+        for query in ("Roboto", "roboto slab mono", "elegant serif font"):
+            with self.subTest(query=query):
+                ranked, _ = core._search_csv(
+                    core.DATA_DIR / config["file"], config["search_cols"],
+                    config["output_cols"], query, 20)
+                result = search(query, domain="google-fonts", max_results=20)
+                self.assertEqual(
+                    sorted((row["Family"] for row in ranked), key=lambda name: name != query),
+                    [row["Family"] for row in result["results"]])
+
     def test_every_configured_domain_file_exists_and_is_searchable(self):
         for domain, config in CSV_CONFIG.items():
             with self.subTest(domain=domain):
