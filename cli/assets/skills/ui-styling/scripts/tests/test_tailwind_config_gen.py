@@ -543,3 +543,49 @@ class TestGeneratedConfigIsValidJs:
             [node, "--check", str(path)], capture_output=True, text=True
         )
         assert result.returncode == 0, result.stderr
+
+
+class TestNamedSpecValidation:
+    """CLI theme specs must have non-empty names and values."""
+
+    SCRIPT = Path(__file__).parent.parent / "tailwind_config_gen.py"
+
+    @pytest.mark.parametrize("flag, spec", [
+        ("--fonts", "sans:"),
+        ("--fonts", ":Inter"),
+        ("--fonts", "sans: , ' '"),
+        ("--colors", "brand:"),
+        ("--colors", ":#3b82f6"),
+        ("--spacing", "navbar:"),
+        ("--spacing", ":4rem"),
+        ("--breakpoints", "3xl:"),
+        ("--breakpoints", ":1920px"),
+    ])
+    def test_empty_name_or_value_is_rejected(self, flag, spec, tmp_path):
+        result = subprocess.run(
+            [sys.executable, str(self.SCRIPT), flag, spec, "--validate-only"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode != 0
+        assert "Invalid" in result.stderr
+        assert "Generated config" not in result.stdout
+
+    def test_font_list_drops_empty_entries_but_keeps_valid_families(self):
+        result = subprocess.run(
+            [sys.executable, str(self.SCRIPT), "--fonts", "sans: Inter, , system-ui", "--validate-only"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        assert '"Inter"' in result.stdout
+        assert '"system-ui"' in result.stdout
+        assert '""' not in result.stdout
+
+    def test_write_config_reports_invalid_plugin_instead_of_raising(self, tmp_path):
+        generator = TailwindConfigGenerator(output_path=tmp_path / "tailwind.config.ts")
+        generator.config["plugins"] = ["bad'); process.exit(1); //"]
+        success, message = generator.write_config()
+        assert success is False
+        assert "Invalid plugin name" in message
