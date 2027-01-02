@@ -41,6 +41,7 @@ Persistence (Master + Overrides pattern):
 import argparse
 import json as json_module
 import os
+import re
 import sys
 import io
 
@@ -71,6 +72,18 @@ def exit_with_error(error, json_payload=None):
         print(json_module.dumps(json_payload, indent=2, ensure_ascii=False))
     print(f"Error: {error}", file=sys.stderr)
     sys.exit(1)
+
+
+def _markdown_example(value):
+    """Keep markup literal, including examples containing backticks."""
+    longest = max((len(run) for run in re.findall(r"`+", value)), default=0)
+    if "\n" in value:
+        fence = "`" * max(3, longest + 1)
+        # Indent the fenced block under the result's list item.
+        return "\n  " + "\n  ".join([fence, *value.splitlines(), fence])
+    delimiter = "`" * (longest + 1)
+    padding = " " if value.startswith("`") or value.endswith("`") else ""
+    return f"{delimiter}{padding}{value}{padding}{delimiter}"
 
 
 def format_output(result, full=False):
@@ -119,7 +132,10 @@ def format_output(result, full=False):
             value_str = str(value)
             if not full and key not in UNTRUNCATED_COLS and len(value_str) > TRUNCATE_AT:
                 value_str = value_str[:TRUNCATE_AT] + "..."
-            output.append(f"- **{key}:** {value_str}")
+            if value_str and key in {"Code Good", "Code Bad", "Code Example Good", "Code Example Bad"}:
+                value_str = _markdown_example(value_str)
+            separator = "" if value_str.startswith("\n") else " "
+            output.append(f"- **{key}:**{separator}{value_str}")
         output.append("")
 
     return "\n".join(output)
