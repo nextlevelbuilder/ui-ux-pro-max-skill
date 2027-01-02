@@ -167,15 +167,27 @@ function readImageSize(filepath, extension) {
   if (extension === "gif" && buf.length >= 10 && ascii(0, 3) === "GIF") {
     return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
   }
-  if ((extension === "jpg" || extension === "jpeg") && buf[0] === 0xff && buf[1] === 0xd8) {
+  if ((extension === "jpg" || extension === "jpeg") && buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xd8) {
     let i = 2;
-    while (i + 9 <= buf.length && buf[i] === 0xff) {
-      const marker = buf[i + 1];
+    while (i < buf.length) {
+      if (buf[i] !== 0xff) return null;
+      // ITU-T T.81 B.1.1.2 allows any number of 0xFF fill bytes before a marker.
+      while (i < buf.length && buf[i] === 0xff) i++;
+      if (i >= buf.length) return null;
+      const marker = buf[i++];
+      // Stop at stuffed byte (0x00), EOI (0xD9), or SOS (0xDA, entropy scan starts).
+      if (marker === 0x00 || marker === 0xd9 || marker === 0xda) return null;
+      // Standalone markers (0x01 TEM, 0xD0-0xD8 RST0-RST7/SOI) carry no length field.
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue;
+      if (i + 2 > buf.length) return null;
+      const segLen = buf.readUInt16BE(i);
+      if (segLen < 2 || i + segLen > buf.length) return null;
       // SOF0-SOF15 carry the frame size; C4 (DHT), C8 (JPG) and CC (DAC) do not.
       if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
-        return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+        if (segLen < 7) return null;
+        return { width: buf.readUInt16BE(i + 5), height: buf.readUInt16BE(i + 3) };
       }
-      i += 2 + buf.readUInt16BE(i + 2);
+      i += segLen;
     }
     return null;
   }

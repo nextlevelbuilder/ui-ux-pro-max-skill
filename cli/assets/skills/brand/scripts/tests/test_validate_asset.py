@@ -101,6 +101,56 @@ def test_unknown_type_uses_default_minimum_and_unreadable_header_warns(tmp_path)
     assert "Could not read image dimensions from the .jpg header" in result["warnings"]
 
 
+def _jpeg_with_fill_and_standalone_markers(width, height, *, prefix=b"", sof_marker=0xC0):
+    app0 = b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    sof = bytes([0xFF, sof_marker]) + struct.pack(">HBHHB", 11, 8, height, width, 1) + b"\x01\x11\x00"
+    return b"\xff\xd8" + app0 + prefix + sof + b"\xff\xd9"
+
+
+@pytest.mark.parametrize(
+    "prefix,sof_marker",
+    [
+        # ITU-T T.81 B.1.1.2 allows 0xFF fill bytes before any marker.
+        (b"\xff\xff", 0xC0),
+        # Standalone markers (TEM 0x01, RST0 0xD0) carry no 2-byte length field.
+        (b"\xff\x01\xff\xd0", 0xC2),
+        # DHT (0xC4) precedes progressive SOF2 (0xC2) with a fill byte in between.
+        (b"\xff\xc4" + struct.pack(">H", 4) + b"\x00\x00\xff", 0xC2),
+    ],
+)
+def test_jpeg_fill_bytes_and_standalone_markers_reject_undersized_banner(tmp_path, prefix, sof_marker):
+    small = tmp_path / "banner_launch_hero_20251209.jpg"
+    small.write_bytes(_jpeg_with_fill_and_standalone_markers(300, 200, prefix=prefix, sof_marker=sof_marker))
+    code, result = _validate(small)
+    assert result["checks"]["dimensions"]["dimensions"] == {"width": 300, "height": 200}
+    assert "Dimensions 300x200 are below the banner minimum of 600x300" in result["issues"]
+    assert code == 1
+
+    large = tmp_path / "banner_launch_hero_20251210.jpg"
+    large.write_bytes(_jpeg_with_fill_and_standalone_markers(1200, 628, prefix=prefix, sof_marker=sof_marker))
+    _, result = _validate(large)
+    assert result["checks"]["dimensions"]["dimensions"] == {"width": 1200, "height": 628}
+    assert not any(issue.startswith("Dimensions") for issue in result["issues"])
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b"\xff\xd8\xff\xe0\x00\x00\xff\xc0" + struct.pack(">HBHHB", 11, 8, 200, 300, 1) + b"\x01\x11\x00",
+        b"\xff\xd8\xff\xe0\x00\x01\xff\xd9",
+        b"\xff\xd8\xff\xc0\x00\x05\x08\x00\xc8",
+        b"\xff\xd8\xff\xda\x00\x02\xff\xc0" + struct.pack(">HBHHB", 11, 8, 200, 300, 1) + b"\x01\x11\x00",
+        b"\xff\xd8\xff\xff",
+    ],
+)
+def test_malformed_jpeg_segments_warn_without_crashing(tmp_path, payload):
+    asset = tmp_path / "banner_launch_hero_20251209.jpg"
+    asset.write_bytes(payload)
+    _, result = _validate(asset)
+    assert result["checks"]["dimensions"]["dimensions"] is None
+    assert "Could not read image dimensions from the .jpg header" in result["warnings"]
+
+
 @pytest.mark.parametrize("separator", ["/", "\\"])
 def test_manifest_entry_matches_regardless_of_path_separator(tmp_path, separator):
     # The documented manifest lists paths with "/", but path.relative() returns
