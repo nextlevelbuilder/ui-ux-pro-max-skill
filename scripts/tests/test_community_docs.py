@@ -62,3 +62,11 @@ class CommunityDocsTest(unittest.TestCase):
         self.assertLess(quickstart.index(STACK_CD), quickstart.index("./scripts/setup.sh"))
         self.assertNotIn("YMungerDev/claude-website-design-stack", quickstart)
         self.assertTrue((REPO / "stack" / "scripts" / "setup.sh").is_file())
+
+class ForkIntegrityTest(unittest.TestCase):
+    def test_installation_links_to_fork_checks(self):
+        installation = section_until_next_heading(read_repo_text("README.md"), "Installation")
+        self.assertIn("SECURITY.md#checking-a-fork", installation)
+        checks = section_until_next_heading(read_repo_text("SECURITY.md"), "Checking a fork")
+        self.assertIn("SHA", checks)
+        self.assertIn("nextlevelbuilder/ui-ux-pro-max-skill", checks)

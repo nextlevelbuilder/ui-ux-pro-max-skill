@@ -9,6 +9,12 @@ Only the latest released version of `ui-ux-pro-max-cli` and the latest `main` br
 | Latest release | ✅ |
 | Older releases | ❌ |
 
+## Checking a fork
+
+Before opening a fork in an editor or running its scripts, compare its full commit SHA with the corresponding commit on `nextlevelbuilder/ui-ux-pro-max-skill`. A copied commit can retain the original author, date and message while changing files.
+
+If the SHA differs, review the changes on GitHub first. Look for automatic tasks in `.vscode/tasks.json`, unexpected commands in `cli/package.json` and code hidden after whitespace in `gallery/postcss.config.js`. If you cannot verify the changes, use the upstream repository.
+
 ## Reporting a Vulnerability
 
 Please **do not** open a public GitHub issue for security vulnerabilities.

@@ -258,6 +258,8 @@ Many users ask about the differences between the open-source and premium version
 
 ## Installation
 
+Before opening or building a fork, [check its commit against upstream](SECURITY.md#checking-a-fork).
+
 ### Using Claude Marketplace (Claude Code)
 
 Install directly in Claude Code with two commands:
