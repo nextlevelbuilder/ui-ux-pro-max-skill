@@ -39,6 +39,13 @@ CSV_CONFIG = {
 
 
 # ============ BM25 IMPLEMENTATION ============
+# Two-letter fillers only: longer ones such as "for" have always been searched here.
+_STOPWORDS = {
+    "to", "in", "on", "at", "is", "of", "by", "or", "an", "if", "no", "so",
+    "do", "be", "we", "it", "as", "up",
+}
+
+
 class BM25:
     """BM25 ranking algorithm for text search"""
 
@@ -53,9 +60,9 @@ class BM25:
         self.N = 0
 
     def tokenize(self, text):
-        """Lowercase, split, remove punctuation, filter short words"""
+        """Lowercase, split, remove punctuation, filter stopwords"""
         text = re.sub(r'[^\w\s]', ' ', str(text).lower())
-        return [w for w in text.split() if len(w) > 2]
+        return [w for w in text.split() if len(w) >= 2 and w not in _STOPWORDS]
 
     def fit(self, documents):
         """Build BM25 index from documents"""
@@ -76,9 +83,16 @@ class BM25:
         for word, freq in self.doc_freqs.items():
             self.idf[word] = log((self.N - freq + 0.5) / (freq + 0.5) + 1)
 
+    def _query_word(self, word):
+        """Reduce a plural in the query to its singular if more rows have the singular"""
+        if not word.endswith("s") or word == "news":  # "news" is not the plural of "new"
+            return word
+        singular = word[:-3] + "y" if word.endswith("ies") else word[:-1]
+        return singular if self.doc_freqs.get(singular, 0) > self.doc_freqs.get(word, 0) else word
+
     def score(self, query):
         """Score all documents against query"""
-        query_tokens = self.tokenize(query)
+        query_tokens = [self._query_word(word) for word in self.tokenize(query)]
         scores = []
 
         for idx, doc in enumerate(self.corpus):
