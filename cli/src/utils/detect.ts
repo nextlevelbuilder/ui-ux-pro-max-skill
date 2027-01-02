@@ -80,7 +80,13 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (existsSync(join(cwd, '.factory'))) {
     detected.push('droid');
   }
-  if (existsSync(join(cwd, '.kilocode'))) {
+  // Kilo Code now uses `.kilo` in projects and ~/.config/kilo for personal
+  // settings. It still reads the older `.kilocode`, where the skill is installed.
+  if (
+    existsSync(join(cwd, '.kilo')) ||
+    existsSync(join(cwd, '.config', 'kilo')) ||
+    existsSync(join(cwd, '.kilocode'))
+  ) {
     detected.push('kilocode');
   }
   if (existsSync(join(cwd, '.warp'))) {

@@ -21,6 +21,22 @@ test('openclaw has a platform description', async () => {
   expect(getAITypeDescription('openclaw')).toBe('OpenClaw (.agents/skills/)');
 });
 
+for (const folder of ['.kilo', '.config/kilo', '.kilocode']) {
+  test(`a sole ${folder} directory detects and suggests kilocode`, async () => {
+    const scratch = await mkdtemp(join(tmpdir(), 'uipro-detect-kilocode-'));
+    await mkdir(join(scratch, folder), { recursive: true });
+
+    expect(detectAIType(scratch)).toEqual({ detected: ['kilocode'], suggested: 'kilocode' });
+  });
+}
+
+test('a .config directory without kilo detects nothing', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'uipro-detect-config-'));
+  await mkdir(join(scratch, '.config'));
+
+  expect(detectAIType(scratch)).toEqual({ detected: [], suggested: null });
+});
+
 test('a sole .autoclaw directory detects and suggests autoclaw', async () => {
   const scratch = await mkdtemp(join(tmpdir(), 'uipro-detect-autoclaw-'));
   await mkdir(join(scratch, '.autoclaw'));
