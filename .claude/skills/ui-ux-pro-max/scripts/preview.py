@@ -93,7 +93,11 @@ def _wcag_level(ratio) -> str:
 def _format_ratio(ratio) -> str:
     if ratio is None:
         return ""
-    return f"{ratio:.2f}:1"
+    rounded = f"{ratio:.2f}"
+    # Keep the displayed ratio consistent with the badge at AA and AAA cutoffs.
+    if _wcag_level(float(rounded)) != _wcag_level(ratio):
+        return f"<{rounded}:1"
+    return f"{rounded}:1"
 
 
 def _is_dark(design_system: dict) -> bool:

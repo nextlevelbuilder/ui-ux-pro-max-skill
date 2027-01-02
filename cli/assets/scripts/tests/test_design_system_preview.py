@@ -28,7 +28,7 @@ from design_system import (  # noqa: E402
     _palette_is_dark,
     generate_design_system,
 )
-from preview import format_preview_html, write_preview_html  # noqa: E402
+from preview import _format_ratio, format_preview_html, write_preview_html  # noqa: E402
 
 SEARCH = SCRIPTS_DIR / "search.py"
 HOSTILE_NAME = '<script>alert(1)</script>'
@@ -148,6 +148,19 @@ class TestPreviewEscaping(unittest.TestCase):
 
 
 class TestPreviewContrast(unittest.TestCase):
+    def test_display_does_not_round_up_to_a_higher_contrast_level(self):
+        for threshold in (4.5, 7.0):
+            with self.subTest(threshold=threshold):
+                self.assertEqual(_format_ratio(threshold - 0.001), f"<{threshold:.2f}:1")
+                self.assertEqual(_format_ratio(threshold), f"{threshold:.2f}:1")
+                self.assertEqual(_format_ratio(threshold + 0.001), f"{threshold:.2f}:1")
+
+    def test_near_aaa_swatch_displays_the_bound_as_text(self):
+        ds = generate_design_system("biohacking", "Example")["design_system"]
+        ds["colors"].update(secondary="#4D94FF", on_secondary="#000000")
+        html = format_preview_html(ds)
+        self.assertIn("&lt;7.00:1", html)
+
     def test_printed_ratios_match_generator(self):
         ds = generate_design_system("fintech dashboard", "Ledger")["design_system"]
         html = format_preview_html(ds)
