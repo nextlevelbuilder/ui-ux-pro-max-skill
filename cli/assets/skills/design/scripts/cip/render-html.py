@@ -11,6 +11,7 @@ import argparse
 import html
 import json
 import os
+import re
 import sys
 import base64
 from pathlib import Path
@@ -27,6 +28,22 @@ for _stream in (sys.stdout, sys.stderr):
     _encoding = getattr(_stream, "encoding", None)
     if _encoding and _encoding.lower().replace("-", "") != "utf8" and hasattr(_stream, "reconfigure"):
         _stream.reconfigure(encoding="utf-8", errors=_stream.errors)
+
+_UNSAFE_FILENAME_CHARS = re.compile(r'[\x00-\x1f<>:"/\\|?*]+')
+
+
+def safe_brand_slug(value, fallback="brand"):
+    """Turn a brand name into a single safe filename component.
+
+    Path separators, traversal dots, control characters and characters reserved
+    by Windows/macOS are collapsed into hyphens so a brand name cannot steer the
+    default output path outside the mockups directory.
+    """
+    text = _UNSAFE_FILENAME_CHARS.sub("-", str(value or "").strip().lower())
+    text = re.sub(r"\s+", "-", text)
+    text = re.sub(r"-+", "-", text)
+    return text.strip("- .") or fallback
+
 
 # Mockup file types and their MIME types. generate.py saves each mockup with the
 # extension of the type Gemini returns, and the Pro model returns JPEG.
@@ -408,7 +425,7 @@ def generate_html(brand_name, industry, images_dir, output_path=None, style=None
     html_content = "".join(html_parts)
 
     # Save HTML
-    output_path = output_path or images_dir / f"{brand_name.lower().replace(' ', '-')}-cip-presentation.html"
+    output_path = output_path or images_dir / f"{safe_brand_slug(brand_name)}-cip-presentation.html"
     output_path = Path(output_path)
 
     with open(output_path, "w", encoding="utf-8") as f:
