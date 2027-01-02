@@ -282,6 +282,10 @@ def generate_icon(prompt, style=None, category=None, name=None,
     print()
 
     try:
+        # Before the request: an icon that cannot be saved is still billed.
+        if output_path is not None:
+            Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+
         response = client.models.generate_content(
             model=MODEL,
             contents=full_prompt,

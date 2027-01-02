@@ -555,6 +555,38 @@ class GeminiModelIdTests(unittest.TestCase):
         self.assertEqual(module.GEMINI_PRO, "pro-next")
 
 
+class OutputFolderTests(unittest.TestCase):
+    def setUp(self):
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        self.dir = Path(temp_dir.name)
+
+    def _generate(self, output_path):
+        client = Mock()
+        client.models.generate_content.return_value = _image_response("image/png", PNG)
+        with patch.dict(sys.modules, _fake_genai(client)), patch.object(
+            logo_generate, "GEMINI_API_KEY", "test-key"
+        ), patch("sys.stdout", new_callable=io.StringIO):
+            saved_path = logo_generate.generate_logo("test mark", output_path=str(output_path))
+        return saved_path, client.models.generate_content
+
+    def test_missing_folder_is_created(self):
+        output_path = self.dir / "assets" / "logos" / "logo.png"
+
+        saved_path, _ = self._generate(output_path)
+
+        self.assertEqual(saved_path, str(output_path))
+        self.assertEqual(output_path.read_bytes(), PNG)
+
+    def test_no_request_is_sent_when_the_folder_cannot_be_created(self):
+        (self.dir / "logos").write_bytes(b"a file, not a folder")
+
+        saved_path, request = self._generate(self.dir / "logos" / "logo.png")
+
+        self.assertIsNone(saved_path)
+        request.assert_not_called()
+
+
 class ExitStatusTests(unittest.TestCase):
     def setUp(self):
         temp_dir = tempfile.TemporaryDirectory()
