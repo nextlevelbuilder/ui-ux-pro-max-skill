@@ -163,6 +163,9 @@ def format_preview_html(design_system: dict) -> str:
     on_destructive = _css_color(colors.get("on_destructive")) or "#FFFFFF"
     muted = _css_color(colors.get("muted"), card) or card
     muted_fg = _css_color(colors.get("muted_foreground"), foreground) or foreground
+    # Only the AA badge actually sits on the muted surface.
+    header_text = muted_fg if (_contrast_ratio(muted_fg, background) or 0) >= 4.5 else foreground
+    card_text = muted_fg if (_contrast_ratio(muted_fg, card) or 0) >= 4.5 else card_fg
     border = _css_color(colors.get("border"), foreground) or foreground
     ring = _css_color(colors.get("ring"), primary) or primary
     secondary_text = _css_color(_button_outline_text_color(colors), foreground) or foreground
@@ -270,7 +273,7 @@ def format_preview_html(design_system: dict) -> str:
       text-transform: {eyebrow_transform};
       letter-spacing: {eyebrow_spacing};
       font-size: 0.75rem;
-      color: {muted_fg};
+      color: {header_text};
     }}
     h1, h2, h3, .specimen-heading {{
       font-family: var(--font-heading);
@@ -314,7 +317,7 @@ def format_preview_html(design_system: dict) -> str:
     }}
     .swatch-meta p {{ margin: 0; font-size: 0.9rem; }}
     .swatch-role {{ font-weight: 600; }}
-    .swatch-contrast {{ color: {muted_fg}; }}
+    .swatch-contrast {{ color: {card_text}; }}
     code {{ font-size: 0.85em; }}
     .badge {{
       display: inline-block;
@@ -369,7 +372,7 @@ def format_preview_html(design_system: dict) -> str:
     }}
     .state-label {{
       font-size: 0.8rem;
-      color: {muted_fg};
+      color: {card_text};
       margin: 0.25rem 0 0;
     }}
     .preview-card {{
@@ -395,7 +398,7 @@ def format_preview_html(design_system: dict) -> str:
     input[aria-invalid="true"] {{
       border-color: {destructive};
     }}
-    .help {{ margin: 0; color: {muted_fg}; font-size: 0.9rem; }}
+    .help {{ margin: 0; color: {card_text}; font-size: 0.9rem; }}
     .error {{
       margin: 0;
       color: {on_destructive};
@@ -405,7 +408,7 @@ def format_preview_html(design_system: dict) -> str:
       padding: 0.4rem 0.6rem;
       border-radius: 6px;
     }}
-    .notes {{ color: {muted_fg}; }}
+    .notes {{ color: {card_text}; }}
     @media (prefers-reduced-motion: reduce) {{
       *, *::before, *::after {{
         animation: none !important;
