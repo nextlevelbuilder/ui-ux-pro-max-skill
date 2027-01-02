@@ -10,6 +10,7 @@ the expected base colors. It is pytest-based so the existing pytest CI runs it.
 """
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -69,6 +70,30 @@ def test_sync_parses_bundled_starter_template(tmp_path):
     assert "Regenerated" in result.stdout, result.stdout
     css = tmp_path / "assets" / "design-tokens.css"
     assert css.exists() and css.stat().st_size > 0
+
+
+@pytest.mark.parametrize("hex_format", ["`{}`", "**{}**", "**`{}`**"])
+def test_sync_reads_formatted_hex_colors(tmp_path, hex_format):
+    """Hex colors in backticks or bold were not found, so nothing was synced."""
+    guidelines = re.sub(
+        r"#[0-9A-F]{6}\b",
+        lambda match: hex_format.format(match.group()),
+        BRAND_STARTER.read_text(encoding="utf-8"),
+    ).replace("| Primary Color |", "| **Primary Color** |")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "brand-guidelines.md").write_text(guidelines, encoding="utf-8")
+
+    result = _run(tmp_path)
+
+    assert result.returncode == 0, result.stderr + result.stdout
+    tokens = json.loads(
+        (tmp_path / "assets" / "design-tokens.json").read_text(encoding="utf-8")
+    )
+    primitive = tokens["primitive"]["color"]
+    assert primitive["primary"]["500"]["$value"] == "#2563EB"
+    assert primitive["primary"]["600"]["$value"] == "#1D4ED8"
+    assert primitive["secondary"]["500"]["$value"] == "#8B5CF6"
+    assert primitive["accent"]["500"]["$value"] == "#10B981"
 
 
 def test_dark_base_color_does_not_collapse_shades_to_black(tmp_path):
