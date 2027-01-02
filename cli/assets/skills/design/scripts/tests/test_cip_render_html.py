@@ -9,9 +9,9 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parent.parent / "cip" / "render-html.py"
 
 
-def _render(images, output):
+def _render(images, output, brand="Demo"):
     return subprocess.run(
-        [sys.executable, str(SCRIPT), "--brand", "Demo", "--images", str(images), "--output", str(output)],
+        [sys.executable, str(SCRIPT), "--brand", brand, "--images", str(images), "--output", str(output)],
         capture_output=True,
         encoding="utf-8",
         errors="replace",
@@ -70,3 +70,49 @@ def test_folder_without_images_reports_an_error(tmp_path):
 
     assert "No PNG, JPEG or WebP images found" in result.stdout
     assert not output.exists()
+
+
+def _titles(tmp_path, brand, *names):
+    for name in names:
+        (tmp_path / f"{name}.png").write_bytes(b"png")
+    output = tmp_path / "out.html"
+
+    result = _render(tmp_path, output, brand)
+
+    assert output.exists(), result.stdout + result.stderr
+    return [title for _, _, title in _shown(output)]
+
+
+def test_deliverable_name_is_matched_as_whole_words(tmp_path):
+    # "access card" holds "car" and "canvas" holds "van", but neither is a vehicle.
+    titles = _titles(
+        tmp_path,
+        "Demo",
+        "demo-access-card-20260101_120000",
+        "demo-canvas-bag-20260101_120010",
+        "demo-car-sedan-20260101_120020",
+        "demo-van-20260101_120030",
+    )
+
+    assert titles[0].startswith("Demo Access Card")
+    assert titles[1].startswith("Demo Canvas Bag")
+    assert titles[2:] == ["Car Branding", "Van Branding"]
+
+
+def test_brand_name_is_not_taken_for_a_deliverable(tmp_path):
+    titles = _titles(
+        tmp_path,
+        "Van Gogh",
+        "van-gogh-mug-cup-20260101_120000",
+        "van-gogh-t-shirt-20260101_120010",
+        "van-gogh-van-20260101_120020",
+    )
+
+    assert titles[0].startswith("Van Gogh Mug Cup")
+    assert titles[1:] == ["T-Shirt", "Van Branding"]
+
+
+def test_numbered_plural_and_underscored_names_still_match(tmp_path):
+    titles = _titles(tmp_path, "Demo", "business_cards", "envelope2", "polo_shirt_01")
+
+    assert titles == ["Business Card", "Envelope", "Polo Shirt"]
