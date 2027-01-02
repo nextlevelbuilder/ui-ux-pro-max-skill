@@ -148,6 +148,16 @@ def get_context(content: str, pos: int, chars: int = 100) -> str:
     return content[start:end]
 
 
+def get_declaration(content: str, pos: int) -> str:
+    """Get the CSS declaration (property: value) around a match position."""
+    # Blank out comments, strings and unquoted urls: a ; in there ends nothing
+    masked = re.sub(
+        r"""/\*.*?\*/|"[^"\n]*"|'[^'\n]*'|url\([^"')]*\)""",
+        lambda match: ' ' * len(match.group()), content, flags=re.DOTALL)
+    start = max(masked.rfind(char, 0, pos) for char in ';{}') + 1
+    return content[start:pos + len(re.split(r'[;}]', masked[pos:], maxsplit=1)[0])]
+
+
 class _StyleParser(HTMLParser):
     """Keep each style attribute and style block in its own validation context."""
 
@@ -190,8 +200,8 @@ def _check_section(content: str, location: str, result: ValidationResult, verbos
             if description == 'hardcoded font' and is_inside_block(content, match_pos, '@font-face', '}'):
                 continue
 
-            # Skip if in allowed exception context (external URLs)
-            if is_allowed_exception(context):
+            # Skip if the same declaration has an allowed external URL
+            if is_allowed_exception(get_declaration(content, match_pos)):
                 if verbose:
                     result.add_warning(f"Allowed external: {match_text}")
                 continue
