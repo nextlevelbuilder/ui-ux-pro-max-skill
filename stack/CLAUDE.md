@@ -12,7 +12,7 @@ layer (what to build), a *taste* layer (making it distinctive), and a *feedback*
    system. Run the generator, then pull specifics per surface:
    ```bash
    python3 <skill>/scripts/search.py "<product> <industry> <keywords>" --design-system -p "Project"
-   python3 <skill>/scripts/search.py "<query>" --domain style|color|typography|ux|landing|web-vitals
+   python3 <skill>/scripts/search.py "<query>" --domain style|color|typography|ux|landing
    ```
    Use it for: product-type patterns, color tokens, font pairings, UX anti-patterns,
    landing structure, and Core Web Vitals budgets. Treat its output as the source of truth
@@ -50,7 +50,7 @@ layer (what to build), a *taste* layer (making it distinctive), and a *feedback*
 - **Accessible:** visible `:focus-visible` on every interactive element; WCAG AA contrast
   (4.5:1 text, 3:1 large text / UI); semantic landmarks; labelled controls; `prefers-reduced-motion` respected.
 - **Performant:** stable layout (no CLS from unsized media/fonts), lazy-load below-fold
-  images, `font-display: swap`, avoid render-blocking. Check against the `web-vitals` domain.
+  images, `font-display: swap`, avoid render-blocking. Check the `ux` domain's Performance rules.
 - **Intentional copy:** active voice, sentence case, name things by what users recognize.
 
 ## What's wired in this repo
