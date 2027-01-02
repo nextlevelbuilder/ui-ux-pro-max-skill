@@ -134,12 +134,14 @@ If Master already exists, a new page file is created without changing Master. Ex
 ```bash
 python3 {{SCRIPT_PATH}} "<query>" --design-system --tokens dtcg
 python3 {{SCRIPT_PATH}} "<query>" --design-system --tokens css
+python3 {{SCRIPT_PATH}} "<query>" --design-system --tokens tailwind
 ```
 
 - `dtcg` prints W3C Design Tokens Community Group JSON (`$value` / `$type`, `color`, `font`, and a `semantic` layer such as `color.primary`, `color.on-primary`, `color.background`, `font.heading`).
 - `css` prints `:root` custom properties using the same names `../design-system/scripts/generate-tokens.cjs` emits (`--color-primary`, `--font-heading`, …).
+- `tailwind` prints a Tailwind CSS v4 `@theme` with the same names, so `bg-primary`, `text-on-primary` and `font-heading` work after one `@import`. Spacing tokens stay in `:root` (`p-(--space-md)`), because spacing names in `@theme` also change sizes such as `max-w-md`.
 - Dark-mode results emit the resolved dark values and record the mode in `$description`.
-- With `--persist`, also write `tokens.json` next to `MASTER.md` (and `tokens.css` when `--tokens css`). Existing files follow the same `--force` / skip-if-exists rules. Token files are master-level only; `--page` overrides do not emit page-specific tokens.
+- With `--persist`, also write `tokens.json` next to `MASTER.md` (and `tokens.css` when `--tokens css`, `theme.css` when `--tokens tailwind`). Existing files follow the same `--force` / skip-if-exists rules. Token files are master-level only; `--page` overrides do not emit page-specific tokens.
 
 ```bash
 python3 {{SCRIPT_PATH}} "<query>" --design-system --persist --tokens dtcg -p "Project Name" --output-dir "<project-root>"
@@ -308,6 +310,7 @@ python3 {{SCRIPT_PATH}} "fintech crypto" --design-system -f markdown
 # Design tokens (requires --design-system)
 python3 {{SCRIPT_PATH}} "fintech crypto" --design-system --tokens dtcg
 python3 {{SCRIPT_PATH}} "fintech crypto" --design-system --tokens css
+python3 {{SCRIPT_PATH}} "fintech crypto" --design-system --tokens tailwind
 ```
 
 ---

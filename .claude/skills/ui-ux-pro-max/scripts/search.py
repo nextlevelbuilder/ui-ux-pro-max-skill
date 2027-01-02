@@ -4,7 +4,7 @@
 UI/UX Pro Max Search - BM25 search engine for UI/UX style guides
 Usage: python search.py "<query>" [--domain <domain>] [--stack <stack>] [--max-results 3]
        python search.py "<query>" --design-system [-p "Project Name"]
-       python search.py "<query>" --design-system --tokens dtcg|css
+       python search.py "<query>" --design-system --tokens dtcg|css|tailwind
        python search.py "<query>" --design-system --persist [-p "Project Name"] --output-dir "<project-root>" [--page "dashboard"]
        python search.py "<query>" --design-system --persist --preview [-p "Project Name"] --output-dir "<project-root>"
        python search.py "<query>" --design-system --variance 8 --motion 9 --density 7
@@ -21,6 +21,7 @@ Design dials (1-10, only with --design-system):
 Token export (only with --design-system):
   --tokens dtcg  Print W3C Design Tokens JSON (color, font, semantic layers)
   --tokens css   Print :root CSS variables using the same names generate-tokens.cjs emits
+  --tokens tailwind  Print a Tailwind CSS v4 @theme with the same names
 
 Persistence (Master + Overrides pattern):
   --persist      Save design system to design-system/<project-slug>/MASTER.md
@@ -30,7 +31,8 @@ Persistence (Master + Overrides pattern):
                  Token files are master-level only; --page does not emit page-specific tokens
   --force        Overwrite an existing MASTER.md (without this, persistence is skipped
                  if MASTER.md already exists, so prior design decisions aren't lost)
-                 With --tokens, also writes tokens.json (and tokens.css when --tokens css)
+                 With --tokens, also writes tokens.json (and tokens.css when --tokens css,
+                 theme.css when --tokens tailwind)
   --preview      Write preview.html for the generated system (requires --design-system).
                  With --persist, the file is written next to MASTER.md. Without --persist,
                  it is written to --output-dir or to a temp file whose path is printed.
@@ -204,8 +206,8 @@ if __name__ == "__main__":
     parser.add_argument("--direction", choices=["ltr", "rtl"], help="Set the preview text direction (requires --design-system)")
     parser.add_argument("--ui-direction", choices=["ltr", "rtl"],
                         help="Set the preview UI chrome direction independently from mixed-script titles (requires --design-system)")
-    parser.add_argument("--tokens", choices=["dtcg", "css"], default=None,
-                        help="Export design tokens as W3C DTCG JSON or CSS variables (requires --design-system)")
+    parser.add_argument("--tokens", choices=["dtcg", "css", "tailwind"], default=None,
+                        help="Export design tokens as W3C DTCG JSON, CSS variables or a Tailwind CSS v4 @theme (requires --design-system)")
     # Design dials (1-10), only applied with --design-system
     parser.add_argument("--variance", type=int, choices=range(1, 11), metavar="1-10", help="DESIGN_VARIANCE dial: 1=centered/minimal, 10=bold/asymmetric (only with --design-system)")
     parser.add_argument("--motion", type=int, choices=range(1, 11), metavar="1-10", help="MOTION_INTENSITY dial: 1=subtle, 10=complex; pulls a matching GSAP snippet from motion.csv (only with --design-system)")

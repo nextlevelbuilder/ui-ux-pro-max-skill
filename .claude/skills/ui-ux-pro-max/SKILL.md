@@ -120,12 +120,14 @@ Read an existing `MASTER.md` before deciding whether `--force` is justified. Nev
 ```bash
 python scripts/search.py "<query>" --design-system --tokens dtcg
 python scripts/search.py "<query>" --design-system --tokens css
+python scripts/search.py "<query>" --design-system --tokens tailwind
 ```
 
 - `dtcg` prints W3C Design Tokens Community Group JSON (`$value` / `$type`, `color`, `font`, and a `semantic` layer such as `color.primary`, `color.on-primary`, `color.background`, `font.heading`).
 - `css` prints `:root` custom properties using the same names as the bundled design-system token compiler (`--color-primary`, `--font-heading`, …).
+- `tailwind` prints a Tailwind CSS v4 `@theme` with the same names, so `bg-primary`, `text-on-primary` and `font-heading` work after one `@import`. Spacing tokens stay in `:root` (`p-(--space-md)`), because spacing names in `@theme` also change sizes such as `max-w-md`.
 - Dark-mode results emit the resolved dark values and record the mode in `$description`.
-- With `--persist`, also write `tokens.json` next to `MASTER.md` (and `tokens.css` when `--tokens css`). Existing files follow the same `--force` / skip-if-exists rules. Token files are master-level only; `--page` overrides do not emit page-specific tokens.
+- With `--persist`, also write `tokens.json` next to `MASTER.md` (and `tokens.css` when `--tokens css`, `theme.css` when `--tokens tailwind`). Existing files follow the same `--force` / skip-if-exists rules. Token files are master-level only; `--page` overrides do not emit page-specific tokens.
 
 ```bash
 python scripts/search.py "<query>" --design-system --persist --tokens dtcg -p "Project Name" --output-dir "<project-root>"
@@ -221,7 +223,7 @@ Then synthesize the design system + detailed searches and implement.
 
 ## Output Formats
 
-`--design-system` supports `-f ascii` (default, terminal display), `-f markdown` (documentation), `--json` (machine-readable, includes the raw design system dict plus persistence status), and `--tokens dtcg|css` (W3C Design Tokens JSON or CSS variables; requires `--design-system`).
+`--design-system` supports `-f ascii` (default, terminal display), `-f markdown` (documentation), `--json` (machine-readable, includes the raw design system dict plus persistence status), and `--tokens dtcg|css|tailwind` (W3C Design Tokens JSON, CSS variables or a Tailwind CSS v4 theme; requires `--design-system`).
 
 ## Tips for Better Results
 
