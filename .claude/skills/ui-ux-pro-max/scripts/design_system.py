@@ -1903,8 +1903,20 @@ def format_master_md(design_system: dict, token_format: str = None) -> str:
     lines.append("")
     lines.append(".input:focus {")
     lines.append(f"  border-color: {colors.get('primary', '#2563EB')};")
-    lines.append("  outline: none;")
-    lines.append(f"  box-shadow: 0 0 0 3px {colors.get('primary', '#2563EB')}20;")
+    lines.append("}")
+    lines.append("```")
+    lines.append("")
+
+    # Focus. An outline in the palette's ring color: it keeps 3:1 against the
+    # page (WCAG 1.4.11), and forced-colors mode draws it while it drops shadows.
+    lines.append("### Focus")
+    lines.append("")
+    lines.append("```css")
+    lines.append(".btn-primary:focus-visible,")
+    lines.append(".btn-secondary:focus-visible,")
+    lines.append(".input:focus-visible {")
+    lines.append(f"  outline: 3px solid {colors.get('ring') or colors.get('primary') or '#2563EB'};")
+    lines.append("  outline-offset: 2px;")
     lines.append("}")
     lines.append("```")
     lines.append("")
