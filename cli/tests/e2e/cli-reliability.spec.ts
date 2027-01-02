@@ -7,7 +7,7 @@ import prompts from 'prompts';
 import { initCommand } from '../../src/commands/init.js';
 import { compareSemver, isValidSemver, updateCommand } from '../../src/commands/update.js';
 import { generateAllPlatformFiles, generatePlatformFiles } from '../../src/utils/template.js';
-import { downloadRelease, getLatestRelease } from '../../src/utils/github.js';
+import { downloadRelease, getLatestRelease, isGitHubAuthHost } from '../../src/utils/github.js';
 
 async function pathExists(p: string): Promise<boolean> {
   try {
@@ -117,6 +117,41 @@ test('downloadRelease fails fast when response body stalls after headers', async
     await new Promise<void>(resolve => server.close(() => resolve()));
     await rm(scratch, { recursive: true, force: true });
   }
+});
+
+test('downloadRelease does not send the GitHub token to non-GitHub hosts', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'uipro-dl-token-'));
+  let receivedAuth: string | undefined;
+  const server = createServer((req, res) => {
+    receivedAuth = req.headers['authorization'];
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+    res.end('zip-bytes');
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address() as import('node:net').AddressInfo;
+
+  try {
+    await downloadRelease(
+      `http://127.0.0.1:${address.port}/release.zip`,
+      join(scratch, 'release.zip'),
+      'ghp_secret_token'
+    );
+    expect(receivedAuth).toBeUndefined();
+    expect(await readFile(join(scratch, 'release.zip'), 'utf-8')).toBe('zip-bytes');
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    await rm(scratch, { recursive: true, force: true });
+  }
+});
+
+test('isGitHubAuthHost only accepts GitHub-owned hosts', () => {
+  expect(isGitHubAuthHost('https://api.github.com/repos/a/b/releases/latest')).toBe(true);
+  expect(isGitHubAuthHost('https://github.com/a/b/archive/refs/tags/v1.zip')).toBe(true);
+  expect(isGitHubAuthHost('https://release-assets.githubusercontent.com/asset.zip')).toBe(true);
+  expect(isGitHubAuthHost('https://github.com.evil.example/asset.zip')).toBe(false);
+  expect(isGitHubAuthHost('https://objects.githubusercontent.com.evil.example/asset.zip')).toBe(false);
+  expect(isGitHubAuthHost('http://127.0.0.1:8080/asset.zip')).toBe(false);
+  expect(isGitHubAuthHost('not-a-url')).toBe(false);
 });
 
 test('initCommand --ai all exits non-zero and reports failed platform on partial failure', async () => {
