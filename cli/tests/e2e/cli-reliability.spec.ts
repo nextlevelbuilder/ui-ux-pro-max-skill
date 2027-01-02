@@ -327,7 +327,7 @@ test.describe('updateCommand without --ai', () => {
 
       await refresh({ global: isGlobal });
 
-      expect(claude).toContain('~/.claude/skills/ui-ux-pro-max/scripts/search.py');
+      expect(claude).toContain('"$HOME/.claude/skills/ui-ux-pro-max/scripts/search.py"');
       expect(await readFile(globalSkill, 'utf-8')).toBe(claude);
       expect(await readdir(home)).toEqual(['.claude']);
       expect(await readdir(project)).toEqual([]);
