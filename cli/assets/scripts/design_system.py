@@ -2251,7 +2251,7 @@ def _detect_page_type(context: str, style_results: list) -> str:
         (["checkout", "payment", "cart", "purchase", "order", "billing"], "Checkout / Payment"),
         (["settings", "profile", "account", "preferences", "config"], "Settings / Profile"),
         (["landing", "marketing", "homepage", "hero", "home", "promo"], "Landing / Marketing"),
-        (["login", "signin", "signup", "register", "auth", "password"], "Authentication"),
+        (["login", "log in", "log-in", "signin", "sign in", "sign-in", "signup", "sign up", "sign-up", "register", "auth", "password"], "Authentication"),
         (["pricing", "plans", "subscription", "tiers", "packages"], "Pricing / Plans"),
         (["blog", "article", "post", "news", "content", "story"], "Blog / Article"),
         (["product", "item", "detail", "pdp", "shop", "store"], "Product Detail"),
