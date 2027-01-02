@@ -123,33 +123,30 @@ function shouldSkip(filePath) {
   return skipPatterns.some(pattern => pattern.test(filePath));
 }
 
+// Quoted strings come first, so that neither a glob like 'src/**' nor a URL
+// opens a comment. An unclosed block comment runs to the end of the file.
+const STRING_OR_COMMENT =
+  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?(?:\*\/|$)|(?<!\S)\/\/.*/g;
+
+/**
+ * Replace comments with spaces, so that line and column numbers stay correct
+ */
+function blankComments(content) {
+  return content.replace(STRING_OR_COMMENT, (match, string) =>
+    string === undefined ? match.replace(/[^\n]/g, ' ') : match
+  );
+}
+
 /**
  * Scan file for violations
  */
 function scanFile(filePath) {
   const content = fs.readFileSync(filePath, 'utf-8');
-  const lines = content.split('\n');
+  const originalLines = content.split('\n');
+  const lines = blankComments(content).split('\n');
   const violations = [];
 
-  let inBlockComment = false;
-
   lines.forEach((line, index) => {
-    const trimmed = line.trim();
-
-    // Skip comments, including every line of a block comment that opens at the
-    // start of a line (JSDoc, license headers, commented-out CSS).
-    if (inBlockComment) {
-      if (trimmed.includes('*/')) inBlockComment = false;
-      return;
-    }
-    if (trimmed.startsWith('/*')) {
-      if (!trimmed.includes('*/', 2)) inBlockComment = true;
-      return;
-    }
-    if (trimmed.startsWith('//')) {
-      return;
-    }
-
     for (const [name, pattern] of Object.entries(patterns)) {
       const matches = line.match(pattern.regex);
       if (matches) {
@@ -167,7 +164,7 @@ function scanFile(filePath) {
             type: name,
             message: pattern.message,
             suggestion: pattern.suggestion,
-            context: line.trim().substring(0, 80)
+            context: originalLines[index].trim().substring(0, 80)
           });
         });
       }

@@ -16,11 +16,11 @@ import pytest
 SCRIPT = Path(__file__).resolve().parent.parent / "validate-tokens.cjs"
 
 
-def _run(tmp_path: Path, css: str) -> subprocess.CompletedProcess:
+def _run(tmp_path: Path, css: str, name: str = "sample.css") -> subprocess.CompletedProcess:
     node = shutil.which("node")
     if not node:
         pytest.skip("node not available")
-    (tmp_path / "sample.css").write_text(css, encoding="utf-8")
+    (tmp_path / name).write_text(css, encoding="utf-8")
     return subprocess.run(
         [node, str(SCRIPT), "--dir", str(tmp_path)],
         capture_output=True,
@@ -65,3 +65,46 @@ def test_ignores_lines_inside_a_multiline_block_comment(tmp_path):
     assert "#ff0000" not in result.stdout, result.stdout
     assert "Found 1 potential" in result.stdout, result.stdout
     assert result.returncode == 1
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        ".a { color: var(--color-primary); /* was #2563EB */ }\n",
+        ".a { color: var(--color-primary); /* was\n   #2563EB */ }\n",
+        "const color = colors.primary; // was #2563EB\n",
+    ],
+)
+def test_ignores_a_comment_behind_code(tmp_path, code):
+    result = _run(tmp_path, code, "sample.scss")
+    assert "No token violations" in result.stdout, result.stdout
+    assert result.returncode == 0
+
+
+@pytest.mark.parametrize(
+    "css",
+    [
+        "/* Primary */ .a { color: #123456; }\n",
+        "/* Primary\n   button */ .a { color: #123456; }\n",
+    ],
+)
+def test_scans_code_behind_a_comment(tmp_path, css):
+    """The rest of a line that starts with, or ends, a comment was skipped."""
+    result = _run(tmp_path, css)
+    assert "#123456" in result.stdout, result.stdout
+    assert "Found 1 potential" in result.stdout, result.stdout
+
+
+def test_strings_open_no_comment(tmp_path):
+    """Globs and URLs hold comment marks; the code behind them is still scanned."""
+    result = _run(
+        tmp_path,
+        "const files = 'src/*';\n"
+        "const docs = \"https://example.com\"; const a = '#123456';\n"
+        "const b = `#654321`; /* #000001 */\n",
+        "sample.js",
+    )
+    assert "#123456" in result.stdout, result.stdout
+    assert "#654321" in result.stdout, result.stdout
+    assert "Found 2 potential" in result.stdout, result.stdout
+    assert "Line 2" in result.stdout and "Line 3" in result.stdout, result.stdout
