@@ -86,6 +86,7 @@ const AI_TO_PLATFORM: Record<string, string> = {
   openclaw: 'openclaw',
   autoclaw: 'autoclaw',
   universal: 'universal',
+  zed: 'zed',
 };
 
 async function exists(path: string): Promise<boolean> {
