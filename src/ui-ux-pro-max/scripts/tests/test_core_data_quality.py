@@ -22,6 +22,7 @@ from validate_data import (  # noqa: E402
     ICON_USAGE_REQUIREMENTS,
     WCAG_GRADE,
     _check_chart_contract,
+    _check_color_contract,
     _check_icon_contract,
     _check_typography_contract,
     _configured_font_names,
@@ -52,6 +53,20 @@ class TestSemanticColors(unittest.TestCase):
                                 for index in (0, 2, 4))
             with self.subTest(product=row["Product Type"]):
                 self.assertFalse(green > red * 1.1 and green > blue * 1.1)
+
+    def test_border_is_a_six_digit_hex_color(self):
+        rows = read_rows("colors.csv")
+        for row in rows:
+            with self.subTest(product=row["Product Type"]):
+                self.assertRegex(row["Border"], r"\A#[0-9A-Fa-f]{6}\Z")
+
+        problems = []
+        _check_color_contract([rows[0]], problems)
+        self.assertEqual([], problems)
+        _check_color_contract(
+            [{**rows[0], "Border": "rgba(255,255,255,0.08)"}], problems)
+        self.assertEqual(1, len(problems), problems)
+        self.assertIn("Border", problems[0])
 
 
 class TestStoreProducts(unittest.TestCase):

@@ -179,6 +179,14 @@ class DarkModeTokenTest(unittest.TestCase):
         css = format_tokens_css(tokens)
         self.assertEqual(_parse_css_vars(css)["--color-background"], background)
 
+    def test_dark_product_palettes_export_every_color(self):
+        for query in ("password manager", "calculator app", "fintech dashboard"):
+            with self.subTest(query=query):
+                result = generate_design_system(query, "Vault", token_format="css")
+                variables = _parse_css_vars(result["text"])
+                for _label, _key, css_var in SEMANTIC_COLOR_ENTRIES:
+                    self.assertRegex(variables.get(css_var, ""), HEX_TOKEN, css_var)
+
 
 class PersistTokenTest(unittest.TestCase):
     def test_persist_dtcg_writes_tokens_json_beside_master(self):

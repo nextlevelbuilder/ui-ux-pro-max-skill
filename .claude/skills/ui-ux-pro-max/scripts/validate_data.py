@@ -408,6 +408,10 @@ def _check_color_contract(rows, problems):
                     f"{ratio:.2f}:1 is below {minimum:.1f}:1"
                 )
             ratios[foreground] = ratio
+        # Border is in no contrast pair, so its format is checked on its own.
+        border = row.get("Border", "")
+        if not HEX_COLOR.fullmatch(border):
+            problems.append(f"[color:{product}] invalid hex color '{border}' in Border")
         if ("Muted Foreground" in ratios and "Foreground" in ratios
                 and ratios["Muted Foreground"] > ratios["Foreground"] + 1e-9):
             problems.append(
