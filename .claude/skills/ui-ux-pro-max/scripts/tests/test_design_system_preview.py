@@ -11,6 +11,7 @@ or directly:
 """
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -177,6 +178,28 @@ class TestPreviewDarkMode(unittest.TestCase):
         self.assertIn(f'background: {ds["colors"]["background"]}', html)
         self.assertIn(f'color: {ds["colors"]["foreground"]}', html)
         self.assertIn('content="dark"', html)
+
+
+class TestPreviewRealContent(unittest.TestCase):
+    """The page stays usable with long names and in forced-colors mode."""
+
+    @classmethod
+    def setUpClass(cls):
+        system = generate_design_system("SaaS dashboard", "Donaudampfschifffahrtsgesellschaft")
+        cls.html = format_preview_html(system["design_system"])
+
+    def _rule(self, selector):
+        match = re.search(r"^ *" + re.escape(selector) + r" \{(.*?)\}", self.html, re.S | re.M)
+        self.assertIsNotNone(match, selector)
+        return match.group(1)
+
+    def test_a_long_word_wraps_instead_of_widening_the_page(self):
+        self.assertIn("overflow-wrap: anywhere;", self._rule("body"))
+
+    def test_palette_swatches_keep_their_color_in_forced_colors_mode(self):
+        self.assertIn("forced-color-adjust: none;", self._rule(".swatch-chip"))
+        # Everything else follows the colors the reader chose.
+        self.assertEqual(1, self.html.count("forced-color-adjust"))
 
 
 class TestPreviewCli(unittest.TestCase):

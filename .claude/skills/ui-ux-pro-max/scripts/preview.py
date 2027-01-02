@@ -250,6 +250,8 @@ def format_preview_html(design_system: dict) -> str:
       background: {background};
       color: {foreground};
       line-height: 1.5;
+      /* One very long word must wrap instead of widening the page. */
+      overflow-wrap: anywhere;
     }}
     a:focus-visible,
     button:focus-visible,
@@ -311,6 +313,8 @@ def format_preview_html(design_system: dict) -> str:
       border-radius: 8px;
       border: 1px solid {border};
       flex-shrink: 0;
+      /* The color is the content: keep it in Windows high contrast. */
+      forced-color-adjust: none;
     }}
     .swatch-meta p {{ margin: 0; font-size: 0.9rem; }}
     .swatch-role {{ font-weight: 600; }}
