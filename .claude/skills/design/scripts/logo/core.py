@@ -118,7 +118,10 @@ def _search_csv(filepath, search_cols, output_cols, query, max_results):
     bm25.fit(documents)
     ranked = bm25.score(query)
 
-    # Get top results with score > 0
+    # Get top results with score > 0. A non-positive limit must not slice
+    # from the tail of the ranked list (ranked[:-1] would return nearly all rows).
+    if max_results <= 0:
+        return []
     results = []
     for idx, score in ranked[:max_results]:
         if score > 0:

@@ -12,6 +12,17 @@ import argparse
 from core import CSV_CONFIG, MAX_RESULTS, search, search_all
 
 
+def positive_int(value):
+    """Argparse type for a positive integer result limit."""
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
+    if number <= 0:
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
+    return number
+
+
 def format_output(result):
     """Format results for Claude consumption (token-optimized)"""
     if "error" in result:
@@ -95,7 +106,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Logo Design Search")
     parser.add_argument("query", help="Search query")
     parser.add_argument("--domain", "-d", choices=list(CSV_CONFIG.keys()), help="Search domain")
-    parser.add_argument("--max-results", "-n", type=int, default=MAX_RESULTS, help="Max results (default: 3)")
+    parser.add_argument("--max-results", "-n", type=positive_int, default=MAX_RESULTS, help="Max results (default: 3)")
     parser.add_argument("--json", action="store_true", help="Output as JSON")
     parser.add_argument("--design-brief", "-db", action="store_true", help="Generate comprehensive design brief")
     parser.add_argument("--brand-name", "-p", type=str, default=None, help="Brand name for design brief")
