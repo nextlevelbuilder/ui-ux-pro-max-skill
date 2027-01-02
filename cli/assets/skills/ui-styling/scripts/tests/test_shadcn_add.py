@@ -387,3 +387,16 @@ def test_main_survives_non_utf8_stdout(tmp_path):
     assert "UnicodeEncodeError" not in result.stderr, result.stderr
     assert result.returncode == 0, result.stderr
     assert "Successfully added" in result.stdout
+
+
+@pytest.mark.parametrize("name", ["--all", "--overwrite", "-y", "../evil", "a/b", "a\\b", "   ", " button "])
+@patch("subprocess.run")
+def test_add_components_rejects_flags_and_paths(mock_run, name, tmp_path):
+    """Component names are values, not flags or paths for the shadcn CLI."""
+    (tmp_path / "components.json").write_text("{}", encoding="utf-8")
+    installer = ShadcnInstaller(project_root=tmp_path)
+    success, message = installer.add_components([name])
+
+    assert success is False
+    assert "Invalid component name" in message
+    mock_run.assert_not_called()
