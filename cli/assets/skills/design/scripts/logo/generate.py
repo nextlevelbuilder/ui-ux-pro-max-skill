@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Logo generation with Gemini, Atlas Cloud, MuAPI, MartLLM, or WorldRouter.
+"""Logo generation with Gemini, Atlas Cloud, MuAPI, MartLLM, WorldRouter, or Flatkey.
 
 Gemini remains the default provider. Atlas Cloud is opt-in with
 ``--provider atlas`` and uses its asynchronous image generation API. MuAPI is
@@ -10,6 +10,9 @@ image generation API; the image comes back inside the JSON answer, so nothing
 else is downloaded.
 WorldRouter is opt-in with ``--provider worldrouter`` and uses its
 OpenAI-compatible image generation API with ``gpt-image-2`` by default.
+Flatkey is opt-in with ``--provider flatkey`` and uses its OpenAI-compatible
+image generation API with Seedream 5.0; the image comes back inside the JSON
+answer, so nothing else is downloaded.
 
 Models:
 - Nano Banana (default): gemini-2.5-flash-image - fast, high-volume, low-latency
@@ -19,6 +22,7 @@ Models:
   https://api.martllm.com/v1/models?type=image via --uberllm-model
 - WorldRouter (--provider worldrouter): gpt-image-2 - or another image model id from
   https://www.worldrouter.ai/models via --worldrouter-model
+- Flatkey (--provider flatkey): seedream-5-0 - or seedream-5-0-pro via --flatkey-model
 
 Set GEMINI_FLASH_IMAGE_MODEL or GEMINI_PRO_IMAGE_MODEL to use another Gemini
 model id, for example when Google retires one of these.
@@ -42,6 +46,7 @@ Usage:
     python generate.py --brand "TechFlow" --provider uberllm
     python generate.py --brand "TechFlow" --provider uberllm --uberllm-model venice/recraft-v4
     python generate.py --brand "TechFlow" --provider worldrouter
+    python generate.py --brand "TechFlow" --provider flatkey
 
 Batch mode (generates multiple variants):
     python generate.py --brand "Unikorn" --batch 9 --output-dir ./logos --pro
@@ -100,6 +105,7 @@ ATLASCLOUD_API_KEY = os.environ.get("ATLASCLOUD_API_KEY")
 MUAPI_API_KEY = os.environ.get("MUAPI_API_KEY")
 UBERLLM_API_KEY = os.environ.get("UBERLLM_API_KEY")
 WORLDROUTER_API_KEY = os.environ.get("WORLDROUTER_API_KEY")
+FLATKEY_API_KEY = os.environ.get("FLATKEY_API_KEY")
 
 # Gemini "Nano Banana" model configurations for image generation
 GEMINI_FLASH = (
@@ -135,6 +141,20 @@ WORLDROUTER_SIZES = {
 }
 # Image models can take longer than a chat reply to answer.
 WORLDROUTER_TIMEOUT = 180
+FLATKEY_MODEL = "seedream-5-0"
+FLATKEY_MODELS = ("seedream-5-0", "seedream-5-0-pro")
+FLATKEY_API_BASE = "https://router.flatkey.ai/v1"
+# Seedream takes a pixel size, not an aspect ratio. Seedream 5.0 needs at least
+# 3,686,400 pixels and Pro takes at most 4,624,220; each size fits both.
+FLATKEY_SIZES = {
+    "1:1": "2048x2048",
+    "16:9": "2560x1440",
+    "9:16": "1440x2560",
+    "4:3": "2304x1728",
+    "3:4": "1728x2304",
+}
+# Same reason as WORLDROUTER_TIMEOUT.
+FLATKEY_TIMEOUT = 180
 HTTP_USER_AGENT = "ui-ux-pro-max/2.5 (logo generation)"
 ATLAS_POLL_INTERVAL = 2
 ATLAS_MAX_POLLS = 90
@@ -608,6 +628,53 @@ def _generate_with_worldrouter(prompt, output_path, aspect_ratio, api_key, model
     return saved_path
 
 
+def _generate_with_flatkey(prompt, output_path, aspect_ratio, api_key, model):
+    """Generate with Flatkey and return the path the image was saved to.
+
+    The request asks for ``b64_json``, so the picture comes back in the answer
+    and the API key is only ever sent to router.flatkey.ai.
+    """
+    if not api_key:
+        raise RuntimeError("FLATKEY_API_KEY not set")
+
+    response = _json_request(
+        f"{FLATKEY_API_BASE}/images/generations",
+        api_key,
+        method="POST",
+        payload={
+            "model": model,
+            "prompt": prompt,
+            "size": FLATKEY_SIZES.get(aspect_ratio, FLATKEY_SIZES["1:1"]),
+            "output_format": "png",
+            "response_format": "b64_json",
+            "watermark": False,
+        },
+        timeout=FLATKEY_TIMEOUT,
+    )
+    data = response.get("data") if isinstance(response, dict) else None
+    first = data[0] if isinstance(data, list) and data else None
+    encoded = first.get("b64_json") if isinstance(first, dict) else None
+    if not isinstance(encoded, str) or not encoded:
+        raise RuntimeError("Flatkey did not return an image")
+    try:
+        image_data = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise RuntimeError("Flatkey returned invalid image data") from exc
+
+    mime_type = _image_type_from_bytes(image_data)
+    if mime_type is None:
+        raise RuntimeError("Flatkey output is not a PNG, JPEG or WebP image")
+    saved_path = _path_for_image_type(output_path, mime_type)
+    if saved_path != output_path:
+        print(
+            f"Flatkey returned {mime_type}, "
+            f"so saving as {saved_path} instead of {output_path}"
+        )
+    with open(saved_path, "wb") as output_file:
+        output_file.write(image_data)
+    return saved_path
+
+
 def _path_for_image_type(output_path, mime_type):
     """Return output_path with the extension of the returned image type.
 
@@ -694,8 +761,9 @@ def generate_logo(
     muapi_model=MUAPI_MODEL,
     uberllm_model=UBERLLM_MODEL,
     worldrouter_model=WORLDROUTER_MODEL,
+    flatkey_model=FLATKEY_MODEL,
 ):
-    """Generate a logo using Gemini, Atlas Cloud, MuAPI, MartLLM, or WorldRouter image generation.
+    """Generate a logo using Gemini, Atlas Cloud, MuAPI, MartLLM, WorldRouter, or Flatkey image generation.
 
     Args:
         aspect_ratio: Image aspect ratio. Options: "1:1", "16:9", "9:16", "4:3", "3:4"
@@ -721,6 +789,8 @@ def generate_logo(
         model_label = f"MartLLM ({uberllm_model})"
     elif provider == "worldrouter":
         model_label = f"WorldRouter ({worldrouter_model})"
+    elif provider == "flatkey":
+        model_label = f"Flatkey ({flatkey_model})"
     else:
         model_label = (
             f"Nano Banana Pro ({GEMINI_PRO})"
@@ -766,6 +836,14 @@ def generate_logo(
                 WORLDROUTER_API_KEY,
                 worldrouter_model,
             )
+        elif provider == "flatkey":
+            output_path = _generate_with_flatkey(
+                full_prompt,
+                output_path,
+                ratio,
+                FLATKEY_API_KEY,
+                flatkey_model,
+            )
         else:
             output_path = _generate_with_gemini(full_prompt, output_path, ratio, use_pro)
 
@@ -790,6 +868,7 @@ def generate_batch(
     muapi_model=MUAPI_MODEL,
     uberllm_model=UBERLLM_MODEL,
     worldrouter_model=WORLDROUTER_MODEL,
+    flatkey_model=FLATKEY_MODEL,
     industry=None,
 ):
     """Generate multiple logo variants with different styles"""
@@ -820,6 +899,8 @@ def generate_batch(
         if provider == "uberllm"
         else f"WorldRouter ({worldrouter_model})"
         if provider == "worldrouter"
+        else f"Flatkey ({flatkey_model})"
+        if provider == "flatkey"
         else f"Nano Banana {'Pro' if use_pro else 'Flash'}"
     )
     ratio = aspect_ratio if aspect_ratio in ASPECT_RATIOS else DEFAULT_ASPECT_RATIO
@@ -859,6 +940,7 @@ def generate_batch(
             muapi_model=muapi_model,
             uberllm_model=uberllm_model,
             worldrouter_model=worldrouter_model,
+            flatkey_model=flatkey_model,
         )
 
         if result:
@@ -880,7 +962,7 @@ def generate_batch(
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Generate logos using Gemini, Atlas Cloud, MuAPI, MartLLM, or WorldRouter"
+        description="Generate logos using Gemini, Atlas Cloud, MuAPI, MartLLM, WorldRouter, or Flatkey"
     )
     parser.add_argument("--prompt", "-p", type=str, help="Logo description prompt")
     parser.add_argument("--brand", "-b", type=str, help="Brand name")
@@ -907,7 +989,7 @@ def main():
     )
     parser.add_argument(
         "--provider",
-        choices=["gemini", "atlas", "muapi", "uberllm", "worldrouter"],
+        choices=["gemini", "atlas", "muapi", "uberllm", "worldrouter", "flatkey"],
         default="gemini",
         help="Image provider (default: gemini)",
     )
@@ -931,6 +1013,12 @@ def main():
         "--worldrouter-model",
         default=WORLDROUTER_MODEL,
         help=f"WorldRouter image model (default: {WORLDROUTER_MODEL})",
+    )
+    parser.add_argument(
+        "--flatkey-model",
+        choices=FLATKEY_MODELS,
+        default=FLATKEY_MODEL,
+        help=f"Flatkey image model (default: {FLATKEY_MODEL})",
     )
     parser.add_argument(
         "--aspect-ratio",
@@ -989,6 +1077,7 @@ def main():
             muapi_model=args.muapi_model,
             uberllm_model=args.uberllm_model,
             worldrouter_model=args.worldrouter_model,
+            flatkey_model=args.flatkey_model,
             industry=args.industry,
         )
         if not results:
@@ -1007,6 +1096,7 @@ def main():
             muapi_model=args.muapi_model,
             uberllm_model=args.uberllm_model,
             worldrouter_model=args.worldrouter_model,
+            flatkey_model=args.flatkey_model,
         )
         if saved_path is None:
             sys.exit(1)

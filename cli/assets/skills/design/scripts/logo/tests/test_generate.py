@@ -470,6 +470,89 @@ class WorldRouterGenerationTests(unittest.TestCase):
             )
 
 
+class FlatkeyGenerationTests(unittest.TestCase):
+    def setUp(self):
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        self.dir = Path(temp_dir.name)
+
+    @staticmethod
+    def _answer(data):
+        return {"data": [{"b64_json": base64.b64encode(data).decode("ascii")}]}
+
+    @patch.object(logo_generate, "_json_request")
+    def test_flatkey_posts_once_with_a_size_and_saves_the_image(self, json_request):
+        json_request.return_value = self._answer(PNG)
+        output = str(self.dir / "logo.png")
+
+        saved = logo_generate._generate_with_flatkey(
+            "logo prompt", output, "16:9", "flatkey-key", "seedream-5-0"
+        )
+
+        json_request.assert_called_once_with(
+            f"{logo_generate.FLATKEY_API_BASE}/images/generations",
+            "flatkey-key",
+            method="POST",
+            payload={
+                "model": "seedream-5-0",
+                "prompt": "logo prompt",
+                "size": "2560x1440",
+                "output_format": "png",
+                "response_format": "b64_json",
+                "watermark": False,
+            },
+            timeout=logo_generate.FLATKEY_TIMEOUT,
+        )
+        self.assertEqual(saved, output)
+        self.assertEqual(Path(saved).read_bytes(), PNG)
+
+    def test_flatkey_sizes_match_their_ratio_and_fit_both_models(self):
+        self.assertEqual(
+            set(logo_generate.FLATKEY_SIZES), set(logo_generate.ASPECT_RATIOS)
+        )
+        for ratio, size in logo_generate.FLATKEY_SIZES.items():
+            with self.subTest(ratio=ratio):
+                across, down = (int(part) for part in ratio.split(":"))
+                width, height = (int(edge) for edge in size.split("x"))
+                self.assertEqual(width * down, height * across)
+                self.assertGreaterEqual(width * height, 3_686_400)
+                self.assertLessEqual(width * height, 4_624_220)
+
+    @patch.object(logo_generate, "_json_request")
+    def test_flatkey_uses_the_extension_of_the_returned_type(self, json_request):
+        json_request.return_value = self._answer(JPEG)
+
+        with patch("sys.stdout", new_callable=io.StringIO):
+            saved = logo_generate._generate_with_flatkey(
+                "logo prompt", str(self.dir / "logo.png"), "1:1", "k", "m"
+            )
+
+        self.assertEqual(saved, str(self.dir / "logo.jpg"))
+        self.assertEqual(Path(saved).read_bytes(), JPEG)
+        self.assertFalse((self.dir / "logo.png").exists())
+
+    @patch.object(logo_generate, "_json_request")
+    def test_flatkey_rejects_missing_or_non_image_data(self, json_request):
+        for answer, message in (
+            ({"data": []}, "did not return an image"),
+            ({"data": [{"b64_json": "not base64!"}]}, "invalid image data"),
+            (self._answer(b"<html>"), "not a PNG, JPEG or WebP"),
+        ):
+            with self.subTest(message=message):
+                json_request.return_value = answer
+                with self.assertRaisesRegex(RuntimeError, message):
+                    logo_generate._generate_with_flatkey(
+                        "logo prompt", str(self.dir / "logo.png"), "1:1", "k", "m"
+                    )
+        self.assertEqual(list(self.dir.iterdir()), [])
+
+    def test_flatkey_requires_api_key(self):
+        with self.assertRaisesRegex(RuntimeError, "FLATKEY_API_KEY not set"):
+            logo_generate._generate_with_flatkey(
+                "logo prompt", "logo.png", "1:1", None, "seedream-5-0"
+            )
+
+
 class GeminiImageTypeTests(unittest.TestCase):
     def setUp(self):
         self.client = Mock()
