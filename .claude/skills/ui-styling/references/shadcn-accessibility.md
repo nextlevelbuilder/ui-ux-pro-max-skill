@@ -177,12 +177,11 @@ Announce dynamic content:
 </div>
 ```
 
-Toast component includes live region:
+Sonner's `<Toaster />` includes live region:
 ```tsx
-const { toast } = useToast()
+import { toast } from "sonner"
 
-toast({
-  title: "Success",
+toast.success("Success", {
   description: "Profile updated"
 })
 // Announced to screen readers automatically
@@ -205,18 +204,15 @@ import { Input } from "@/components/ui/input"
 
 **Add descriptions:**
 ```tsx
-import { FormDescription, FormMessage } from "@/components/ui/form"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 
-<FormItem>
-  <FormLabel>Username</FormLabel>
-  <FormControl>
-    <Input {...field} />
-  </FormControl>
-  <FormDescription>
+<Field>
+  <FieldLabel htmlFor="username">Username</FieldLabel>
+  <Input id="username" aria-describedby="username-description" />
+  <FieldDescription id="username-description">
     Your public display name
-  </FormDescription>
-  <FormMessage />  {/* Error messages */}
-</FormItem>
+  </FieldDescription>
+</Field>
 ```
 
 ### Error Handling
@@ -224,21 +220,20 @@ import { FormDescription, FormMessage } from "@/components/ui/form"
 Announce errors to screen readers:
 
 ```tsx
-<FormField
+<Controller
   control={form.control}
   name="email"
   render={({ field, fieldState }) => (
-    <FormItem>
-      <FormLabel>Email</FormLabel>
-      <FormControl>
-        <Input
-          {...field}
-          aria-invalid={!!fieldState.error}
-          aria-describedby={fieldState.error ? "email-error" : undefined}
-        />
-      </FormControl>
-      <FormMessage id="email-error" />
-    </FormItem>
+    <Field data-invalid={fieldState.invalid}>
+      <FieldLabel htmlFor="email">Email</FieldLabel>
+      <Input
+        {...field}
+        id="email"
+        aria-invalid={fieldState.invalid}
+        aria-describedby={fieldState.error ? "email-error" : undefined}
+      />
+      <FieldError id="email-error" errors={[fieldState.error]} />
+    </Field>
   )}
 />
 ```
@@ -265,8 +260,14 @@ Group related fields:
     Contact Information
   </legend>
   <div className="space-y-4">
-    <FormField name="email" />
-    <FormField name="phone" />
+    <Field>
+      <FieldLabel htmlFor="email">Email</FieldLabel>
+      <Input id="email" type="email" />
+    </Field>
+    <Field>
+      <FieldLabel htmlFor="phone">Phone</FieldLabel>
+      <Input id="phone" type="tel" />
+    </Field>
   </div>
 </fieldset>
 ```

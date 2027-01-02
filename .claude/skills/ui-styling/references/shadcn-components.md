@@ -41,40 +41,46 @@ import { Label } from "@/components/ui/label"
 ```
 
 ### Form (with React Hook Form + Zod)
+```bash
+npx shadcn@latest add button field input
+npm install react-hook-form @hookform/resolvers zod
+```
+
 ```tsx
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 
 const schema = z.object({
-  username: z.string().min(2).max(50),
-  email: z.string().email()
+  username: z.string().min(2).max(50)
 })
 
 function ProfileForm() {
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { username: "", email: "" }
+    defaultValues: { username: "" }
   })
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(console.log)} className="space-y-8">
-        <FormField control={form.control} name="username" render={({ field }) => (
-          <FormItem>
-            <FormLabel>Username</FormLabel>
-            <FormControl>
-              <Input placeholder="shadcn" {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )} />
-        <Button type="submit">Submit</Button>
-      </form>
-    </Form>
+    <form onSubmit={form.handleSubmit(console.log)} className="space-y-8">
+      <Controller control={form.control} name="username" render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid}>
+          <FieldLabel htmlFor="username">Username</FieldLabel>
+          <Input
+            {...field}
+            id="username"
+            placeholder="shadcn"
+            aria-invalid={fieldState.invalid}
+            aria-describedby={fieldState.error ? "username-error" : undefined}
+          />
+          <FieldError id="username-error" errors={[fieldState.error]} />
+        </Field>
+      )} />
+      <Button type="submit">Submit</Button>
+    </form>
   )
 }
 ```
@@ -284,16 +290,21 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 </Popover>
 ```
 
-### Toast
-```tsx
-import { useToast } from "@/hooks/use-toast"
-import { Button } from "@/components/ui/button"
+### Toast (Sonner)
+```bash
+npx shadcn@latest add sonner
+```
 
-const { toast } = useToast()
+```tsx
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { Toaster } from "@/components/ui/sonner"
+
+// Once, in the root layout
+<Toaster />
 
 <Button onClick={() => {
-  toast({
-    title: "Scheduled: Catch up",
+  toast("Scheduled: Catch up", {
     description: "Friday, February 10, 2023 at 5:57 PM"
   })
 }}>
