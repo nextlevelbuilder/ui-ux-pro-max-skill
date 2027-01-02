@@ -41,6 +41,11 @@ export interface PlatformConfig {
  * Paths are relative to the install base (project or home directory).
  */
 const LEGACY_LAYOUTS: Record<string, { skillFiles: string[]; skillsParents: string[] }> = {
+  // Codex installs went to .codex/skills before .agents/skills. Codex reads both.
+  codex: {
+    skillFiles: ['.codex/skills/ui-ux-pro-max/SKILL.md'],
+    skillsParents: ['.codex/skills'],
+  },
   // Global Windsurf and OpenCode installs used the local folder name under the
   // home directory. Local installs still do; findLegacyInstallPaths skips those.
   windsurf: {

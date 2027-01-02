@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chmod, mkdir, mkdtemp, access, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdir, mkdtemp, access, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -312,6 +312,36 @@ test.describe('updateCommand without --ai', () => {
     expect(await pathExists(promptFile)).toBe(false);
     expect(await pathExists(skillFile('.github'))).toBe(true);
     expect(await readdir('.')).toEqual(['.github']);
+  });
+
+  for (const where of ['a project', 'a project that also has the new copy', 'the home directory']) {
+    test(`moves an old Codex install to .agents/skills in ${where}`, async () => {
+      const isGlobal = where === 'the home directory';
+      if (isGlobal) process.chdir(home);
+      await generatePlatformFiles('.', 'codex', isGlobal);
+      await cp('.agents', '.codex', { recursive: true });
+      if (where !== 'a project that also has the new copy') await rm('.agents', { recursive: true });
+      const ownSkill = join('.codex', 'skills', 'slides', 'SKILL.md');
+      await writeFile(ownSkill, 'mine');
+      await writeFile(join('.codex', 'config.toml'), '');
+
+      await refresh();
+
+      expect(await pathExists(skillFile('.agents'))).toBe(true);
+      expect((await readdir('.codex')).sort()).toEqual(['config.toml', 'skills']);
+      expect(await readdir(join('.codex', 'skills'))).toEqual(['slides']);
+      expect(await readFile(ownSkill, 'utf-8')).toBe('mine');
+    });
+  }
+
+  test('keeps the Codex install when .codex/skills links to .agents/skills', async () => {
+    const codex = await installOutdated('codex', skillFile('.agents'));
+    await mkdir('.codex');
+    await symlink(join(project, '.agents', 'skills'), join('.codex', 'skills'), 'junction');
+
+    await refresh({ ai: 'codex' });
+
+    expect(await readFile(skillFile('.codex'), 'utf-8')).toBe(codex);
   });
 
   for (const where of ['--global in a project', 'the home directory', 'a symlinked home directory']) {
