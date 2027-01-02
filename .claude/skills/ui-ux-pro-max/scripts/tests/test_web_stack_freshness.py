@@ -169,6 +169,23 @@ class TestWebStackFreshness(unittest.TestCase):
                         self.assertGreaterEqual(int(patch), patched[line], field)
                 self.assertIn("npm audit", row["Do"])
 
+    def test_nextjs_examples_work_with_turbopack_and_server_rendering(self):
+        # Short queries sit closest to the score floor: a longer row loses them.
+        cases = {
+            "sanitize html": "from 'isomorphic-dompurify'",  # dompurify needs a DOM
+            "bundle size": "npm run build -- --webpack",  # no report from Turbopack
+            "responsive image": "<Image fill sizes=",  # else 100vw is assumed
+            "use client": "'use client' for",
+            "lcp": "<Image preload ",
+            "priority image": "<Image preload ",
+            "isr": "export const revalidate",
+        }
+        for query, expected in cases.items():
+            with self.subTest(query=query):
+                results = search_stack(query, "nextjs", max_results=1)["results"]
+                self.assertEqual(len(results), 1)
+                self.assertIn(expected, results[0]["Code Good"])
+
     def test_stack_without_curated_legacy_rows_keeps_nonlegacy_fallback(self):
         result = search_stack(
             "which Windows UI framework should a new app choose instead of legacy UWP",
@@ -179,7 +196,10 @@ class TestWebStackFreshness(unittest.TestCase):
     def test_stale_apis_are_not_recommended_by_active_rows(self):
         forbidden = {
             "svelte": ("$: ", "export let ", "on:click", "createeventdispatcher"),
-            "nextjs": ("middleware.ts", "function middleware", "skipmiddleware"),
+            "nextjs": (
+                "middleware.ts", "function middleware", "skipmiddleware",
+                "('use client')", "<image priority",
+            ),
             "html-tailwind": (
                 "content: [", "mode: 'jit'", "@tailwindcss/aspect-ratio",
                 "tailwindcss-container-queries",
