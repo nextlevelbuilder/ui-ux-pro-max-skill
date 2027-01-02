@@ -38,6 +38,36 @@ class TestSearchCliOptions(unittest.TestCase):
             check=False,
         )
 
+    def test_markup_examples_are_literal_code_in_markdown_but_raw_in_json(self):
+        cases = [
+            ("button disabled", "--stack", "html-tailwind", "Code Good", "<button"),
+            ("form", "--domain", "web", "Code Example Bad", "<TextInput"),
+        ]
+        for query, flag, source, column, tag in cases:
+            with self.subTest(source=source):
+                args = (query, flag, source, "-n", "1")
+                raw = self.run_search(*args, "--json")
+                self.assertEqual(raw.returncode, 0, raw.stderr)
+                snippet = json.loads(raw.stdout)["results"][0][column]
+                self.assertTrue(snippet.startswith(tag), snippet)
+                text = self.run_search(*args)
+                self.assertEqual(text.returncode, 0, text.stderr)
+                self.assertIn(f"- **{column}:** `{snippet}`", text.stdout.splitlines())
+
+    def test_example_delimiters_preserve_backticks_and_line_breaks(self):
+        sys.path.insert(0, str(SCRIPTS_DIR))
+        try:
+            from search import format_output
+        finally:
+            sys.path.pop(0)
+        result = {
+            "domain": "web", "query": "example", "file": "example.csv", "count": 1,
+            "results": [{"Code Example Good": "`item`", "Code Example Bad": "first\n  second"}],
+        }
+        output = format_output(result)
+        self.assertIn("- **Code Example Good:** `` `item` ``", output)
+        self.assertIn("- **Code Example Bad:**\n  ```\n  first\n    second\n  ```", output)
+
     def test_domain_and_stack_together_fail_with_usage_error(self):
         proc = self.run_search("analytics dashboard", "--domain", "style", "--stack", "react", "--json")
         self.assertEqual(proc.returncode, 2)
