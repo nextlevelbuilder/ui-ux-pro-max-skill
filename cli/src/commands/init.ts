@@ -253,7 +253,9 @@ export async function initCommand(
     console.log();
     console.log(chalk.bold('Next steps:'));
     console.log(chalk.dim('  1. Restart your AI coding assistant'));
-    console.log(chalk.dim('  2. Try: "Build a landing page for a SaaS product"'));
+    // Codex CLI shows the model skill names without descriptions, so name the skill in the prompt.
+    const skillMention = aiType === 'codex' ? '$ui-ux-pro-max ' : '';
+    console.log(chalk.dim(`  2. Try: "${skillMention}Build a landing page for a SaaS product"`));
     console.log();
   } catch (error) {
     if (error instanceof PartialInstallError) {

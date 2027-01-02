@@ -119,6 +119,28 @@ test('downloadRelease fails fast when response body stalls after headers', async
   }
 });
 
+for (const [ai, prompt] of [
+  ['codex', '$ui-ux-pro-max Build a landing page for a SaaS product'],
+  ['claude', 'Build a landing page for a SaaS product'],
+] as const) {
+  test(`initCommand --ai ${ai} suggests a prompt that activates the skill`, async () => {
+    const scratch = await mkdtemp(join(tmpdir(), 'uipro-next-steps-'));
+    const logs: string[] = [];
+    const origLog = console.log;
+    console.log = (...args: unknown[]) => {
+      logs.push(args.map(String).join(' '));
+    };
+
+    try {
+      await initCommand({ ai }, { cwd: scratch });
+      expect(logs.join('\n')).toContain(`Try: "${prompt}"`);
+    } finally {
+      console.log = origLog;
+      await rm(scratch, { recursive: true, force: true });
+    }
+  });
+}
+
 test('initCommand --ai all exits non-zero and reports failed platform on partial failure', async () => {
   const scratch = await mkdtemp(join(tmpdir(), 'uipro-cli-all-fail-'));
   await writeFile(join(scratch, '.cursor'), 'not-a-directory');
