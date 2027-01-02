@@ -75,6 +75,22 @@ def load_logo_image(logo_path):
         return None
 
 # Load environment variables
+# Only these keys are read from a .env. The files below are shared with other
+# tools, and these scripts call third-party image APIs, so unrelated secrets
+# (cloud credentials, GitHub tokens, etc.) must not enter os.environ.
+ENV_ALLOWLIST = (
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "ATLASCLOUD_API_KEY",
+    "MUAPI_API_KEY",
+    "UBERLLM_API_KEY",
+    "WORLDROUTER_API_KEY",
+    "GEMINI_FLASH_IMAGE_MODEL",
+    "GEMINI_PRO_IMAGE_MODEL",
+    "WORLDROUTER_BASE_URL",
+)
+
+
 def load_env():
     """Load environment variables from .env files"""
     env_paths = [
@@ -89,8 +105,9 @@ def load_env():
                     line = line.strip()
                     if line and not line.startswith("#") and "=" in line:
                         key, value = line.split("=", 1)
-                        if key not in os.environ:
-                            os.environ[key] = value.strip('"\'')
+                        key = key.strip()
+                        if key in ENV_ALLOWLIST and key not in os.environ:
+                            os.environ[key] = value.strip().strip('"\'')
 
 load_env()
 
