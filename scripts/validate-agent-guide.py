@@ -7,6 +7,7 @@ import re
 import shlex
 import subprocess
 import sys
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
@@ -59,6 +60,52 @@ def style_counts():
 @lru_cache(maxsize=1)
 def stack_names():
     return frozenset(path.stem for path in (DATA / "stacks").glob("*.csv"))
+
+
+# Public stack labels as they appear in the feature list of every README.
+# Keep one label per stack CSV so adding a stack fails until the READMEs list it.
+README_STACK_LABELS = (
+    "React", "Next.js", "Astro", "Vue", "Nuxt.js", "Nuxt UI", "Svelte",
+    "SwiftUI", "React Native", "Flutter", "HTML+Tailwind", "shadcn/ui",
+    "Jetpack Compose", "Angular", "Laravel", "Three.js", "JavaFX", "WPF",
+    "WinUI 3", "UWP", "Avalonia", "Uno Platform", "PySide6/Qt",
+)
+
+
+def ascii_digits(text):
+    """Map Arabic-Indic/Persian digits to ASCII so counts compare across locales."""
+    return "".join(
+        str(unicodedata.digit(char)) if unicodedata.category(char) == "Nd" else char
+        for char in text
+    )
+
+
+def validate_readme_stack_claims():
+    """Every translated README must list every stack and claim the live count."""
+    errors = []
+    count = len(stack_names())
+    if len(README_STACK_LABELS) != count:
+        errors.append(
+            "README_STACK_LABELS does not match the stack catalog: "
+            f"{len(README_STACK_LABELS)} labels for {count} stacks"
+        )
+    for path in sorted(ROOT.glob("README*.md")):
+        text = path.read_text(encoding="utf-8")
+        missing = [label for label in README_STACK_LABELS if label not in text]
+        if missing:
+            errors.append(f"{path.name}: stack list omits {', '.join(missing)}")
+            continue
+        stack_lines = [
+            line for line in text.splitlines()
+            if all(label in line for label in README_STACK_LABELS)
+        ]
+        if not stack_lines:
+            errors.append(f"{path.name}: no feature bullet lists every stack")
+        elif not any(str(count) in ascii_digits(line) for line in stack_lines):
+            errors.append(
+                f"{path.name}: stack bullet does not claim the live count {count}"
+            )
+    return errors
 
 
 def expected_description():
@@ -156,6 +203,7 @@ def validate():
         for claim in claims:
             if claim not in text:
                 errors.append(f"{path.name}: missing live count claim {claim!r}")
+    errors.extend(validate_readme_stack_claims())
     configs = sorted(PLATFORMS.glob("*.json"))
     if len(configs) != PLATFORM_COUNT:
         errors.append(f"expected {PLATFORM_COUNT} platform configs, got {len(configs)}")
