@@ -51,6 +51,12 @@ Checks for:
   return options;
 }
 
+// Not the colon of a size in a media or container query, as in
+// `@media (min-width: 768px)` or matchMedia('(max-width: 48rem)'). Browsers
+// don't resolve var() there, so no token can replace the value.
+const COLON_OUTSIDE_QUERY =
+  /(?<!\(\s*(?:(?:min|max)-)?(?:device-)?(?:width|height|inline-size|block-size)\s*):/.source;
+
 /**
  * Patterns to detect hardcoded values
  */
@@ -66,12 +72,12 @@ const patterns = {
     suggestion: 'Use var(--color-*) token'
   },
   pixelValue: {
-    regex: /:\s*(\d{2,})px/g, // 2+ digit px values
+    regex: new RegExp(`${COLON_OUTSIDE_QUERY}\\s*(\\d{2,})px`, 'g'), // 2+ digit px values
     message: 'Hardcoded pixel value',
     suggestion: 'Use var(--space-*) or var(--radius-*) token'
   },
   remValue: {
-    regex: /:\s*\d+\.?\d*rem(?![^{]*\$value)/g, // rem not in token definition
+    regex: new RegExp(`${COLON_OUTSIDE_QUERY}\\s*\\d+\\.?\\d*rem(?![^{]*\\$value)`, 'g'), // rem not in token definition
     message: 'Hardcoded rem value',
     suggestion: 'Use var(--space-*) or var(--font-size-*) token'
   }
