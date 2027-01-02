@@ -103,6 +103,42 @@ def test_model_ids_can_be_overridden_from_the_environment(load_cip, monkeypatch)
     assert load_cip().MODELS == {"flash": "flash-next", "pro": "pro-next"}
 
 
+@pytest.mark.parametrize("mode, filename, options", [
+    ("RGBA", "logo.png", {}),
+    ("P", "logo.png", {}),
+    ("P", "logo.gif", {}),
+    ("LA", "logo.png", {}),
+    ("RGB", "logo.png", {"transparency": (0, 0, 0)}),  # one color marked as transparent
+])
+def test_transparent_logo_gets_a_white_background(cip, tmp_path, mode, filename, options):
+    Image = pytest.importorskip("PIL.Image")
+    logo = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    logo.paste((40, 40, 40, 255), (4, 4, 12, 12))
+    if filename.endswith(".png"):  # Pillow writes the palette of a GIF itself
+        logo = logo.quantize() if mode == "P" else logo.convert(mode)
+    logo.save(tmp_path / filename, **options)
+    with Image.open(tmp_path / filename) as saved:
+        assert saved.mode == mode
+
+    loaded = cip.load_logo_image(tmp_path / filename)
+    assert loaded.mode == "RGB"
+    assert loaded.getpixel((0, 0)) == (255, 255, 255)
+    assert loaded.getpixel((8, 8)) == (40, 40, 40)
+
+
+@pytest.mark.parametrize("mode", ["RGB", "P", "L"])
+def test_opaque_logo_keeps_its_own_background(cip, tmp_path, mode):
+    Image = pytest.importorskip("PIL.Image")
+    logo = Image.new("RGB", (16, 16), (0, 0, 0))
+    logo.paste((255, 255, 255), (4, 4, 12, 12))
+    logo.convert(mode).save(tmp_path / "logo.png")
+
+    loaded = cip.load_logo_image(tmp_path / "logo.png")
+    assert loaded.mode == "RGB"
+    assert loaded.getpixel((0, 0)) == (0, 0, 0)
+    assert loaded.getpixel((8, 8)) == (255, 255, 255)
+
+
 def test_main_exits_1_when_single_deliverable_fails(cip, monkeypatch, tmp_path):
     cip.client.models.generate_content.side_effect = RuntimeError("429 RESOURCE_EXHAUSTED")
     with pytest.raises(SystemExit) as raised:
