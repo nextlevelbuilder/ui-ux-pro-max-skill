@@ -24,7 +24,7 @@ green "==> CLI setup done."
 echo
 cyan "Two steps to finish inside Claude Code (plugins install from the app):"
 echo "  1. Enable plugins, then run:"
-echo "       /plugin install frontend-design@anthropics/claude-code"
+echo "       /plugin install frontend-design@claude-plugins-official"
 echo "  2. Start Claude Code in this folder — .mcp.json (Playwright + Chrome DevTools + shadcn)"
 echo "     and CLAUDE.md load automatically. Approve the MCP servers when prompted."
 echo

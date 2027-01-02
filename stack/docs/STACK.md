@@ -27,8 +27,8 @@ answer to "what should this actually look like, and what are the anti-patterns?"
 forces four decisions — *purpose, tone, constraints, differentiation* — before any CSS, names
 three "AI-slop" defaults to avoid, and pushes boldness into a single signature element.
 
-- Repo: <https://github.com/anthropics/claude-code/tree/main/plugins/frontend-design>
-- Install: `/plugin install frontend-design@anthropics/claude-code`
+- Repo: <https://github.com/anthropics/claude-plugins-official/tree/main/plugins/frontend-design>
+- Install: `/plugin install frontend-design@claude-plugins-official`
 
 `ui-ux-pro-max` decides *what's correct*; `frontend-design` decides *what's distinctive*. Use both.
 

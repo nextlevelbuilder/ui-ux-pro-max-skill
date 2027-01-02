@@ -5,6 +5,7 @@ conduct reports stay on the uupm.cc contact. The stack quickstart clones this
 repository and enters stack/ before ./scripts/setup.sh.
 """
 
+import os
 import re
 import unittest
 from pathlib import Path
@@ -62,3 +63,16 @@ class CommunityDocsTest(unittest.TestCase):
         self.assertLess(quickstart.index(STACK_CD), quickstart.index("./scripts/setup.sh"))
         self.assertNotIn("YMungerDev/claude-website-design-stack", quickstart)
         self.assertTrue((REPO / "stack" / "scripts" / "setup.sh").is_file())
+
+    def test_stack_setup_script_is_executable(self):
+        # The quickstart starts it directly, not through bash.
+        self.assertTrue(os.access(REPO / "stack" / "scripts" / "setup.sh", os.X_OK))
+
+    def test_stack_plugin_install_names_a_marketplace(self):
+        # The part after @ is a marketplace name, not a GitHub owner/repo path.
+        for path in ("stack/scripts/setup.sh", "stack/docs/SETUP.md", "stack/docs/STACK.md"):
+            with self.subTest(path=path):
+                self.assertEqual(
+                    re.findall(r"/plugin install ([^\s`\"]+)", read_repo_text(path)),
+                    ["frontend-design@claude-plugins-official"],
+                )
