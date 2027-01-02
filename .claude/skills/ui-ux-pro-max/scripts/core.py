@@ -214,17 +214,23 @@ _SEARCH_CALIBRATION_VERSION = "2026-08-12-v1"
 # Search calibration uses evidence coverage first; raw BM25 floors are kept
 # domain-specific because corpora vary greatly in size and document length.
 # Values are intentionally conservative and are measured by the calibration suite.
+# They cannot tell a one-word query about a frequent topic from noise, so a best
+# row that contains every query word is accepted below the floor. Product keeps
+# its floor: --design-system takes the top product as the project category.
 _DOMAIN_SCORE_FLOORS = {
     "style": 4.3, "landing": 4.0, "product": 6.0, "icons": 5.8,
     "react": 3.3,
 }
 _SEARCH_THRESHOLDS = {
     domain: {"min_score": _DOMAIN_SCORE_FLOORS.get(domain, 0.0),
-             "min_margin": 0.0, "min_coverage": 0.5 if domain == "landing" else 0.0}
+             "min_margin": 0.0, "min_coverage": 0.5 if domain == "landing" else 0.0,
+             "accept_full_match": domain != "product"}
     for domain in CSV_CONFIG
 }
-_STACK_THRESHOLD = {"min_score": 3.6, "min_margin": 0.0, "min_coverage": 1 / 3}
-_NO_THRESHOLD = {"min_score": 0.0, "min_margin": 0.0, "min_coverage": 0.0}
+_STACK_THRESHOLD = {"min_score": 3.6, "min_margin": 0.0, "min_coverage": 1 / 3,
+                    "accept_full_match": True}
+_NO_THRESHOLD = {"min_score": 0.0, "min_margin": 0.0, "min_coverage": 0.0,
+                 "accept_full_match": True}
 _STYLE_IDENTITY_FIELDS = ("Style ID", "Style Category", "Aliases")
 _LANDING_IDENTITY_FIELDS = ("Pattern ID", "Pattern Name", "Aliases")
 _DOMAIN_QUERY_REWRITES = {
@@ -699,6 +705,18 @@ def _query_coverage(index, query):
     return sum(token in vocabulary for token in tokens) / len(tokens)
 
 
+def _clears_score_floor(index, query, ranked, threshold):
+    """Whether the best row scores above the floor or contains every query word."""
+    if not ranked:
+        return False
+    best_row, top_score = ranked[0]
+    if top_score > threshold["min_score"]:
+        return True
+    tokens = set(index.tokenize(query))
+    return (threshold["accept_full_match"] and bool(tokens)
+            and tokens <= index._term_freqs[best_row].keys())
+
+
 def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
                          threshold=None, routing_domain=None, row_filter=None,
                          ranked_filter=None, cache_variant=""):
@@ -750,7 +768,7 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
     top_score = ranked[0][1] if ranked else 0.0
     runner_up_score = ranked[1][1] if len(ranked) > 1 else 0.0
     coverage = _query_coverage(bm25, search_query)
-    abstain = (top_score <= threshold["min_score"]
+    abstain = (not _clears_score_floor(bm25, search_query, ranked, threshold)
                or coverage < threshold["min_coverage"]
                or (threshold["min_margin"] > 0
                    and top_score - runner_up_score < threshold["min_margin"]))
@@ -786,7 +804,7 @@ def _passes_threshold(index, query, threshold):
     ranked = index.score(query)
     top_score = ranked[0][1] if ranked else 0.0
     runner_up_score = ranked[1][1] if len(ranked) > 1 else 0.0
-    return (top_score > threshold["min_score"]
+    return (_clears_score_floor(index, query, ranked, threshold)
             and _query_coverage(index, query) >= threshold["min_coverage"]
             and (threshold["min_margin"] <= 0
                  or top_score - runner_up_score >= threshold["min_margin"]))
