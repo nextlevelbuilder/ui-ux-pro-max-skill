@@ -1260,7 +1260,7 @@ def _stack_row_filter(rows, query, stack):
     if stack != "shadcn":
         return status_filter, variant
     normalized = _normalize(str(query or "").casefold())
-    if "base ui" in normalized:
+    if _contains_phrase(normalized, "base ui"):
         requested_base = "base"
     elif "react aria" in normalized:
         requested_base = "aria"
