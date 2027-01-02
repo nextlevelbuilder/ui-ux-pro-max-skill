@@ -197,13 +197,21 @@ def _check_file(label, filepath, search_cols, output_cols, problems):
     if "No" in header_set:
         seen = {}
         for i, row in enumerate(rows, start=2):  # +1 header, +1 to be 1-indexed
-            key = row.get("No", "")
-            if key in seen:
+            raw_key = row.get("No")
+            key = raw_key.strip() if isinstance(raw_key, str) else ""
+            if not (key.isascii() and key.isdigit()) or int(key) < 1:
                 problems.append(
-                    f"[{label}] {filepath.name}: duplicate 'No' value '{key}' on rows {seen[key]} and {i}"
+                    f"[{label}] {filepath.name}: invalid 'No' value {raw_key!r} on row {i} "
+                    "(expected a positive integer)"
+                )
+                continue
+            number = int(key)
+            if number in seen:
+                problems.append(
+                    f"[{label}] {filepath.name}: duplicate 'No' value '{number}' on rows {seen[number]} and {i}"
                 )
             else:
-                seen[key] = i
+                seen[number] = i
     elif label.startswith("stack:"):
         problems.append(
             f"[{label}] {filepath.name}: missing 'No' index column present in other stack files "
@@ -211,6 +219,18 @@ def _check_file(label, filepath, search_cols, output_cols, problems):
         )
 
     return headers, rows
+
+
+def _row_number(row):
+    """Return the row's 'No' as a positive int, or None when malformed."""
+    value = row.get("No")
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    if not (value.isascii() and value.isdigit()):
+        return None
+    number = int(value)
+    return number if number >= 1 else None
 
 
 def _split(value, delimiter):
@@ -865,7 +885,7 @@ def _valid_dataset_source_key(source_file, source_key, identity, problems):
     referenced = {int(value) for value in re.findall(r"\b\d+\b", row_part)}
     for start, end in re.findall(r"(\d+)\s*-\s*(\d+)", row_part):
         referenced.update(range(int(start), int(end) + 1))
-    row_ids = {int(row["No"]) for row in rows if row.get("No", "").isdigit()}
+    row_ids = {_row_number(row) for row in rows} - {None}
     if not referenced or not referenced <= row_ids:
         problems.append(f"[provenance] dataset scope references unknown rows for {identity}")
         return False
@@ -976,10 +996,16 @@ def _check_provenance(reasoning, styles, problems):
             )
         if valid_sources and source_key_valid:
             valid_records.append(record)
-    new_rows = {row["UI_Category"] for row in reasoning if int(row.get("No", 0)) >= 162}
+    new_rows = {
+        row["UI_Category"] for row in reasoning
+        if (_row_number(row) or 0) >= 162 and row.get("UI_Category")
+    }
     if new_rows - covered:
         problems.append(f"[provenance] missing new reasoning rows: {', '.join(sorted(new_rows - covered))}")
-    new_styles = {row["Style ID"] for row in styles if int(row.get("No", 0)) > 85}
+    new_styles = {
+        row["Style ID"] for row in styles
+        if (_row_number(row) or 0) > 85 and row.get("Style ID")
+    }
     if new_styles - covered_styles:
         problems.append(
             f"[provenance] missing new style rows: {', '.join(sorted(new_styles - covered_styles))}"
