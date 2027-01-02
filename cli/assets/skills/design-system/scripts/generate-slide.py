@@ -8,6 +8,7 @@ NO hardcoded colors, fonts, or spacing allowed
 
 import argparse
 import json
+import math
 import os
 import sys
 from html import escape
@@ -523,14 +524,21 @@ def generate_solution_slide(data):
     '''
 
 
+def _mapping_items(value):
+    """Return the dict entries of a list field, ignoring malformed items."""
+    if not isinstance(value, list):
+        return []
+    return [item for item in value if isinstance(item, dict)]
+
+
 def generate_metrics_slide(data):
     """Traction/metrics slide with large numbers"""
-    metrics = data.get('metrics', [
+    metrics = _mapping_items(data.get('metrics', [
         {'value': '10K+', 'label': 'Active Users'},
         {'value': '95%', 'label': 'Retention Rate'},
         {'value': '3x', 'label': 'Revenue Growth'},
         {'value': '$2M', 'label': 'ARR'}
-    ])
+    ]))
 
     metrics_html = ''.join([f'''
         <div class="card metric">
@@ -555,25 +563,28 @@ def generate_metrics_slide(data):
 
 
 def _bar_height(value):
-    """Bar height as an int percentage.
+    """Bar height as an int percentage clamped to 0..100.
 
     Accepts ints, floats and numeric strings such as "62.5" or "75%".
     A value that is not a finite number draws an empty bar.
     """
     try:
-        return int(float(str(value).strip().rstrip('%')))
+        height = float(str(value).strip().rstrip('%'))
     except (ValueError, OverflowError):
         return 0
+    if not math.isfinite(height):
+        return 0
+    return max(0, min(100, int(height)))
 
 
 def generate_chart_slide(data):
     """Chart slide with CSS bar chart"""
-    bars = data.get('bars', [
+    bars = _mapping_items(data.get('bars', [
         {'label': 'Q1', 'value': 40},
         {'label': 'Q2', 'value': 60},
         {'label': 'Q3', 'value': 80},
         {'label': 'Q4', 'value': 100}
-    ])
+    ]))
 
     bars_html = ''.join([f'''
         <div class="bar" style="height: {_bar_height(b.get('value', 0))}%;">
@@ -669,7 +680,10 @@ def tokens_css_href(output_path=None):
 def generate_deck(slides_data, title="Pitch Deck", output_path=None):
     """Generate complete deck from slide data list"""
     slides_html = ""
-    for slide in slides_data:
+    for slide in (slides_data if isinstance(slides_data, list) else []):
+        if not isinstance(slide, dict):
+            print(f"Warning: Ignoring non-object slide entry {slide!r}")
+            continue
         slide_type = slide.get('type', 'title')
         generator = SLIDE_GENERATORS.get(slide_type)
         if generator:
