@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -122,6 +123,15 @@ class TestStyleIdentity(unittest.TestCase):
 
 
 class TestSearchDomains(unittest.TestCase):
+    def test_decomposed_product_aliases_match_composed_queries(self):
+        for query in ("educação", "ダッシュボード"):
+            with self.subTest(query=query):
+                decomposed = unicodedata.normalize("NFD", query)
+                expected = search(query, domain="product")
+                self.assertGreater(expected["count"], 0)
+                self.assertEqual(detect_domain(decomposed), "product")
+                self.assertEqual(search(decomposed, domain="product")["results"], expected["results"])
+
     def test_exact_hex_search_matches_palette_roles(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
