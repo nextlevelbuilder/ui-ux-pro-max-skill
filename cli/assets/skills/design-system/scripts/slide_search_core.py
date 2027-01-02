@@ -41,6 +41,13 @@ AVAILABLE_DOMAINS = list(CSV_CONFIG.keys())
 
 
 # ============ BM25 IMPLEMENTATION ============
+# Two-letter fillers only: longer ones such as "for" have always been searched here.
+_STOPWORDS = {
+    "to", "in", "on", "at", "is", "of", "by", "or", "an", "if", "no", "so",
+    "do", "be", "we", "it", "as", "up",
+}
+
+
 class BM25:
     """BM25 ranking algorithm for text search"""
 
@@ -55,9 +62,10 @@ class BM25:
         self.N = 0
 
     def tokenize(self, text):
-        """Lowercase, split, remove punctuation, filter short words"""
-        text = re.sub(r'[^\w\s]', ' ', str(text).lower())
-        return [w for w in text.split() if len(w) > 2]
+        """Lowercase, split, remove punctuation, filter single letters and stopwords"""
+        text = re.sub(r'\b(\w)&(\w)\b', r'\1\2', str(text).lower())  # "Q&A" is "qa" in the data
+        text = re.sub(r'[^\w\s]', ' ', text)
+        return [w for w in text.split() if len(w) >= 2 and w not in _STOPWORDS]
 
     def fit(self, documents):
         """Build BM25 index from documents"""
@@ -82,9 +90,20 @@ class BM25:
         for word, freq in self.doc_freqs.items():
             self.idf[word] = log((self.N - freq + 0.5) / (freq + 0.5) + 1)
 
+    def _query_word(self, word):
+        """Use the singular of a plural that no document has; detect_domain allows plurals too"""
+        if word in self.idf or not word.endswith("s"):
+            return word
+        forms = [word[:-1]]
+        if word.endswith("es"):
+            forms.append(word[:-2])
+        if word.endswith("ies"):
+            forms.append(word[:-3] + "y")
+        return next((form for form in forms if form in self.idf), word)
+
     def score(self, query):
         """Score all documents against query"""
-        query_tokens = self.tokenize(query)
+        query_tokens = [self._query_word(word) for word in self.tokenize(query)]
         scores = []
 
         if self.avgdl == 0:
