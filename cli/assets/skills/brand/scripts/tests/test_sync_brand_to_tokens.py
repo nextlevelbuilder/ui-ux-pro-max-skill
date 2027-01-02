@@ -401,6 +401,71 @@ def test_sync_does_not_add_a_brand_name(tmp_path):
     assert "ClaudeKit" not in json.dumps(synced)
 
 
+def test_first_sync_writes_semantic_and_component_tokens(tmp_path):
+    """Without a token file, the sync wrote color scales and nothing else.
+
+    design-tokens.css then had no --color-primary, --color-background or
+    --button-bg, the names that pages and slides use.
+    """
+    (tmp_path / "docs").mkdir()
+    shutil.copy(BRAND_STARTER, tmp_path / "docs" / "brand-guidelines.md")
+
+    result = _run(tmp_path)
+
+    assert result.returncode == 0, result.stderr + result.stdout
+    css = (tmp_path / "assets" / "design-tokens.css").read_text(encoding="utf-8")
+    assert "--color-primary: #2563EB;" in css
+    assert "--color-secondary: #8B5CF6;" in css
+    assert "--color-background: #F9FAFB;" in css
+    assert "--button-bg: #2563EB;" in css
+    assert "{primitive." not in css
+    assert "{semantic." not in css
+
+
+def test_sync_completes_a_token_file_without_semantic_tokens(tmp_path):
+    """The file of an earlier first sync gets the layers it lacks.
+
+    Values the project added to it since then are kept.
+    """
+    tokens = {
+        "brand": "Acme",
+        "primitive": {
+            "color": {
+                "gray": {"50": {"$value": "#FAFAF9", "$type": "color"}},
+                "coral": {"500": {"$value": "#F97362", "$type": "color"}},
+            }
+        },
+    }
+
+    synced = _sync_with_tokens(tmp_path, tokens)
+
+    assert synced["brand"] == "Acme"
+    assert synced["primitive"]["color"]["gray"]["50"]["$value"] == "#FAFAF9"
+    assert synced["primitive"]["color"]["coral"] == tokens["primitive"]["color"]["coral"]
+    css = (tmp_path / "assets" / "design-tokens.css").read_text(encoding="utf-8")
+    assert "--color-primary: #2563EB;" in css
+    assert "--color-background: #FAFAF9;" in css
+    assert "--color-foreground: #111827;" in css
+    assert "--button-bg: #2563EB;" in css
+    assert "{primitive." not in css
+
+
+def test_sync_adds_no_starter_tokens_next_to_a_semantic_layer(tmp_path):
+    """A project that defines its own semantic tokens keeps its own set."""
+    tokens = {
+        "primitive": {"color": {"ink": {"$value": "#1C1626", "$type": "color"}}},
+        "semantic": {"color": {"text": {"$value": "{primitive.color.ink}", "$type": "color"}}},
+    }
+
+    synced = _sync_with_tokens(tmp_path, tokens)
+
+    assert set(synced) == {"primitive", "semantic"}
+    assert set(synced["primitive"]) == {"color"}
+    assert set(synced["primitive"]["color"]) == {"ink", "primary", "secondary", "accent"}
+    assert synced["semantic"]["color"]["text"]["$value"] == "{primitive.color.ink}"
+    assert "background" not in synced["semantic"]["color"]
+
+
 def test_sync_keeps_palettes_named_coral_purple_and_mint(tmp_path):
     """Palettes with those three names were deleted on every sync.
 

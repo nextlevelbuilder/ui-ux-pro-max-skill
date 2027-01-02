@@ -61,6 +61,7 @@ const TAILWIND_CONFIGS = [
 // install context (plugin cache, project or --global CLI install), not only
 // when the process runs from a project root that contains .claude/skills/.
 const GENERATE_TOKENS_SCRIPT = path.resolve(__dirname, '..', '..', 'design-system', 'scripts', 'generate-tokens.cjs');
+const TOKENS_STARTER = path.resolve(__dirname, '..', '..', 'design-system', 'templates', 'design-tokens-starter.json');
 
 /**
  * Find project files that already act as design-token sources.
@@ -256,6 +257,19 @@ function adjustBrightness(hex, percent) {
 }
 
 /**
+ * Add the default tokens that are not defined yet. Existing ones are kept.
+ */
+function addMissingTokens(tokens, defaults) {
+  for (const [key, value] of Object.entries(defaults)) {
+    if (tokens[key] == null) {
+      tokens[key] = value;
+    } else if (typeof value === 'object' && value.$value === undefined) {
+      addMissingTokens(tokens[key], value);
+    }
+  }
+}
+
+/**
  * Update design tokens JSON
  */
 function updateDesignTokens(tokens, colors) {
@@ -368,6 +382,11 @@ function main() {
   let tokens = {};
   if (fs.existsSync(tokensPath)) {
     tokens = JSON.parse(fs.readFileSync(tokensPath, 'utf-8'));
+  }
+  // A new project, or one whose first sync wrote only the color scales, has no
+  // semantic and component tokens yet: take them from the starter.
+  if (!tokens.semantic && fs.existsSync(TOKENS_STARTER)) {
+    addMissingTokens(tokens, JSON.parse(fs.readFileSync(TOKENS_STARTER, 'utf-8')));
   }
 
   // Update tokens

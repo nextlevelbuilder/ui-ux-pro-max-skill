@@ -62,6 +62,7 @@ node scripts/sync-brand-to-tokens.cjs --force
 
 This will:
 - Update `assets/design-tokens.json` with new color names and values
+- Add the default semantic and component tokens if the file has no semantic tokens yet
 - Regenerate `assets/design-tokens.css` with correct CSS variables
 
 ### Step 4: Verify Sync
