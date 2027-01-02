@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Freshness and migration contracts for native, desktop, and 3D stacks."""
 
+import ast
 import csv
 import sys
 import unittest
@@ -175,6 +176,16 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
                 for token in tokens:
                     with self.subTest(stack=stack, row=row["No"], token=token):
                         self.assertNotIn(token, recommended)
+
+    def test_pyside6_examples_are_code_in_the_right_column(self):
+        rows = _rows("pyside6-qss")
+        for row in rows:
+            for column in ("Code Good", "Code Bad"):
+                with self.subTest(row=row["No"], column=column):
+                    ast.parse(row[column])
+        good = {line.strip() for row in rows for line in row["Code Good"].splitlines()}
+        bad = {line.strip() for row in rows for line in row["Code Bad"].splitlines()}
+        self.assertEqual(set(), good & bad)
 
 
 if __name__ == "__main__":
