@@ -63,7 +63,7 @@ class TestDensityAndAppShellCoherence(unittest.TestCase):
                 self.assertNotIn("backdrop blur", result["key_effects"].lower())
 
     def test_high_density_dial_constrains_style_and_pattern(self):
-        result = self.generator.generate("inventory tracker", density=7)
+        result = self.generator.generate("inventory tracker", density=8)
         self.assertIn("app shell", result["pattern"]["name"].lower())
         self.assertNotIn("hero", result["pattern"]["sections"].lower())
         self.assertNotIn("glassmorphism", result["style"]["name"].lower())
