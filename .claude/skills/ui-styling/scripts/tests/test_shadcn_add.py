@@ -226,7 +226,7 @@ class TestShadcnInstaller:
         # Verify correct command was called
         mock_run.assert_called_once()
         call_args = mock_run.call_args[0][0]
-        assert call_args[1:3] == ["shadcn@2.3.0", "add"]
+        assert call_args[1:3] == ["shadcn@4.24.1", "add"]
         assert "button" in call_args
         assert "card" in call_args
 
@@ -265,9 +265,25 @@ class TestShadcnInstaller:
         mock_run.return_value = MagicMock(stdout="", stderr="", returncode=0)
 
         installer = ShadcnInstaller(project_root=temp_project)
-        assert installer._get_shadcn_version() == "2.3.0"
+        assert installer._get_shadcn_version() == "4.24.1"
         installer.add_components(["button"])
-        assert mock_run.call_args[0][0][1] == "shadcn@2.3.0"
+        assert mock_run.call_args[0][0][1] == "shadcn@4.24.1"
+
+    @patch("subprocess.run")
+    def test_shadcn_version_from_package_json_wins(self, mock_run, temp_project):
+        """A project that lists shadcn keeps its own version, not the fallback."""
+        (temp_project / "package.json").write_text(
+            json.dumps({"devDependencies": {"shadcn": "^3.8.5"}}),
+            encoding="utf-8",
+        )
+        mock_run.return_value = MagicMock(stdout="", stderr="", returncode=0)
+
+        installer = ShadcnInstaller(project_root=temp_project)
+        installer.add_components(["button"])
+        installer.add_all_components()
+
+        versions = [call[0][0][1] for call in mock_run.call_args_list]
+        assert versions == ["shadcn@3.8.5"] * 2
 
     @patch("subprocess.run")
     def test_add_components_subprocess_error(self, mock_run, temp_project):
@@ -326,6 +342,7 @@ class TestShadcnInstaller:
 
         # Verify --all flag was passed
         call_args = mock_run.call_args[0][0]
+        assert call_args[1:3] == ["shadcn@4.24.1", "add"]
         assert "--all" in call_args
 
     def test_list_installed_no_config(self, tmp_path):

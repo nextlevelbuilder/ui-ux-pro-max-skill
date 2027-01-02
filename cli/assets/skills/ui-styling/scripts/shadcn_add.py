@@ -111,7 +111,7 @@ class ShadcnInstaller:
                             return version
             except (json.JSONDecodeError, KeyError, OSError, AttributeError, TypeError):
                 pass
-        return "2.3.0"  # pinned fallback; update when newer stable release is needed
+        return "4.24.1"  # pinned fallback; update when newer stable release is needed
 
     @staticmethod
     def _resolve_npx() -> str:
