@@ -31,7 +31,9 @@ export function ExpandableSection({
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
         </svg>
       </button>
-      {open && <div className="pb-3 px-1">{children}</div>}
+      <div className="pb-3 px-1" hidden={!open}>
+        {children}
+      </div>
     </div>
   );
 }
