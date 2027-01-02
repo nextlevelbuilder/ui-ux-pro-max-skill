@@ -26,6 +26,29 @@ function row(status: string, id: string, replacement = "", era = ""): string {
   return headers.map((header) => JSON.stringify(values[header] || "")).join(",");
 }
 
+test("palette extraction keeps both modern and comma-separated RGB colors", () => {
+  const [style] = parseStylesCSV([
+    "Status,Primary Colors,Secondary Colors",
+    'active,"Glow rgba(94 106 210/0.2), Border rgba(255 255 255 / 0.08)",' +
+      '"rgb(1 2 3), rgba(30,41,59,0.2), rgba(94 106 210/0.2), rgb(1 2 3 / 50%)"',
+  ].join("\n"));
+  assert.deepEqual(style.extractedColors, [
+    "rgba(94 106 210/0.2)",
+    "rgba(255 255 255 / 0.08)",
+    "rgb(1 2 3)",
+    "rgba(30,41,59,0.2)",
+    "rgb(1 2 3 / 50%)",
+  ]);
+});
+
+test("palette extraction skips mixed RGB separators and alpha ranges", () => {
+  const [style] = parseStylesCSV([
+    "Status,Primary Colors",
+    'active,"rgb(1, 2 3), rgba(1 2 3, 0.5), rgba(255,255,255,0.1-0.3)"',
+  ].join("\n"));
+  assert.deepEqual(style.extractedColors, []);
+});
+
 test("parses taxonomy fields by header name", () => {
   const styles = parseStylesCSV([
     headers.join(","),
