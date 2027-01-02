@@ -60,7 +60,7 @@ class TailwindConfigGenerator:
     def _base_config(self) -> Dict[str, Any]:
         """Create base configuration structure."""
         return {
-            "darkMode": ["class"],
+            "darkMode": ["class", ".dark"],
             "content": self._default_content_paths(),
             "theme": {
                 "extend": {}

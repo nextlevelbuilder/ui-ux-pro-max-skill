@@ -60,6 +60,14 @@ class TestTailwindConfigGenerator:
         assert "plugins" in config
         assert "extend" in config["theme"]
 
+    @pytest.mark.parametrize("typescript", [True, False])
+    def test_dark_mode_is_accepted_by_the_v4_config_type(self, typescript):
+        """The one-element ["class"] is a type error in v4 and fails `next build`.
+        Tailwind is not available here, so this checks the generated value."""
+        config = TailwindConfigGenerator(typescript=typescript).generate_config_string()
+
+        assert '"darkMode":["class",".dark"],' in "".join(config.split())
+
     def test_default_content_paths_react(self):
         """Test default content paths for React."""
         generator = TailwindConfigGenerator(framework="react")
