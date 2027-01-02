@@ -48,6 +48,18 @@ class TestWebStackFreshness(unittest.TestCase):
                         row["Status"] == "deprecated",
                     )
 
+    def test_tailwind_high_contrast_queries_return_the_matching_rule(self):
+        cases = {
+            "windows high contrast": "Keep focus visible in forced colors",
+            "focus ring high contrast": "Keep focus visible in forced colors",
+            "forced colors": "Mark state without color in forced colors",
+            "more contrast": "Strengthen subtle UI for more contrast",
+        }
+        for query, guideline in cases.items():
+            with self.subTest(query=query):
+                result = search_stack(query, "html-tailwind", 1)
+                self.assertEqual(guideline, result["results"][0]["Guideline"])
+
     def test_high_impact_rows_use_official_sources(self):
         for stack in WEB_STACKS:
             for row in _rows(stack):
