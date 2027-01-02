@@ -260,6 +260,7 @@ def format_preview_html(design_system: dict) -> str:
     header, main {{
       width: min(1100px, calc(100% - 2rem));
       margin-inline: auto;
+      overflow-wrap: anywhere;
     }}
     header {{
       padding: 2.5rem 0 1.5rem;
@@ -298,7 +299,7 @@ def format_preview_html(design_system: dict) -> str:
       padding: 0;
       display: grid;
       gap: 0.75rem;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
     }}
     .swatch {{
       display: flex;
@@ -385,6 +386,7 @@ def format_preview_html(design_system: dict) -> str:
     .field + .field {{ margin-top: 1rem; }}
     label {{ font-weight: 600; }}
     input[type="text"], input[type="email"] {{
+      min-inline-size: 0;
       font: inherit;
       padding: 12px 16px;
       border: 1px solid {border};
