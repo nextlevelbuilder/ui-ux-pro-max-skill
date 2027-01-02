@@ -167,6 +167,22 @@ class TestSearchDomains(unittest.TestCase):
         self.assertEqual(short["results"], expanded["results"])
         self.assertEqual(limited["results"], short["results"][:1])
 
+    def test_hex_alpha_only_matches_opaque_palette_roles(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(core, "DATA_DIR", Path(tmp)):
+            (Path(tmp) / "colors.csv").write_text(
+                "Product Type,Primary,Accent,Notes\n"
+                "Notes only,#FFFFFF,#FFFFFF,#AbCf\n"
+                "Palette,#AABBCC,#2563EB,\n",
+                encoding="utf-8",
+            )
+            for query in ("#AbCf", "#aAbBcCfF", "#2563EBFF"):
+                with self.subTest(query=query):
+                    result = search(query)
+                    self.assertEqual(result["domain"], "color")
+                    self.assertEqual([r["Product Type"] for r in result["results"]], ["Palette"])
+            for query in ("#abc0", "#2563EBFE"):
+                self.assertEqual(search(query)["results"], [])
+
     def test_read_failure_is_not_reported_as_a_search_result(self):
         failure = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid")
         with patch("core._load_csv_snapshot", side_effect=failure):

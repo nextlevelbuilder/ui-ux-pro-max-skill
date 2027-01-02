@@ -727,10 +727,12 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
         if not data:
             return [], None, {"reason": "empty-data"}
 
-    if routing_domain == "color" and re.fullmatch(r"#(?:[0-9a-fA-F]{3}){1,2}", query.strip()):
+    if routing_domain == "color" and re.fullmatch(r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", query.strip()):
         hex_value = query.strip().lower()
-        if len(hex_value) == 4:  # CSS shorthand: #abc means #aabbcc.
+        if len(hex_value) in (4, 5):  # CSS shorthand expands each channel, including alpha.
             hex_value = "#" + "".join(digit * 2 for digit in hex_value[1:])
+        if len(hex_value) == 9 and hex_value.endswith("ff"):
+            hex_value = hex_value[:7]  # Only fully opaque colors equal RGB palette entries.
         color_columns = [col for col in output_cols if col not in ("Product Type", "Notes")]
         matches = (
             row for row in data
