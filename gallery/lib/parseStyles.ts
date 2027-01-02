@@ -1,6 +1,6 @@
 import { StyleData } from "./types";
 import { extractColors } from "./colorExtractor";
-import { parseCssKeywords } from "./cssGenerator";
+import { parseCssKeywords, toCssDeclarations } from "./cssGenerator";
 
 function parseCSVLine(line: string): string[] {
   const fields: string[] = [];
@@ -113,7 +113,7 @@ export function parseStylesCSV(csvContent: string): StyleData[] {
       aiPromptKeywords: value(f, "AI Prompt Keywords"),
       cssTechnicalKeywords,
       implementationChecklist: value(f, "Implementation Checklist"),
-      designSystemVariables: value(f, "Design System Variables"),
+      designSystemVariables: toCssDeclarations(value(f, "Design System Variables")),
       extractedColors: extractColors(`${primaryColors} ${secondaryColors}`),
       cssProperties: parseCssKeywords(cssTechnicalKeywords),
     };

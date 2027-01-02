@@ -159,6 +159,28 @@ test("an unclosed parenthesis does not swallow the CSS pairs after it", () => {
   });
 });
 
+test("design variables become one CSS declaration each", () => {
+  const parse = (variables: string) =>
+    parseStylesCSV([
+      headers.join(","),
+      row("active", "style").replace(/""$/, JSON.stringify(variables)),
+    ].join("\n"))[0].designSystemVariables;
+
+  // commas inside a value stay
+  assert.equal(
+    parse("--card-bg: #FFFFFF, --shadow: 0 4px 6px rgba(0,0,0,0.05), --morph-ease: cubic-bezier(0.4, 0, 0.2, 1), --blur: 20px"),
+    [
+      "--card-bg: #FFFFFF;",
+      "--shadow: 0 4px 6px rgba(0,0,0,0.05);",
+      "--morph-ease: cubic-bezier(0.4, 0, 0.2, 1);",
+      "--blur: 20px;",
+    ].join("\n"),
+  );
+  // some styles list only names, which are not declarations
+  assert.equal(parse("--color-primary, --radius-control"), "--color-primary, --radius-control");
+  assert.equal(parse(""), "");
+});
+
 function previewOf(css: string) {
   const { borderRadius, boxShadow, border } = generatePreviewStyle(
     { extractedColors: [], cssProperties: parseCssKeywords(css) },
