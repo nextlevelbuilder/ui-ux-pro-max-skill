@@ -220,7 +220,7 @@ test('updateCommand does not downgrade newer local version and refreshes equal v
   expect(refreshedCalls).toHaveLength(1);
 });
 
-test.describe('updateCommand without --ai', () => {
+test.describe('updateCommand skill refresh', () => {
   const skillFile = (root: string) => join(root, 'skills', 'ui-ux-pro-max', 'SKILL.md');
   const savedCwd = process.cwd();
   const savedHome = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
@@ -331,6 +331,19 @@ test.describe('updateCommand without --ai', () => {
       expect(await readFile(globalSkill, 'utf-8')).toBe(claude);
       expect(await readdir(home)).toEqual(['.claude']);
       expect(await readdir(project)).toEqual([]);
+    });
+  }
+
+  for (const [ai, root] of [['claude', '.claude'], ['copilot', '.copilot']] as const) {
+    test(`--ai ${ai} refreshes the global skill when run from home`, async () => {
+      const globalSkill = skillFile(join(home, root));
+      const current = await installOutdated(ai, globalSkill, true);
+      process.chdir(home);
+
+      await refresh({ ai });
+
+      expect(await readFile(globalSkill, 'utf-8')).toBe(current);
+      expect(await readdir(home)).toEqual([root]);
     });
   }
 

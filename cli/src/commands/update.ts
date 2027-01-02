@@ -96,7 +96,7 @@ async function refreshInstalledSkills(options: UpdateOptions): Promise<void> {
   // Skills in the home directory are global installs: refreshing them as local
   // ones would drop the `~/` from their script paths. HOME may be a symlink.
   const inHome = existsSync(home) && realpathSync(cwd) === realpathSync(home);
-  const isGlobal = options.global || (!options.ai && inHome);
+  const isGlobal = options.global || inHome;
   const aiTypes = options.ai
     ? [options.ai]
     : ((await findInstalledPlatforms(cwd, isGlobal)) as AIType[]);
