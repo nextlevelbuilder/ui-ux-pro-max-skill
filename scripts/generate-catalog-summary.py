@@ -5,6 +5,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -89,6 +90,17 @@ def build(verified_at):
     }
 
 
+# Translations format the same numbers with locale-specific separators and
+# digit scripts: 1,934 / 1 934 / 1.934 / ۱٬۹۳۴ / ١٬٩٣٤.
+EASTERN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+THOUSANDS_SEPARATOR = re.compile(r"(?<=\d)[,.\u066c\u060c\s\u00a0]+(?=\d)")
+
+
+def normalize_digits(text):
+    """Fold locale digit separators and Eastern Arabic/Persian digits to ASCII."""
+    return THOUSANDS_SEPARATOR.sub("", text.translate(EASTERN_DIGITS))
+
+
 def check_readme_counts(summary):
     counts = summary["counts"]
     exclusions = len(summary["pendingCandidates"])
@@ -111,6 +123,34 @@ def check_readme_counts(summary):
         missing = [token for token in tokens if token not in text]
         if missing:
             raise ValueError(f"{name} catalog counts are stale: {', '.join(missing)}")
+
+    # The same provenance paragraph is translated into every README*.md, with
+    # the four live numbers formatted for the locale. Anchor on the Google
+    # Fonts count and verify the neighbouring paragraph (which may wrap across
+    # several lines) states every current count.
+    live_numbers = (
+        ("approved Google Fonts count", counts["googleFonts"]),
+        ("review exclusions", exclusions),
+        ("curated icon rows", counts["curatedIcons"]),
+        ("upstream Phosphor icon count", counts["upstreamPhosphorIcons"]),
+    )
+    for path in sorted(ROOT.glob("README*.md")):
+        lines = normalize_digits(path.read_text(encoding="utf-8")).splitlines()
+        anchor = re.compile(rf"(?<!\d){counts['googleFonts']}(?!\d)")
+        starts = [idx for idx, line in enumerate(lines) if anchor.search(line)]
+        if not starts:
+            raise ValueError(
+                f"{path.name}: catalog provenance section does not state "
+                f"the live Google Fonts count ({counts['googleFonts']})"
+            )
+        segment = "\n".join(lines[starts[0]:starts[0] + 8])
+        missing = [
+            f"{label} ({value})"
+            for label, value in live_numbers
+            if not re.search(rf"(?<!\d){value}(?!\d)", segment)
+        ]
+        if missing:
+            raise ValueError(f"{path.name}: catalog counts are stale: {', '.join(missing)}")
 
 
 def main():
