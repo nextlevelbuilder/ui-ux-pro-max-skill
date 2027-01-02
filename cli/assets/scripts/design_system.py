@@ -323,12 +323,18 @@ _DARK_BACKGROUND_MAX_LUMINANCE = 0.18
 
 
 def _relative_luminance(hex_color: str):
-    """WCAG relative luminance of a #RRGGBB string, or None if unparseable."""
+    """WCAG relative luminance of a #RGB, #RRGGBB, or opaque #RGBA/#RRGGBBFF hex string, or None if unparseable."""
     if not hex_color:
         return None
-    value = hex_color.strip().lstrip("#")
+    value = hex_color.strip()
+    if value.startswith("#"):
+        value = value[1:]
     if len(value) == 3:
         value = "".join(c * 2 for c in value)
+    elif len(value) == 4 and value[3].lower() == "f":
+        value = "".join(c * 2 for c in value[:3])
+    elif len(value) == 8 and value[6:].lower() == "ff":
+        value = value[:6]
     if len(value) != 6:
         return None
     try:

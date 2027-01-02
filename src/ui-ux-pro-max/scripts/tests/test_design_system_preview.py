@@ -282,5 +282,19 @@ class TestPreviewNoScriptInjectionInCss(unittest.TestCase):
         self.assertNotIn("} body { background: red", style_block)
 
 
+
+class TestHexContrastEdgeCases(unittest.TestCase):
+    def test_opaque_8digit_and_4digit_hex_compute_contrast_and_dark_mode(self):
+        ratio = _contrast_ratio("#FFFFFF", "#111827FF")
+        self.assertIsNotNone(ratio)
+        self.assertGreater(ratio, 15.0)
+        self.assertEqual(ratio, _contrast_ratio("#FFFFFF", "#111827"))
+        self.assertTrue(_palette_is_dark({"Background": "#111827FF"}))
+        self.assertTrue(_palette_is_dark({"Background": "#000F"}))
+
+    def test_semitransparent_and_malformed_hex_return_none(self):
+        self.assertIsNone(_contrast_ratio("#FFFFFF", "#11182780"))
+        self.assertIsNone(_contrast_ratio("#FFFFFF", "###000"))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
