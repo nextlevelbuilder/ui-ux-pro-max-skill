@@ -95,6 +95,9 @@ export function detectAIType(cwd: string = process.cwd()): DetectionResult {
   if (existsSync(join(cwd, '.zcode'))) {
     detected.push('zcode');
   }
+  if (existsSync(join(cwd, '.atomcode'))) {
+    detected.push('atomcode');
+  }
   if (
     existsSync(join(cwd, '.autoclaw')) ||
     existsSync(join(cwd, 'skills', 'ui-ux-pro-max', 'SKILL.md')) ||
@@ -173,6 +176,8 @@ export function getAITypeDescription(aiType: AIType): string {
       return 'CodeWhale (.codewhale/skills/)';
     case 'zcode':
       return 'ZCode (.zcode/skills/)';
+    case 'atomcode':
+      return 'AtomCode (.atomcode/skills/)';
     case 'kimi':
       return 'Kimi Code (.kimi-code/skills/)';
     case 'minimax':
