@@ -126,3 +126,73 @@ def test_style_markup_in_comments_and_script_strings_is_ignored():
     <script>const sample = '<b style="color: #def">';</script>
     <style>b { color: #123; }</style>"""
     assert _hex_errors(html) == ["Hardcoded hex color in <style>: #123"]
+
+
+def _errors(body):
+    html = '<link rel="stylesheet" href="design-tokens.css">' + body
+    result = validator.validate_html(html, Path("slide.html"))
+    return result.errors
+
+
+@pytest.mark.parametrize("css", [
+    "h1 { FONT-FAMILY: 'Inter'; }",
+    "h1 { Font-Family: Georgia, serif; }",
+])
+def test_uppercase_hardcoded_font_is_flagged(css):
+    assert _font_errors(css)
+
+
+def test_uppercase_font_family_token_and_keywords_pass():
+    assert _font_errors("h1 { font-family: VAR(--typography-font-heading); }") == []
+    assert _font_errors("h1 { FONT-FAMILY: INHERIT; }") == []
+    assert _font_errors("h1 { font-family: Var(--typography-font-body, sans-serif); }") == []
+
+
+def test_uppercase_inline_hardcoded_font_is_flagged():
+    errors = _errors('<h1 style="FONT-FAMILY: \'Space Grotesk\'">Title</h1>')
+    assert any("hardcoded font in inline style" in error for error in errors)
+
+
+def test_uppercase_font_face_rule_is_exempt():
+    face = "@FONT-FACE { font-family: 'Space Grotesk'; src: url(sg.woff2); }"
+    assert _font_errors(face + " h1 { font-family: var(--typography-font-heading); }") == []
+    assert len(_font_errors(face + " h1 { font-family: 'Space Grotesk'; }")) == 1
+
+
+@pytest.mark.parametrize("declaration, description", [
+    ("color: RGB(255, 0, 0);", "rgb color"),
+    ("color: RGBA(0, 0, 0, 0.5);", "rgba color"),
+    ("color: HSL(210, 50%, 40%);", "hsl color"),
+    ("color: HSLA(210, 50%, 40%, 0.5);", "hsl color"),
+])
+def test_color_functions_are_case_insensitive(declaration, description):
+    errors = _errors(f'<span style="{declaration}">Title</span>')
+    assert any(f"Hardcoded {description} in inline style" in error for error in errors)
+
+
+@pytest.mark.parametrize("markup, expected", [
+    ('<svg><rect fill="#FF0000"/></svg>', "Hardcoded hex color in fill attribute: #FF0000"),
+    ('<svg><rect stroke="rgb(1,2,3)"/></svg>', "Hardcoded rgb color in stroke attribute: rgb(1,2,3)"),
+    ('<svg><stop stop-color="hsl(210, 50%, 40%)"/></svg>',
+     "Hardcoded hsl color in stop-color attribute: hsl(210, 50%, 40%)"),
+    ('<svg><rect FILL="#abcdef"/></svg>', "Hardcoded hex color in fill attribute: #abcdef"),
+    ('<body bgcolor="#ffffff"></body>', "Hardcoded hex color in bgcolor attribute: #ffffff"),
+    ('<font color="#123456">x</font>', "Hardcoded hex color in color attribute: #123456"),
+])
+def test_color_attributes_are_flagged(markup, expected):
+    assert expected in _errors(markup)
+
+
+@pytest.mark.parametrize("markup", [
+    '<svg><rect fill="currentColor"/></svg>',
+    '<svg><rect fill="none" stroke="none"/></svg>',
+    '<svg><rect fill="url(#abcdef)"/></svg>',
+    "<svg><rect fill=\"url('#abcdefff')\"/></svg>",
+    '<svg><rect fill="var(--color-primary)"/></svg>',
+    '<svg><rect fill="var(--color-primary, #abc)"/></svg>',
+    '<svg><defs><linearGradient id="abcdef"></linearGradient></defs></svg>',
+    '<a href="#abc">Jump</a>',
+    '<div id="def" data-fill="#123456">x</div>',
+])
+def test_color_attribute_references_are_not_flagged(markup):
+    assert [error for error in _errors(markup) if "color" in error] == []
