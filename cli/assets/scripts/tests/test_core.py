@@ -256,6 +256,16 @@ class TestSearchDomains(unittest.TestCase):
 
 
 class TestDomainDetection(unittest.TestCase):
+    def test_absent_phrase_skips_regex_search(self):
+        with patch.object(core.re, "search") as regex_search:
+            self.assertFalse(core._contains_phrase("nextXjs", "next.js"))
+            regex_search.assert_not_called()
+
+    def test_literal_hits_still_check_word_boundaries(self):
+        self.assertFalse(core._contains_phrase("éreact", "react"))
+        self.assertTrue(core._contains_phrase("reactive and react", "react"))
+        self.assertTrue(core._contains_phrase("c++", "++"))
+
     def test_style_keywords_route_to_style(self):
         self.assertEqual(detect_domain("glassmorphism dark ui"), "style")
 

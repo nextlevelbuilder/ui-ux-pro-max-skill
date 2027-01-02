@@ -899,9 +899,12 @@ def _domain_keywords():
 
 
 def _contains_phrase(text, phrase):
+    # Most routing keywords are absent. Only check boundaries for literal hits.
+    if phrase not in text:
+        return False
     if re.search(r"\w", phrase):
         return bool(re.search(r'(?<!\w)' + re.escape(phrase) + r'(?!\w)', text))
-    return phrase in text
+    return True
 
 
 def _rewrite_query_for_domain(query, domain, index):
