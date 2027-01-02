@@ -39,6 +39,12 @@ python3 src/ui-ux-pro-max/scripts/search.py "<query>" --domain style --rtl[=full
 ```
 `styles.csv` and `products.csv` carry an `rtl_level` column (`full`, `partial`, `caveats`) that describes how well the layout survives mirroring for Arabic, Hebrew, Persian and Urdu interfaces. `--rtl` without a value accepts every level; with a value it keeps only that level. The filter runs after BM25 scoring but before `-n/--max-results` truncation, so a small limit cannot hide a matching row. It is rejected with `--design-system`, with `--stack`, and with domains that have no RTL column.
 
+**Severity filter (optional, `ux`, `web`, `react` and `--stack`):**
+```bash
+python3 src/ui-ux-pro-max/scripts/search.py "<query>" --domain ux --min-severity <low|medium|high|critical>
+```
+Keeps only rules of at least that severity. Like `--rtl`, it runs after scoring and before `-n/--max-results` truncation. A mixed severity such as `Low-Medium` counts as its lower part.
+
 **Stack search:**
 ```bash
 python3 src/ui-ux-pro-max/scripts/search.py "<query>" --stack <stack>

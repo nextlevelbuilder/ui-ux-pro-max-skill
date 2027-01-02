@@ -207,6 +207,7 @@ python3 {{SCRIPT_PATH}} "<keyword>" --domain <domain> [-n <max_results>]
 | Individual Google Fonts | `google-fonts` | `"variable sans serif" --domain google-fonts` |
 | GSAP animation snippets | `gsap` | `"scroll reveal stagger" --domain gsap` |
 | RTL compatibility | `style`, `product` | `"dashboard" --domain style --rtl=full` |
+| Only serious rules | `ux`, `web`, `react`, or `--stack` | `"form" --domain ux --min-severity high` |
 
 ### Step 4: Stack Guidelines
 
