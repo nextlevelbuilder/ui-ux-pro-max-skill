@@ -16,6 +16,7 @@ Usage:
 
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -192,14 +193,32 @@ def _set_root_attr(tag, attr, value):
     return tag.replace('<svg', f'<svg {attr}="{value}"', 1)
 
 
+def _positive_size(value):
+    """Argparse type for a positive integer pixel/viewBox size."""
+    try:
+        size = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(f"size must be an integer, got {value!r}")
+    if size <= 0:
+        raise argparse.ArgumentTypeError(f"size must be a positive integer, got {size}")
+    return size
+
+
 def apply_viewbox_size(svg_code, size):
     """Set width/height on the root <svg> tag only, leaving the viewBox alone"""
-    if size:
-        match = _SVG_ROOT_TAG.search(svg_code)
-        if match:
-            tag = _set_root_attr(match.group(0), 'width', size)
-            tag = _set_root_attr(tag, 'height', size)
-            svg_code = svg_code[:match.start()] + tag + svg_code[match.end():]
+    if size is None or isinstance(size, bool):
+        return svg_code
+    try:
+        numeric = float(size)
+    except (TypeError, ValueError):
+        return svg_code
+    if not math.isfinite(numeric) or numeric <= 0:
+        return svg_code
+    match = _SVG_ROOT_TAG.search(svg_code)
+    if match:
+        tag = _set_root_attr(match.group(0), 'width', size)
+        tag = _set_root_attr(tag, 'height', size)
+        svg_code = svg_code[:match.start()] + tag + svg_code[match.end():]
     return svg_code
 
 
@@ -456,9 +475,9 @@ def main():
                         help="Icon category for context")
     parser.add_argument("--color", type=str,
                         help="Primary color (hex, e.g. #6366F1). Default: currentColor")
-    parser.add_argument("--size", type=int, default=24,
+    parser.add_argument("--size", type=_positive_size, default=24,
                         help="Icon size in px (default: 24)")
-    parser.add_argument("--viewbox", type=int, default=24,
+    parser.add_argument("--viewbox", type=_positive_size, default=24,
                         help="SVG viewBox size (default: 24)")
     parser.add_argument("--output", "-o", type=str, help="Output file path")
     parser.add_argument("--output-dir", type=str, help="Output directory for batch")
@@ -492,7 +511,10 @@ def main():
 
     # Multi-size mode
     if args.sizes:
-        sizes = [int(s.strip()) for s in args.sizes.split(",")]
+        try:
+            sizes = [_positive_size(s.strip()) for s in args.sizes.split(",")]
+        except argparse.ArgumentTypeError as exc:
+            parser.error(f"--sizes contains an invalid size: {exc}")
         generated = generate_sizes(
             prompt=prompt,
             sizes=sizes,

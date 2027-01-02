@@ -176,3 +176,27 @@ def test_main_exits_0_when_icon_is_saved(gen, monkeypatch, tmp_path):
 
 def test_main_list_styles_exits_0(gen, monkeypatch):
     _run_main(gen, monkeypatch, "--list-styles")
+
+
+@pytest.mark.parametrize("size", [0, -16, "-1", 0.0, float("nan"), float("inf"), "abc"])
+def test_apply_viewbox_size_ignores_non_positive_or_invalid_sizes(gen, size):
+    src = '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>'
+    out = gen.apply_viewbox_size(src, size)
+    assert out == src
+    assert 'width="-' not in out and 'height="-' not in out
+
+
+@pytest.mark.parametrize("flag, value", [
+    ("--size", "0"),
+    ("--size", "-16"),
+    ("--viewbox", "0"),
+    ("--viewbox", "-24"),
+    ("--sizes", "-16,24"),
+    ("--sizes", "16,0"),
+])
+def test_main_rejects_non_positive_sizes(gen, monkeypatch, capsys, flag, value):
+    with pytest.raises(SystemExit) as raised:
+        _run_main(gen, monkeypatch, "--prompt", "crane", flag, value)
+    assert raised.value.code == 2
+    assert "positive" in capsys.readouterr().err
+    assert gen.genai.Client.return_value.models.generate_content.call_count == 0
