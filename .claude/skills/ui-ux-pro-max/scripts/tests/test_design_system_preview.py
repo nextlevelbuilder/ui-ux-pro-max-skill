@@ -148,6 +148,30 @@ class TestPreviewEscaping(unittest.TestCase):
 
 
 class TestPreviewContrast(unittest.TestCase):
+    def test_muted_text_uses_the_surface_it_is_rendered_on(self):
+        # The Spatial Computing palette's muted foreground is readable on
+        # muted badges, but not on the card or page background.
+        colors = {
+            "background": "#888888", "foreground": "#000000",
+            "card": "#999999", "card_foreground": "#000000",
+            "muted": "#E5E7EB", "muted_foreground": "#5F6673",
+        }
+        html = format_preview_html({"colors": colors})
+
+        def text_color(selector):
+            rule = html.split(selector + " {", 1)[1].split("}", 1)[0]
+            return rule.split("color:", 1)[1].split(";", 1)[0].strip()
+
+        self.assertEqual(text_color(".eyebrow"), colors["foreground"])
+        for selector in (".help", ".state-label", ".notes", ".swatch-contrast"):
+            self.assertEqual(text_color(selector), colors["card_foreground"])
+        self.assertEqual(text_color(".badge-aa"), colors["muted_foreground"])
+
+        colors["card"] = "#FFFFFF"
+        html = format_preview_html({"colors": colors})
+        self.assertEqual(text_color(".help"), colors["muted_foreground"])
+        self.assertEqual(text_color(".eyebrow"), colors["foreground"])
+
     def test_printed_ratios_match_generator(self):
         ds = generate_design_system("fintech dashboard", "Ledger")["design_system"]
         html = format_preview_html(ds)
