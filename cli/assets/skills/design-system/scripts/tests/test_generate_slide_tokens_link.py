@@ -6,10 +6,17 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import pytest
+
 SCRIPTS = Path(__file__).resolve().parent.parent
 SCRIPT = SCRIPTS / "generate-slide.py"
 # generate-slide.py looks for the tokens in <project>/assets/design-tokens.css
 TOKENS_CSS = SCRIPTS.parents[3] / "assets" / "design-tokens.css"
+
+
+@pytest.fixture(autouse=True)
+def _project_is_this_checkout(monkeypatch):
+    monkeypatch.setenv("DESIGN_SYSTEM_PROJECT_ROOT", str(SCRIPTS.parents[3]))
 
 
 def _href(html):
