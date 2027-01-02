@@ -452,6 +452,10 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "beauty spa wellness" --d
 # Generate with Markdown output
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech banking" --design-system -f markdown
 
+# Export design tokens (requires --design-system)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens dtcg
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens css
+
 # Domain-specific search
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "glassmorphism" --domain style
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "elegant serif" --domain typography
@@ -508,7 +512,25 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 
 # Also create a page-specific override file
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist -p "MyApp" --page "dashboard"
+
+# Also write a self-contained preview.html next to MASTER.md
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --preview -p "MyApp"
+
+# Persist machine-readable tokens next to MASTER.md (tokens are master-level only)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens dtcg -p "MyApp"
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens css -p "MyApp"
 ```
+
+گزینهٔ `--preview` نیازمند `--design-system` است. همراه با `--persist`، فایل `preview.html` را در کنار `MASTER.md` می‌نویسد. بدون `--persist`، برای نوشتن `preview.html` در مسیر دلخواه `--output-dir` را بدهید یا آن را حذف کنید تا فایل موقت ساخته شده و مسیرش چاپ شود. فایل‌های موجود مگر با افزودن `--force` بازنویسی نمی‌شوند.
+
+پیش‌نمایش زمانی از چیدمان راست‌به‌چپ (RTL) استفاده می‌کند که در پرس‌وجو یا در صورت نبودن، در نام پروژه یک حرف RTL بیابد. یک نام برند یا سرواژهٔ لاتین در ابتدای عبارت مانع تشخیص RTL نمی‌شود و اعداد به‌تنهایی آن را فعال نمی‌کنند. از `--lang` برای تنظیم برچسب زبان HTML، از `--direction rtl` یا `--direction ltr` برای تعیین صریح جهت چیدمان و از `--ui-direction ltr` (یا `rtl`) برای کنترل مستقل جهت رابط پیش‌نمایش هنگام استفاده از عنوان چندالفبایی استفاده کنید (سرتیترهای پروژه از `dir="auto"` با جداسازی bidi یونیکد بهره می‌برند). متن‌های خط عربی به‌صورت پیش‌فرض `ar` در نظر گرفته می‌شوند. برای پیش‌نمایش فارسی یا اردو ضمن حفظ چیدمان RTL، `--lang fa` یا `--lang ur` را بدهید.
+
+```bash
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "clinic" --design-system --preview -p "Clinic" --lang ar --direction rtl
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --design-system --preview -p "Dashboard — العربية" --ui-direction ltr
+```
+
+گزینهٔ `--tokens dtcg` خروجی JSON مطابق W3C Design Tokens را چاپ می‌کند و `--tokens css` متغیرهای CSS در `:root` را با همان نام‌گذاری `cli/assets/skills/design-system/scripts/generate-tokens.cjs` چاپ می‌کند. هر دو گزینه نیازمند `--design-system` هستند. همراه با `--persist`، فایل `tokens.json` در کنار `MASTER.md` نوشته می‌شود (و با `--tokens css` فایل `tokens.css` نیز نوشته می‌شود). بازنویسی‌های `--page` فایل توکن تولید نمی‌کنند.
 
 این فرمان ساختار پوشهٔ `design-system/` را ایجاد می‌کند:
 
@@ -516,6 +538,9 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 design-system/
 └── myapp/                  # One folder per project (slug of -p "MyApp")
     ├── MASTER.md           # Global Source of Truth (colors, typography, spacing, components)
+    ├── preview.html        # Static preview of the generated palette, type, and components
+    ├── tokens.json         # W3C Design Tokens (when persisted with --tokens)
+    ├── tokens.css          # CSS variables (when persisted with --tokens css)
     └── pages/
         └── dashboard.md    # Page-specific overrides (only deviations from Master)
 ```

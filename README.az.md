@@ -444,6 +444,10 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "beauty spa wellness" --d
 # Markdown çıxışı ilə yaradın
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech banking" --design-system -f markdown
 
+# Dizayn tokenlərini ixrac edin (--design-system tələb edir)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens dtcg
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech dashboard" --design-system --tokens css
+
 # Domen üzrə axtarış
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "glassmorphism" --domain style
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "elegant serif" --domain typography
@@ -454,6 +458,10 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "icon button accessible l
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "orphan heading line balance" --domain ux
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "badge chip label wraps to second line" --domain ux
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "rapid chip animation interrupted" --domain ux
+
+# RTL / Ərəb, İbrani, Fars interfeysləri (style və product domenləri)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "dashboard" --domain style --rtl=full
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "fintech" --domain product --rtl=partial
 
 # Stack-ə xas təlimatlar
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "form validation" --stack react
@@ -466,6 +474,26 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "enterprise tableview den
 
 Web-stack axtarışı versiyaya həssasdır. Köhnə major göstərilməyən sorğular cari, aktiv təlimatları qaytarır. Açıq köhnə terminlər və ya köhnə major-lar (məsələn, `Svelte 4` və ya `Next.js 15`) yalnız seçilmiş köhnə sətirləri qaytarır; onlar `Status` və `Applies To` ilə qeyd olunur. Uyğun köhnə təlimat seçilməyibsə, axtarış framework nəsillərini qarışdırmaq əvəzinə nəticə qaytarmır.
 
+### RTL uyğunluğu (`--rtl`)
+
+Hər üslub və məhsul sətiri sağdan-sola interfeyslər (Ərəb, İbrani, Fars, Urdu) üçün `rtl_level` dəyərinə malikdir:
+
+| Səviyyə | Mənası |
+|-------|---------|
+| `full` | İstiqamətdən asılı deyil: düzülüş güzgüləndirmədən sonra dəyişikliksiz işləyir. |
+| `partial` | Səliqəli güzgülənir, lakin ayrı-ayrı komponentlər və animasiyalar tənzimləmə tələb edir. |
+| `caveats` | Üslub və ya məhsul oxuma istiqamətini kodlaşdırır (kinetik tipoqrafiya, LTR vaxt xətləri, kod/terminal səthləri, xəritələr və oturacaq sıralaması). |
+
+```bash
+# Yalnız əlavə iş olmadan güzgülənən üslublar
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "dashboard" --domain style --rtl=full
+
+# Bütün səviyyələr, filtrlənmiş nəticələr hələ də rtl_level ilə işarələnir
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "mobile" --domain style --rtl
+```
+
+`--rtl` açıq şəkildə `--domain style` və ya `--domain product` tələb edir. Filtr sıralamadan sonra, lakin `-n/--max-results` kəsilməsindən əvvəl tətbiq olunur ki, dar limit heç vaxt uyğun sətiri gizlətməsin. `--design-system` və `--stack` ilə birlikdə rədd edilir.
+
 ### Dizayn sistemini saxlamaq (Master + Overrides pattern-i)
 
 Dizayn sisteminizi sessiyalar arasında **iyerarxik əldə etmə** üçün fayllara saxlayın:
@@ -476,7 +504,25 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design
 
 # Həmçinin səhifəyə xas override faylı yaradın
 python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist -p "MyApp" --page "dashboard"
+
+# Həmçinin MASTER.md yanında müstəqil preview.html faylı yazın
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --preview -p "MyApp"
+
+# MASTER.md yanında maşın tərəfindən oxunan tokenləri saxlayın (tokenlər yalnız master səviyyəsindədir)
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens dtcg -p "MyApp"
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "SaaS dashboard" --design-system --persist --tokens css -p "MyApp"
 ```
+
+`--preview` seçimi `--design-system` tələb edir. `--persist` ilə `MASTER.md` yanında `preview.html` yazır. `--persist` olmadan `preview.html` faylını həmin qovluğa yazmaq üçün `--output-dir` verin, yaxud yolunu çap edən müvəqqəti fayl almaq üçün onu buraxın. `--force` verilmədikcə mövcud fayllar ötürülür.
+
+Önbaxış sorğuda və ya sorğuda yoxdursa layihə adında RTL hərfi tapdıqda avtomatik RTL düzülüşündən istifadə edir. Başlanğıcdakı Latın brend adı və ya abbreviatura RTL çıxarışına mane olmur və təkcə rəqəmlər onu işə salmır. HTML dil teqini təyin etmək üçün `--lang`, düzülüş istiqamətini açıq göstərmək üçün `--direction rtl` və ya `--direction ltr`, qarışıq yazı sistemli başlıq istifadə edərkən önbaxış UI elementlərinin istiqamətini müstəqil idarə etmək üçün isə `--ui-direction ltr` (və ya `rtl`) istifadə edin (layihə başlıqları Unicode bidi izolyasiyası ilə `dir="auto"` işlədir). Ərəb əlifbalı mətn standart olaraq `ar` götürülür. Fars və ya Urdu önbaxışları üçün RTL düzülüşünü saxlayaraq dili təyin etmək məqsədilə `--lang fa` və ya `--lang ur` verin.
+
+```bash
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "clinic" --design-system --preview -p "Clinic" --lang ar --direction rtl
+python3 .claude/skills/ui-ux-pro-max/scripts/search.py "analytics dashboard" --design-system --preview -p "Dashboard — العربية" --ui-direction ltr
+```
+
+`--tokens dtcg` W3C Design Tokens JSON çap edir; `--tokens css` isə `cli/assets/skills/design-system/scripts/generate-tokens.cjs` ilə eyni adlandırılmış `:root` CSS dəyişənlərini çap edir. Hər ikisi `--design-system` tələb edir. `--persist` ilə `MASTER.md` yanında `tokens.json` (`--tokens css` olduqda isə `tokens.css`) yazılır. `--page` override-ları token faylları yaratmır.
 
 Bu, `design-system/` qovluq strukturunu yaradır:
 
@@ -484,6 +530,9 @@ Bu, `design-system/` qovluq strukturunu yaradır:
 design-system/
 └── myapp/                  # Hər layihə üçün bir qovluq (-p "MyApp" dəyərinin slug-ı)
     ├── MASTER.md           # Qlobal əsas mənbə (rənglər, tipoqrafiya, məsafələr, komponentlər)
+    ├── preview.html        # Yaradılmış palitra, tipoqrafiya və komponentlərin statik önbaxışı
+    ├── tokens.json         # W3C Design Tokens (--tokens ilə saxlanıldıqda)
+    ├── tokens.css          # CSS dəyişənləri (--tokens css ilə saxlanıldıqda)
     └── pages/
         └── dashboard.md    # Səhifəyə xas override-lar (yalnız Master-dən fərqlər)
 ```
