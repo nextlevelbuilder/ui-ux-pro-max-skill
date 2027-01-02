@@ -292,15 +292,20 @@ test.describe('updateCommand without --ai', () => {
     expect(await readdir('.claude')).toEqual([]);
   });
 
-  test('keeps the Quick Reference of a Codex install in the shared .agents folder', async () => {
-    const codex = await installOutdated('codex', skillFile('.agents'));
+  for (const aiType of ['codex', 'antigravity', 'openclaw', 'universal']) {
+    test(`keeps the ${aiType} variant in the shared .agents folder`, async () => {
+      const file = skillFile('.agents');
+      const current = await installOutdated(aiType, file);
+      // The installed text tells the variants apart, so keep it.
+      await writeFile(file, `${current}outdated`);
 
-    await refresh();
+      await refresh();
 
-    expect(codex).toContain('## Quick Reference');
-    expect(await readFile(skillFile('.agents'), 'utf-8')).toBe(codex);
-    expect(await readdir('.')).toEqual(['.agents']);
-  });
+      expect(current.includes('## Quick Reference')).toBe(aiType === 'codex');
+      expect(await readFile(file, 'utf-8')).toBe(current);
+      expect(await readdir('.')).toEqual(['.agents']);
+    });
+  }
 
   test('moves a Copilot prompt-file install to the current layout', async () => {
     const promptFile = join('.github', 'prompts', 'ui-ux-pro-max.prompt.md');
