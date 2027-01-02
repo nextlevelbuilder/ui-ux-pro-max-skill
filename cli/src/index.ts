@@ -77,6 +77,8 @@ program
   .description('Remove UI/UX Pro Max skill from current project or globally')
   .option('-a, --ai <type>', `AI assistant type (${AI_TYPES.join(', ')})`)
   .option('-g, --global', 'Uninstall from home directory (~/) instead of current project')
+  .option('-y, --yes', 'Remove without asking for confirmation')
+  .option('--dry-run', 'List what would be removed without removing it')
   .action(async (options) => {
     if (options.ai && !AI_TYPES.includes(options.ai)) {
       console.error(`Invalid AI type: ${options.ai}`);
@@ -86,6 +88,8 @@ program
     await uninstallCommand({
       ai: options.ai as AIType | undefined,
       global: options.global,
+      yes: options.yes,
+      dryRun: options.dryRun,
     });
   });
 

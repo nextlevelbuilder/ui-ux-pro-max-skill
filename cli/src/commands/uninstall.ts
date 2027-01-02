@@ -8,28 +8,36 @@ import type { AIType, ConcreteAIType } from '../types/index.js';
 import { AI_TYPES, AI_FOLDERS } from '../types/index.js';
 import { detectAIType, getAITypeDescription } from '../utils/detect.js';
 import {
+  findLegacyInstallPaths,
   isBundledSubSkill,
   listBundledSubSkills,
   loadPlatformConfig,
   platformRoot,
-  removeLegacyInstall,
 } from '../utils/template.js';
 import { logger } from '../utils/logger.js';
 
 interface UninstallOptions {
   ai?: AIType;
   global?: boolean;
+  yes?: boolean; // Remove without asking for confirmation
+  dryRun?: boolean; // List what would be removed without removing it
+}
+
+export interface UninstallDependencies {
+  cwd?: string;
+  exit?: (code: number) => void;
 }
 
 /**
- * Remove skill directory for a given AI type
+ * List the installed skill files and folders of a given AI type, relative to
+ * baseDir. Shared by the real uninstall and `--dry-run` so they cannot disagree.
  */
-export async function removeSkillDir(
+export async function findSkillPaths(
   baseDir: string,
   aiType: ConcreteAIType,
   isGlobal = false
 ): Promise<string[]> {
-  const removed: string[] = [];
+  const found: string[] = [];
 
   // The orchestrator plus the bundled sibling sub-skills installed by init.
   const skillNames = ['ui-ux-pro-max', ...(await listBundledSubSkills())];
@@ -65,8 +73,7 @@ export async function removeSkillDir(
     const filePath = join(baseDir, skillFile);
     try {
       await stat(filePath);
-      await rm(filePath, { force: true });
-      removed.push(skillFile.replaceAll('\\', '/'));
+      found.push(skillFile.replaceAll('\\', '/'));
     } catch (err: unknown) {
       // Skip non-existent files; re-throw permission or other errors
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
@@ -79,8 +86,7 @@ export async function removeSkillDir(
       try {
         await stat(skillDir);
         if (name !== 'ui-ux-pro-max' && !(await isBundledSubSkill(skillDir))) continue;
-        await rm(skillDir, { recursive: true, force: true });
-        removed.push(`${parent.replaceAll('\\', '/')}/${name}`);
+        found.push(`${parent.replaceAll('\\', '/')}/${name}`);
       } catch (err: unknown) {
         // Skip non-existent dirs; re-throw permission or other errors
         if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
@@ -89,17 +95,59 @@ export async function removeSkillDir(
   }
 
   // An install from an earlier layout (copilot's `.github/prompts/`).
-  removed.push(...(await removeLegacyInstall(baseDir, aiType)));
+  found.push(...(await findLegacyInstallPaths(baseDir, aiType)));
 
-  return removed;
+  return [...new Set(found)];
 }
 
-export async function uninstallCommand(options: UninstallOptions): Promise<void> {
+/**
+ * Remove skill directory for a given AI type
+ */
+export async function removeSkillDir(
+  baseDir: string,
+  aiType: ConcreteAIType,
+  isGlobal = false
+): Promise<string[]> {
+  const paths = await findSkillPaths(baseDir, aiType, isGlobal);
+  for (const path of paths) {
+    await rm(join(baseDir, path), { recursive: true, force: true });
+  }
+  return paths;
+}
+
+/**
+ * Ask a question, and fail when nobody can answer it. Without a terminal and
+ * with nothing piped in, prompts never settles: Node would run out of work and
+ * exit 0, so a script would believe the skill was removed.
+ */
+export async function ask<T extends string>(
+  question: prompts.PromptObject<T>,
+  exit: (code: number) => void = code => process.exit(code)
+): Promise<prompts.Answers<T>> {
+  const onUnanswered = () => {
+    console.log();
+    logger.error('Nothing was removed: no answer was given. Use --ai <type> --yes to remove without asking.');
+    exit(1);
+  };
+  process.once('beforeExit', onUnanswered);
+  try {
+    return await prompts(question);
+  } finally {
+    process.off('beforeExit', onUnanswered);
+  }
+}
+
+export async function uninstallCommand(
+  options: UninstallOptions,
+  deps: UninstallDependencies = {}
+): Promise<void> {
   logger.title('UI/UX Pro Max Uninstaller');
 
+  const cwd = deps.cwd ?? process.cwd();
+  const exit = deps.exit ?? ((code: number) => process.exit(code));
   const isGlobal = !!options.global;
-  const baseDir = isGlobal ? homedir() : process.cwd();
-  const locationLabel = isGlobal ? '~/ (global)' : process.cwd();
+  const baseDir = isGlobal ? homedir() : cwd;
+  const locationLabel = isGlobal ? '~/ (global)' : cwd;
 
   let aiType = options.ai;
   const { detected: initialDetected } = detectAIType(baseDir);
@@ -115,40 +163,71 @@ export async function uninstallCommand(options: UninstallOptions): Promise<void>
 
     logger.info(`Detected installations: ${detected.map(t => chalk.cyan(t)).join(', ')}`);
 
-    const choices = [
-      ...detected.map(type => ({
-        title: getAITypeDescription(type),
-        value: type,
-      })),
-      { title: 'All detected', value: 'all' as AIType },
-    ];
+    if (options.dryRun) {
+      aiType = 'all';
+    } else if (options.yes) {
+      // Never guess what to delete when nobody is asked.
+      logger.error('Choose what to remove with --ai <type>, or --ai all for every detected assistant.');
+      exit(1);
+      return;
+    } else {
+      const choices = [
+        ...detected.map(type => ({
+          title: getAITypeDescription(type),
+          value: type,
+        })),
+        { title: 'All detected', value: 'all' as AIType },
+      ];
 
-    const response = await prompts({
-      type: 'select',
-      name: 'aiType',
-      message: 'Select which AI skill to uninstall:',
-      choices,
-    });
+      const response = await ask({
+        type: 'select',
+        name: 'aiType',
+        message: 'Select which AI skill to uninstall:',
+        choices,
+      }, exit);
 
-    if (!response.aiType) {
-      logger.warn('Uninstall cancelled');
+      if (!response.aiType) {
+        logger.warn('Uninstall cancelled');
+        return;
+      }
+
+      aiType = response.aiType as AIType;
+    }
+  }
+
+  // Dry run: list what would be removed, remove nothing, exit 0
+  if (options.dryRun) {
+    const types = aiType === 'all' ? initialDetected : [aiType];
+    const planned = new Set<string>();
+    for (const type of types) {
+      for (const path of await findSkillPaths(baseDir, type, isGlobal)) planned.add(path);
+    }
+
+    if (planned.size === 0) {
+      logger.warn('No skill files found to remove');
       return;
     }
 
-    aiType = response.aiType as AIType;
+    logger.info(`Would remove from ${locationLabel} (nothing will be deleted):`);
+    planned.forEach(path => console.log(`  ${chalk.cyan('·')} ${path}`));
+    console.log();
+    logger.success('Dry run complete — no files were removed.');
+    return;
   }
 
   // Confirm before removing
-  const { confirmed } = await prompts({
-    type: 'confirm',
-    name: 'confirmed',
-    message: `Remove UI/UX Pro Max skill for ${chalk.cyan(getAITypeDescription(aiType))} from ${locationLabel}?`,
-    initial: false,
-  });
+  if (!options.yes) {
+    const { confirmed } = await ask({
+      type: 'confirm',
+      name: 'confirmed',
+      message: `Remove UI/UX Pro Max skill for ${chalk.cyan(getAITypeDescription(aiType))} from ${locationLabel}?`,
+      initial: false,
+    }, exit);
 
-  if (!confirmed) {
-    logger.warn('Uninstall cancelled');
-    return;
+    if (!confirmed) {
+      logger.warn('Uninstall cancelled');
+      return;
+    }
   }
 
   const spinner = ora('Removing skill files...').start();
@@ -188,6 +267,6 @@ export async function uninstallCommand(options: UninstallOptions): Promise<void>
     if (error instanceof Error) {
       logger.error(error.message);
     }
-    process.exit(1);
+    exit(1);
   }
 }
