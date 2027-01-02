@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { generatePreviewStyle, parseCssKeywords } from "./cssGenerator";
+import { generateBackgroundGradient, generatePreviewStyle, parseCssKeywords } from "./cssGenerator";
 import { DEFAULT_FILTERS, filterStyles, withStatusFilter } from "./filterStyles";
 import { parseStylesCSV } from "./parseStyles";
 
@@ -204,4 +204,30 @@ test("preview keeps values that are already valid CSS", () => {
       css,
     );
   }
+});
+
+test("background gradient only appends alpha to 6-digit hex colors", () => {
+  // extractColors() returns rgba(...) from styles.csv (e.g. bitcoin-defi-mobile,
+  // neumorphism-mobile); appending a hex alpha suffix makes the CSS invalid.
+  assert.equal(
+    generateBackgroundGradient(["rgba(30,41,59,0.2)"], false),
+    "linear-gradient(135deg, rgba(30,41,59,0.2), rgba(30,41,59,0.2))",
+  );
+  assert.equal(
+    generateBackgroundGradient(["#F7931A", "rgba(255,255,255,0.6)"], false),
+    "linear-gradient(135deg, #F7931A22, rgba(255,255,255,0.6))",
+  );
+  assert.equal(
+    generateBackgroundGradient(["#abc", "#def"], true),
+    "linear-gradient(135deg, #abc, #def)",
+  );
+  // Existing six-digit hex behavior stays unchanged.
+  assert.equal(
+    generateBackgroundGradient(["#F7931A", "#EA580C"], false),
+    "linear-gradient(135deg, #F7931A22, #EA580C11)",
+  );
+  assert.equal(
+    generateBackgroundGradient(["#F7931A"], true),
+    "linear-gradient(135deg, #F7931A33, #F7931A11)",
+  );
 });
