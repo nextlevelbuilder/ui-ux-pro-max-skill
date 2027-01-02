@@ -52,9 +52,10 @@ class TestChineseScriptInference(unittest.TestCase):
         self.assertEqual(_infer_chinese_lang("醫療診所預約"), "zh-Hant")
         self.assertEqual(_infer_chinese_lang("医疗诊所预约"), "zh-Hans")
         self.assertEqual(_infer_chinese_lang("中文"), "zh")
+        self.assertEqual(_infer_chinese_lang("简体中文和繁体中文网站"), "zh-Hans")
 
     def test_leaves_non_chinese_text_alone(self):
-        for text in ("clinic", "ECサイト", "医療クリニック", "클리닉", "عيادة", ""):
+        for text in ("clinic", "ECサイト", "医療クリニック", "繁体中文のサイト", "클리닉", "عيادة", ""):
             with self.subTest(text=text):
                 self.assertIsNone(_infer_chinese_lang(text))
 
@@ -87,6 +88,24 @@ class TestChineseTypographySelection(unittest.TestCase):
 
     def test_simplified_query_gets_sc_fonts(self):
         self.assertEqual(self._fonts("医疗诊所预约系统"), ("zh-Hans", "Noto Sans SC", "Noto Sans SC"))
+
+    def test_named_script_can_differ_from_the_prompt_script(self):
+        cases = {
+            "设计一个繁体中文网站": ("zh-Hant", "Noto Serif TC", "Noto Sans TC"),
+            "设计一个正體中文网站": ("zh-Hant", "Noto Serif TC", "Noto Sans TC"),
+            "設計一個簡體中文網站": ("zh-Hans", "Noto Sans SC", "Noto Sans SC"),
+        }
+        for query, expected in cases.items():
+            with self.subTest(query=query):
+                self.assertEqual(self._fonts(query), expected)
+
+    def test_script_name_does_not_select_traditional_finance(self):
+        self.assertEqual(self.generator.generate("繁体中文网站")["category"], "General")
+        self.assertEqual(self.generator.generate("繁體中文 SaaS")["category"], "SaaS (General)")
+
+    def test_explicit_lang_overrides_script_name(self):
+        self.assertEqual(self._fonts("繁體中文網站", lang="zh-CN"),
+                         ("zh-CN", "Noto Sans SC", "Noto Sans SC"))
 
     def test_explicit_lang_selects_fonts_for_english_query(self):
         self.assertEqual(self._fonts("medical clinic booking", lang="zh-TW")[1:], ("Noto Serif TC", "Noto Sans TC"))
