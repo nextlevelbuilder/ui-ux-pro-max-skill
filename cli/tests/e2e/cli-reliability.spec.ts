@@ -7,7 +7,7 @@ import prompts from 'prompts';
 import { initCommand } from '../../src/commands/init.js';
 import { compareSemver, isValidSemver, updateCommand } from '../../src/commands/update.js';
 import { generateAllPlatformFiles, generatePlatformFiles } from '../../src/utils/template.js';
-import { downloadRelease, getLatestRelease } from '../../src/utils/github.js';
+import { downloadRelease, fetchReleases, getLatestRelease } from '../../src/utils/github.js';
 
 async function pathExists(p: string): Promise<boolean> {
   try {
@@ -58,6 +58,35 @@ test('generateAllPlatformFiles throws when a platform fails instead of silently 
     );
   } finally {
     await rm(scratch, { recursive: true, force: true });
+  }
+});
+
+test('fetchReleases reads every page in order and reports a later page failure', async () => {
+  const originalFetch = globalThis.fetch;
+  const pages: string[] = [];
+  let failSecondPage = false;
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    const page = url.searchParams.get('page') ?? '1';
+    pages.push(page);
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer test-token');
+    if (page === '1') {
+      return Response.json([{ tag_name: 'v2' }], {
+        headers: { Link: `<${url.origin}${url.pathname}?page=2>; rel="next"` },
+      });
+    }
+    if (failSecondPage) return new Response(null, { status: 429 });
+    return Response.json([{ tag_name: 'v1' }], {
+      headers: { Link: `<${url.origin}${url.pathname}?page=1>; rel="prev"` },
+    });
+  };
+  try {
+    expect((await fetchReleases('test-token')).map(release => release.tag_name)).toEqual(['v2', 'v1']);
+    expect(pages).toEqual(['1', '2']);
+    failSecondPage = true;
+    await expect(fetchReleases('test-token')).rejects.toThrow(/429/);
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });
 

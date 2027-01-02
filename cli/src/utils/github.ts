@@ -78,22 +78,22 @@ export async function fetchReleases(
   const url = `${API_BASE}/repos/${REPO_OWNER}/${REPO_NAME}/releases`;
 
   return runWithTimeout('Fetching releases', timeoutMs, async signal => {
-    const response = await fetch(url, {
-      headers: {
-        'Accept': 'application/vnd.github.v3+json',
-        'User-Agent': USER_AGENT,
-        ...getAuthHeaders(token),
-      },
-      signal,
-    });
+    const headers = {
+      'Accept': 'application/vnd.github.v3+json',
+      'User-Agent': USER_AGENT,
+      ...getAuthHeaders(token),
+    };
+    const releases: Release[] = [];
+    for (let page = 1; ; page++) {
+      const response = await fetch(`${url}?per_page=100&page=${page}`, { headers, signal });
+      checkRateLimit(response);
+      if (!response.ok) {
+        throw new GitHubDownloadError(`Failed to fetch releases: ${response.status} ${response.statusText}`);
+      }
 
-    checkRateLimit(response);
-
-    if (!response.ok) {
-      throw new GitHubDownloadError(`Failed to fetch releases: ${response.status} ${response.statusText}`);
+      releases.push(...await response.json());
+      if (!response.headers.get('link')?.includes('rel="next"')) return releases;
     }
-
-    return response.json();
   });
 }
 
