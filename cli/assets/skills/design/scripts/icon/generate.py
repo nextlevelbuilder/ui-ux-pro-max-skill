@@ -332,6 +332,10 @@ def generate_batch(prompt, count, output_dir, style=None, color=None,
                    viewbox=24, name=None):
     """Generate multiple icon variations"""
 
+    if isinstance(count, bool) or not isinstance(count, int) or count <= 0:
+        print("Error: batch count must be a positive integer")
+        return []
+
     if not GEMINI_API_KEY:
         print("Error: GEMINI_API_KEY not set")
         return []
@@ -444,6 +448,17 @@ def generate_sizes(prompt, sizes, style=None, color=None, output_dir=None, name=
     return results
 
 
+def _positive_batch(value):
+    """Argparse type for a positive integer batch variant count."""
+    try:
+        count = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(f"batch count must be an integer, got {value!r}")
+    if count <= 0:
+        raise argparse.ArgumentTypeError(f"batch count must be a positive integer, got {count}")
+    return count
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Generate SVG icons using Gemini 3.1 Pro Preview"
@@ -462,8 +477,8 @@ def main():
                         help="SVG viewBox size (default: 24)")
     parser.add_argument("--output", "-o", type=str, help="Output file path")
     parser.add_argument("--output-dir", type=str, help="Output directory for batch")
-    parser.add_argument("--batch", type=int,
-                        help="Number of icon variants to generate")
+    parser.add_argument("--batch", type=_positive_batch,
+                        help="Number of icon variants to generate (positive integer)")
     parser.add_argument("--sizes", type=str,
                         help="Comma-separated sizes (e.g. '16,24,32,48')")
     parser.add_argument("--list-styles", action="store_true",
@@ -502,7 +517,7 @@ def main():
             name=args.name
         )
     # Batch mode
-    elif args.batch:
+    elif args.batch is not None:
         output_dir = args.output_dir or "./icons"
         generated = generate_batch(
             prompt=prompt,

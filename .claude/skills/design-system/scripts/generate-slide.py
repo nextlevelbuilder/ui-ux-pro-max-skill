@@ -9,6 +9,7 @@ NO hardcoded colors, fonts, or spacing allowed
 import argparse
 import json
 import os
+import sys
 from html import escape
 from pathlib import Path
 from datetime import datetime
@@ -782,11 +783,23 @@ def main():
         print(f"Demo deck generated: {output_path}")
 
     elif args.json:
-        with open(args.json, 'r', encoding='utf-8') as f:
-            data = json.load(f)
+        try:
+            with open(args.json, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            print(f"Error reading slide JSON {args.json}: {error}", file=sys.stderr)
+            sys.exit(2)
+        if not isinstance(data, dict):
+            print(f"Error: slide JSON root must be an object, got {type(data).__name__}",
+                  file=sys.stderr)
+            sys.exit(2)
+        slides = data.get('slides', [])
+        if not isinstance(slides, list):
+            print("Error: slide JSON 'slides' must be an array", file=sys.stderr)
+            sys.exit(2)
 
         output_path = Path(args.output) if args.output else OUTPUT_DIR / f"deck-{datetime.now().strftime('%y%m%d-%H%M')}.html"
-        html = generate_deck(data.get('slides', []), data.get('title', 'Presentation'), output_path)
+        html = generate_deck(slides, data.get('title', 'Presentation'), output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(html, encoding='utf-8')
         print(f"Deck generated: {output_path}")
