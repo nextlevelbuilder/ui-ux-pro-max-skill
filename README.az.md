@@ -258,6 +258,16 @@ Claude Code-da iki əmrlə birbaşa quraşdırın:
 /plugin install ui-ux-pro-max@ui-ux-pro-max-skill
 ```
 
+Agent-dən asılı olmayan müştərilər də `.agents/plugins/marketplace.json` vasitəsilə eyni repozitoriyadan istifadə edə bilərlər (Claude marketplace ilə eyni `ui-ux-pro-max` plagini və mənbəyi).
+
+### GitHub CLI vasitəsilə
+
+Skill-i [GitHub CLI](https://cli.github.com/) ilə quraşdırın:
+
+```bash
+gh skill install nextlevelbuilder/ui-ux-pro-max-skill .claude/skills/ui-ux-pro-max
+```
+
 ### CLI vasitəsilə (Tövsiyə olunur)
 
 ```bash
@@ -289,8 +299,10 @@ uipro init --ai augment     # Augment
 uipro init --ai codewhale   # CodeWhale
 uipro init --ai zcode       # ZCode
 uipro init --ai kimi        # Kimi Code
+uipro init --ai minimax     # MiniMax Code
 uipro init --ai amazonq     # Amazon Q Developer
 uipro init --ai openclaw    # OpenClaw (.agents/skills/)
+uipro init --ai autoclaw    # AutoClaw (skills/ və ya ~/.openclaw-autoclaw/skills)
 uipro init --ai universal   # Universal / Agent Standard (.agents/skills/)
 uipro init --ai all         # Bütün köməkçilər
 ```
@@ -435,7 +447,7 @@ Sadə bir əməliyyat dashboard-u ([əvvəl](https://skill-fixture-before.theroo
 
 Dizayn sistemi generatoruna birbaşa çıxış üçün:
 
-> Qeyd: Continue vasitəsilə quraşdırmısınızsa, aşağıdakı əmrlərdə `.claude/skills/` yolunu `.continue/skills/` ilə əvəz edin. Droid (Factory) üçün `.factory/skills/`, ZCode üçün `.zcode/skills/`, Amazon Q Developer üçün `.amazonq/skills/` istifadə edin (Amazon Q qaydanı yalnız `.amazonq/rules/ui-ux-pro-max.md` yolundan avtomatik yükləyir; `.amazonq/skills/` altındakı data və skriptlər qaydanın istinad etdiyi fayllardır).
+> Qeyd: Continue vasitəsilə quraşdırmısınızsa, aşağıdakı əmrlərdə `.claude/skills/` yolunu `.continue/skills/` ilə əvəz edin. Droid (Factory) üçün `.factory/skills/`, ZCode üçün `.zcode/skills/`, MiniMax Code üçün `.minimax/skills/`, Amazon Q Developer üçün `.amazonq/skills/` istifadə edin (Amazon Q qaydanı yalnız `.amazonq/rules/ui-ux-pro-max.md` yolundan avtomatik yükləyir; `.amazonq/skills/` altındakı data və skriptlər qaydanın istinad etdiyi fayllardır).
 
 ```bash
 # ASCII çıxışı ilə dizayn sistemi yaradın
@@ -543,6 +555,13 @@ npm run sync:assets
 npm run check:assets
 npm run verify:data
 npm run typecheck
+
+# 4b. PR açmazdan əvvəl qalan CI yoxlamalarını işə salın
+# verify:data render edilmiş bələdçi müqavilə testlərini daxil etmir, ona görə
+# aktivləşdirmə təsvirinə və ya stack siyahısına edilən dəyişiklik üçün bu hələ də lazımdır.
+cd .. && python3 -m pytest .claude/skills -q
+cd cli && npx playwright test   # tələb edir: npm ci && npx playwright install chromium
+cd ../gallery && npm test
 
 # 5. CLI-ı build edin və test edin
 # `npm run build` mümkün olduqda Bun-dan istifadə edir, `npm ci`-dan sonra isə TypeScript compiler çıxışına keçir.
@@ -671,6 +690,8 @@ rm -rf .claude/skills/ui-ux-pro-max   # Claude Code
 rm -rf .cursor/skills/ui-ux-pro-max   # Cursor
 rm -rf .windsurf/skills/ui-ux-pro-max # Windsurf
 rm -rf .agents/skills/ui-ux-pro-max   # Antigravity / Codex
+rm -rf .github/skills/ui-ux-pro-max   # GitHub Copilot (layihə)
+rm -rf ~/.copilot/skills/ui-ux-pro-max # GitHub Copilot (qlobal)
 ```
 
 ### Claude.ai-ın "Upload a skill" dialoqu "Zip contains too many files (maximum 200)" deyir

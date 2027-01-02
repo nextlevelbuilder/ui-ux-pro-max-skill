@@ -258,6 +258,16 @@ Installez-le directement dans Claude Code en deux commandes :
 /plugin install ui-ux-pro-max@ui-ux-pro-max-skill
 ```
 
+Les clients agnostiques d'agent peuvent utiliser le même dépôt via `.agents/plugins/marketplace.json` (même plugin `ui-ux-pro-max` et même source que la marketplace Claude).
+
+### Via GitHub CLI
+
+Installez le skill avec la [GitHub CLI](https://cli.github.com/) :
+
+```bash
+gh skill install nextlevelbuilder/ui-ux-pro-max-skill .claude/skills/ui-ux-pro-max
+```
+
 ### Via la CLI (recommandé)
 
 ```bash
@@ -289,6 +299,7 @@ uipro init --ai augment     # Augment
 uipro init --ai codewhale   # CodeWhale
 uipro init --ai zcode       # ZCode
 uipro init --ai kimi        # Kimi Code
+uipro init --ai minimax     # MiniMax Code
 uipro init --ai amazonq     # Amazon Q Developer
 uipro init --ai openclaw    # OpenClaw (.agents/skills/)
 uipro init --ai autoclaw    # AutoClaw (skills/ ou ~/.openclaw-autoclaw/skills)
@@ -437,7 +448,7 @@ Un tableau de bord d'exploitation sobre ([avant](https://skill-fixture-before.th
 
 Pour accéder directement au générateur de design system :
 
-> Remarque : si vous avez installé le skill via Continue, remplacez `.claude/skills/` par `.continue/skills/` dans les commandes ci-dessous. Pour Droid (Factory), utilisez `.factory/skills/`. Pour ZCode, utilisez `.zcode/skills/`. Pour Amazon Q Developer, utilisez `.amazonq/skills/` (Amazon Q ne charge automatiquement que la règle située dans `.amazonq/rules/ui-ux-pro-max.md` ; les données et scripts de `.amazonq/skills/` sont des fichiers référencés par cette règle).
+> Remarque : si vous avez installé le skill via Continue, remplacez `.claude/skills/` par `.continue/skills/` dans les commandes ci-dessous. Pour Droid (Factory), utilisez `.factory/skills/`. Pour ZCode, utilisez `.zcode/skills/`. Pour MiniMax Code, utilisez `.minimax/skills/`. Pour Amazon Q Developer, utilisez `.amazonq/skills/` (Amazon Q ne charge automatiquement que la règle située dans `.amazonq/rules/ui-ux-pro-max.md` ; les données et scripts de `.amazonq/skills/` sont des fichiers référencés par cette règle).
 
 ```bash
 # Générer un design system avec une sortie ASCII
@@ -570,6 +581,13 @@ npm run check:assets
 npm run verify:data
 npm run typecheck
 
+# 4b. Exécuter les autres vérifications CI avant d'ouvrir une PR
+# verify:data n'inclut pas les tests de contrat du guide généré ; une modification
+# de la description d'activation ou de la liste des stacks nécessite tout de même ceci.
+cd .. && python3 -m pytest .claude/skills -q
+cd cli && npx playwright test   # requiert : npm ci && npx playwright install chromium
+cd ../gallery && npm test
+
 # 5. Compiler et tester la CLI
 # `npm run build` utilise Bun s'il est disponible, sinon le compilateur TypeScript après `npm ci`.
 npm run build
@@ -697,6 +715,8 @@ rm -rf .claude/skills/ui-ux-pro-max   # Claude Code
 rm -rf .cursor/skills/ui-ux-pro-max   # Cursor
 rm -rf .windsurf/skills/ui-ux-pro-max # Windsurf
 rm -rf .agents/skills/ui-ux-pro-max   # Antigravity / Codex
+rm -rf .github/skills/ui-ux-pro-max   # GitHub Copilot (projet)
+rm -rf ~/.copilot/skills/ui-ux-pro-max # GitHub Copilot (global)
 ```
 
 ### La boîte de dialogue « Upload a skill » de Claude.ai affiche « Zip contains too many files (maximum 200) »

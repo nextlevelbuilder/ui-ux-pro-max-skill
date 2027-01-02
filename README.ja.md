@@ -268,6 +268,16 @@ Active のセットには、43 の汎用的なビジュアルファミリー、2
 /plugin install ui-ux-pro-max@ui-ux-pro-max-skill
 ```
 
+エージェント非依存のクライアントも、`.agents/plugins/marketplace.json` 経由で同じリポジトリを利用できます（Claude Marketplace と同一の `ui-ux-pro-max` プラグインとソースを使用）。
+
+### GitHub CLI を使う
+
+[GitHub CLI](https://cli.github.com/) でスキルをインストールします：
+
+```bash
+gh skill install nextlevelbuilder/ui-ux-pro-max-skill .claude/skills/ui-ux-pro-max
+```
+
 ### CLI を使う（推奨）
 
 ```bash
@@ -299,6 +309,7 @@ uipro init --ai augment     # Augment
 uipro init --ai codewhale   # CodeWhale
 uipro init --ai zcode       # ZCode
 uipro init --ai kimi        # Kimi Code
+uipro init --ai minimax     # MiniMax Code
 uipro init --ai amazonq     # Amazon Q Developer
 uipro init --ai openclaw    # OpenClaw (.agents/skills/)
 uipro init --ai autoclaw    # AutoClaw (skills/ or ~/.openclaw-autoclaw/skills)
@@ -446,7 +457,7 @@ modes. Summarize changed files and any remaining hard-coded styles.
 
 デザインシステムジェネレーターに直接アクセスするには：
 
-> 注：Continue でインストールした場合は、以下のコマンドの `.claude/skills/` を `.continue/skills/` に置き換えてください。Droid (Factory) では `.factory/skills/`、ZCode では `.zcode/skills/` を使います。Amazon Q Developer では `.amazonq/skills/` を使います（Amazon Q が自動で読み込むのは `.amazonq/rules/ui-ux-pro-max.md` のルールだけで、`.amazonq/skills/` 以下のデータとスクリプトは、そのルールが参照するファイルです）。
+> 注：Continue でインストールした場合は、以下のコマンドの `.claude/skills/` を `.continue/skills/` に置き換えてください。Droid (Factory) では `.factory/skills/`、ZCode では `.zcode/skills/`、MiniMax Code では `.minimax/skills/` を使います。Amazon Q Developer では `.amazonq/skills/` を使います（Amazon Q が自動で読み込むのは `.amazonq/rules/ui-ux-pro-max.md` のルールだけで、`.amazonq/skills/` 以下のデータとスクリプトは、そのルールが参照するファイルです）。
 
 ```bash
 # Generate design system with ASCII output
@@ -586,6 +597,13 @@ npm run sync:assets
 npm run check:assets
 npm run verify:data
 npm run typecheck
+
+# 4b. Run the remaining CI gates before opening a PR
+# verify:data does not include the rendered-guide contract tests, so a change
+# to the activation description or the stack list still needs this.
+cd .. && python3 -m pytest .claude/skills -q
+cd cli && npx playwright test   # needs: npm ci && npx playwright install chromium
+cd ../gallery && npm test
 
 # 5. Build and test CLI
 # `npm run build` uses Bun when available and falls back to TypeScript compiler output after `npm ci`.
@@ -729,6 +747,8 @@ rm -rf .claude/skills/ui-ux-pro-max   # Claude Code
 rm -rf .cursor/skills/ui-ux-pro-max   # Cursor
 rm -rf .windsurf/skills/ui-ux-pro-max # Windsurf
 rm -rf .agents/skills/ui-ux-pro-max   # Antigravity / Codex
+rm -rf .github/skills/ui-ux-pro-max   # GitHub Copilot (project)
+rm -rf ~/.copilot/skills/ui-ux-pro-max # GitHub Copilot (global)
 ```
 
 ### Claude.ai の "Upload a skill" ダイアログで "Zip contains too many files (maximum 200)" と表示される
