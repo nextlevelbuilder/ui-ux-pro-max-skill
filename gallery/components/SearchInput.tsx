@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface SearchInputProps {
   value: string;
@@ -11,14 +11,22 @@ export function SearchInput({ value, onChange }: SearchInputProps) {
   const [local, setLocal] = useState(value);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const cancelPending = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     setLocal(value);
-  }, [value]);
+    return cancelPending;
+  }, [value, cancelPending]);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const v = e.target.value;
     setLocal(v);
-    if (timerRef.current) clearTimeout(timerRef.current);
+    cancelPending();
     timerRef.current = setTimeout(() => onChange(v), 300);
   }
 
@@ -47,6 +55,7 @@ export function SearchInput({ value, onChange }: SearchInputProps) {
       {local && (
         <button
           onClick={() => {
+            cancelPending();
             setLocal("");
             onChange("");
           }}
