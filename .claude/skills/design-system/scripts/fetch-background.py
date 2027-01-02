@@ -39,10 +39,20 @@ TOKENS_PATH = PROJECT_ROOT / 'assets' / 'design-tokens.json'
 BACKGROUNDS_CSV = Path(__file__).parent.parent / 'data' / 'slide-backgrounds.csv'
 
 
-def resolve_token_reference(ref: str, tokens: dict) -> str:
-    """Resolve token reference like {primitive.color.ocean-blue.500} to hex value."""
+def resolve_token_reference(ref: str, tokens: dict, seen=None) -> str:
+    """Resolve token references like {semantic.color.primary} to a literal value.
+
+    Semantic color tokens often alias another reference (which may itself point
+    at a primitive scale), so follow the chain until a literal is reached and
+    stop on cycles to avoid infinite recursion.
+    """
     if not ref or not ref.startswith('{') or not ref.endswith('}'):
         return ref  # Already a value, not a reference
+
+    seen = set() if seen is None else seen
+    if ref in seen:
+        return None  # Cyclic reference
+    seen.add(ref)
 
     # Parse reference: {primitive.color.ocean-blue.500}
     path = ref[1:-1].split('.')  # ['primitive', 'color', 'ocean-blue', '500']
@@ -54,7 +64,7 @@ def resolve_token_reference(ref: str, tokens: dict) -> str:
             return None  # Invalid path
     # Return $value if it's a token object
     if isinstance(current, dict) and '$value' in current:
-        return current['$value']
+        return resolve_token_reference(current['$value'], tokens, seen)
     return current
 
 
@@ -148,14 +158,45 @@ def load_backgrounds_config():
     return config
 
 
+_HEX6_RE = re.compile(r'^#[0-9A-Fa-f]{6}$')
+_RGBA_RE = re.compile(
+    r'^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$'
+)
+
+
+def _with_alpha(value, alpha_hex: str, fallback: str) -> str:
+    """Return a valid CSS color with the requested alpha applied.
+
+    Only 6-digit hex colors can take a hex alpha suffix; rgb()/rgba() colors
+    have their alpha channel scaled instead. Anything else (short hex,
+    unresolved `{...}` references, non-color strings) falls back to a known
+    valid color rather than emitting invalid CSS that the browser drops.
+    """
+    raw = str(value or '').strip()
+    if _HEX6_RE.fullmatch(raw):
+        return raw.upper() + alpha_hex
+    match = _RGBA_RE.fullmatch(raw)
+    if match:
+        r, g, b, alpha = match.groups()
+        scale = int(alpha_hex, 16) / 255
+        new_alpha = (float(alpha) if alpha is not None else 1.0) * scale
+        return f"rgba({r}, {g}, {b}, {new_alpha:.3f})"
+    return fallback + alpha_hex
+
+
 def get_overlay_css(style: str, brand_colors: dict) -> str:
     """Generate overlay CSS using brand colors from design-tokens.json."""
+    primary = _with_alpha(brand_colors.get('primary'), 'CC', '#3B82F6')
+    secondary = _with_alpha(brand_colors.get('secondary'), '99', '#F59E0B')
+    accent = _with_alpha(brand_colors.get('accent'), '99', '#10B981')
+    background = _with_alpha(brand_colors.get('background'), 'E6', '#0D0D0D')
+    background_soft = _with_alpha(brand_colors.get('background'), 'B3', '#0D0D0D')
     overlays = {
-        'gradient-dark': f"linear-gradient(135deg, {brand_colors['background']}E6, {brand_colors['background']}B3)",
-        'gradient-brand': f"linear-gradient(135deg, {brand_colors['primary']}CC, {brand_colors['secondary']}99)",
-        'gradient-accent': f"linear-gradient(135deg, {brand_colors['accent']}99, transparent)",
-        'blur-dark': f"rgba(13,13,13,0.8)",
-        'desaturate-dark': f"rgba(13,13,13,0.7)",
+        'gradient-dark': f"linear-gradient(135deg, {background}, {background_soft})",
+        'gradient-brand': f"linear-gradient(135deg, {primary}, {secondary})",
+        'gradient-accent': f"linear-gradient(135deg, {accent}, transparent)",
+        'blur-dark': "rgba(13,13,13,0.8)",
+        'desaturate-dark': "rgba(13,13,13,0.7)",
     }
     return overlays.get(style, overlays['gradient-dark'])
 
