@@ -426,3 +426,94 @@ def test_sync_keeps_palettes_named_coral_purple_and_mint(tmp_path):
     assert "{primitive." not in css
     for index, hex_value in enumerate(palettes.values(), start=1):
         assert f"--color-chart-{index}: {hex_value};" in css
+
+
+def test_sync_uses_semantic_colors_table_for_status_tokens(tmp_path):
+    """The `### Semantic Colors` table must drive status tokens (#684).
+
+    Previously the status tokens were hard-mapped from the brand palette, so a
+    blue brand produced a blue error token and hand-set status tokens were
+    overwritten on every sync.
+    """
+    tokens = json.loads(TOKENS_STARTER.read_text(encoding="utf-8"))
+    tokens["semantic"]["color"]["error"] = {"$value": "#B91C1C", "$type": "color"}
+    tokens["semantic"]["color"]["error-light"] = {"$value": "#FCA5A5", "$type": "color"}
+
+    synced = _sync_with_tokens(tmp_path, tokens)
+    semantic = synced["semantic"]["color"]
+
+    assert semantic["success"]["$value"] == "#22C55E"
+    assert semantic["warning"]["$value"] == "#F59E0B"
+    assert semantic["error"]["$value"] == "#EF4444"
+    assert semantic["error-light"]["$value"] == "#F58F8F"
+    assert semantic["info"]["$value"] == "#3B82F6"
+    # The light partners are derived from the parsed hex, not the brand palette.
+    assert semantic["success-light"]["$value"] == "#7ADC9E"
+
+    css = (tmp_path / "assets" / "design-tokens.css").read_text(encoding="utf-8")
+    assert "--color-error: #EF4444;" in css
+    assert "--color-error-light: #F58F8F;" in css
+    assert "--color-warning: #F59E0B;" in css
+
+
+def test_sync_falls_back_to_brand_palette_when_semantic_table_is_missing(tmp_path):
+    """Without a Semantic Colors table the old palette mapping still applies."""
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "assets").mkdir()
+    shutil.copy(TOKENS_STARTER, tmp_path / "assets" / "design-tokens.json")
+    (tmp_path / "docs" / "brand-guidelines.md").write_text(
+        "## Quick Reference\n\n"
+        "| Element | Value |\n"
+        "|---------|-------|\n"
+        "| Primary Color | #2563EB |\n"
+        "| Secondary Color | #8B5CF6 |\n"
+        "| Accent Color | #10B981 |\n"
+    )
+
+    result = _run(tmp_path, "--force")
+    assert result.returncode == 0, result.stderr + result.stdout
+
+    tokens = json.loads((tmp_path / "assets" / "design-tokens.json").read_text())
+    semantic = tokens["semantic"]["color"]
+    assert semantic["success"]["$value"] == "{primitive.color.accent.500}"
+    assert semantic["error"]["$value"] == "{primitive.color.primary.500}"
+    assert semantic["info"]["$value"] == "{primitive.color.secondary.500}"
+    assert "warning" not in semantic
+
+
+def test_sync_keeps_existing_status_tokens_without_force_when_table_is_missing(tmp_path):
+    """Hand-set status tokens survive a non-forced sync with no table.
+
+    The CLI refuses to run without --force when a token file already exists,
+    so this exercises updateDesignTokens() directly to cover the preservation
+    branch the maintainer asked for in #684.
+    """
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not available")
+
+    script = f"""
+const sync = require({json.dumps(str(SCRIPT))});
+const tokens = {{
+  primitive: {{ color: {{}} }},
+  semantic: {{ color: {{
+    error: {{ $value: '#B91C1C', $type: 'color' }},
+    'error-light': {{ $value: '#FCA5A5', $type: 'color' }}
+  }} }}
+}};
+const colors = sync.extractColorsFromMarkdown(
+  '| Primary Color | #2563EB |\\n| Secondary Color | #8B5CF6 |\\n| Accent Color | #10B981 |\\n'
+);
+const semanticColors = sync.extractSemanticColors('| Primary Color | #2563EB |');
+const out = sync.updateDesignTokens(tokens, colors, {{ semanticColors, force: false }});
+process.stdout.write(JSON.stringify(out.semantic.color));
+"""
+    result = subprocess.run(
+        [node, "-e", script], capture_output=True, text=True, encoding="utf-8"
+    )
+    assert result.returncode == 0, result.stderr
+
+    semantic = json.loads(result.stdout)
+    assert semantic["error"]["$value"] == "#B91C1C"
+    assert semantic["error-light"]["$value"] == "#FCA5A5"
+    assert semantic["success"]["$value"] == "{primitive.color.accent.500}"
