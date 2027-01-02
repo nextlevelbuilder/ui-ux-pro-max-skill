@@ -720,7 +720,10 @@ def _search_csv_detailed(filepath, search_cols, output_cols, query, max_results,
         }
 
     if not data:
-        return [], None, {"reason": "empty-data"}
+        return [], None, {
+            "reason": "empty-data",
+            "error": f"Required data file is empty: {filepath.name}",
+        }
 
     if row_filter is not None:
         data = [row for row in data if row_filter(row)]
