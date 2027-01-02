@@ -301,14 +301,14 @@ _DARK_PRIMARY_MARKERS = (
 
 # Query phrases that are an explicit request for a dark theme.
 _DARK_QUERY_MARKERS = (
-    "dark mode", "dark theme", "dark ui", "dark-mode", "darkmode",
+    "dark mode", "dark theme", "dark ui", "dark-mode", "dark-theme", "dark-ui", "darkmode",
     "night mode", "midnight", "oled", "amoled",
 )
 
 _THEME_QUERY_RE = re.compile(
     r"\b(?:(?P<negated>no|not|without|avoid)\s+(?:(?:use|using|a)\s+)?)?"
-    r"(?:(?P<light>light[\s-]+(?:modes?|themes?|ui))|"
-    r"dark[\s-]*(?:modes?|themes?|ui)|night[\s-]+mode)\b",
+    r"(?:(?P<light>light[\s-]+(?:modes?|theme[ds]?|ui))|"
+    r"dark[\s-]*(?:modes?|theme[ds]?|ui)|night[\s-]+mode)\b",
     re.IGNORECASE,
 )
 

@@ -103,12 +103,17 @@ class TestModeResolution(unittest.TestCase):
         self.assertTrue(_query_wants_dark("OLED-friendly gaming app"))
         self.assertTrue(_query_wants_dark("AMOLED black banking dashboard"))
         self.assertTrue(_query_wants_dark("saas with dark themes"))
+        self.assertTrue(_query_wants_dark("dark-theme saas dashboard"))
+        self.assertTrue(_query_wants_dark("dark-themed saas dashboard"))
+        self.assertTrue(_query_wants_dark("saas dashboard with a dark-ui"))
 
     def test_negated_dark_request_is_not_a_dark_request(self):
         self.assertFalse(_query_wants_dark("banking app without dark mode"))
         self.assertFalse(_query_wants_dark("e-commerce store, avoid dark mode"))
         self.assertFalse(_query_wants_dark("banking app, no dark theme"))
         self.assertFalse(_query_wants_dark("crypto app avoid using dark theme"))
+        self.assertFalse(_query_wants_dark("saas dashboard, not dark themed"))
+        self.assertFalse(_query_wants_dark("saas dashboard, no dark-theme"))
         self.assertTrue(_query_wants_dark("dark mode, not light mode"))
 
     def test_either_signal_resolves_dark(self):
@@ -234,7 +239,7 @@ class TestEndToEndCoherence(unittest.TestCase):
 
     def test_explicit_light_mode_overrides_dark_hints(self):
         generator = DesignSystemGenerator()
-        for query in ("OLED developer tool in light mode",
+        for query in ("OLED developer tool in light mode", "light-themed developer tool",
                       "developer tool with light mode, without dark mode"):
             with self.subTest(query=query):
                 self.assertEqual(generator.generate(query)["color_mode"], "light")
