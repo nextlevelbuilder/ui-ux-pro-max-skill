@@ -46,11 +46,16 @@ Options:
 }
 
 /**
- * Resolve token references like {primitive.color.blue.600}
+ * Resolve token references like {primitive.color.blue.600}, alone or inside
+ * a longer value like "1px solid {semantic.color.border}"
  */
 function resolveReference(value, tokens) {
-  if (typeof value !== 'string' || !value.startsWith('{')) {
+  if (typeof value !== 'string') {
     return value;
+  }
+
+  if (!/^\{[^{}]+\}$/.test(value)) {
+    return value.replace(/\{[^{}]+\}/g, (reference) => resolveReference(reference, tokens));
   }
 
   const path = value.slice(1, -1).split('.');
