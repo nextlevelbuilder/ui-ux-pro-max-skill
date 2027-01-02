@@ -313,6 +313,8 @@ npm パッケージの名前は `ui-ux-pro-max-cli` で、インストールさ�
 ```bash
 uipro init --ai claude --global   # Install to ~/.claude/skills/
 uipro init --ai cursor --global   # Install to ~/.cursor/skills/
+uipro init --ai windsurf --global # Install to ~/.codeium/windsurf/skills/
+uipro init --ai opencode --global # Install to ~/.config/opencode/skills/
 uipro init --ai zcode --global    # Install to ~/.zcode/skills/
 uipro init --ai kimi --global     # Install to ~/.kimi-code/skills/
 uipro init --ai universal --global # Install to ~/.agents/skills/

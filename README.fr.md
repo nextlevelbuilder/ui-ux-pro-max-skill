@@ -303,6 +303,8 @@ Le paquet npm s'appelle `ui-ux-pro-max-cli` ; il installe toujours la commande `
 ```bash
 uipro init --ai claude --global   # Installe dans ~/.claude/skills/
 uipro init --ai cursor --global   # Installe dans ~/.cursor/skills/
+uipro init --ai windsurf --global # Installe dans ~/.codeium/windsurf/skills/
+uipro init --ai opencode --global # Installe dans ~/.config/opencode/skills/
 uipro init --ai zcode --global    # Installe dans ~/.zcode/skills/
 uipro init --ai kimi --global     # Installe dans ~/.kimi-code/skills/
 uipro init --ai universal --global # Installe dans ~/.agents/skills/
