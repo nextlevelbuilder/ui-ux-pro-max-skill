@@ -9,11 +9,24 @@ REQUIRED_METRICS = {
 }
 
 
+def _effective_k(k):
+    """Validate the cut-off and clamp non-positive values to a zero baseline.
+
+    A negative Python slice index (e.g. ``grades[:-1]``) would score the tail
+    of the ranking instead of its top, so it must never be used as ``k``.
+    """
+    if isinstance(k, bool) or not isinstance(k, int):
+        raise ValueError("k must be an integer")
+    return max(0, k)
+
+
 def precision_at_k(grades, k):
+    k = _effective_k(k)
     return sum(grade > 0 for grade in grades[:k]) / k if k else 0.0
 
 
 def reciprocal_rank(grades, k=3):
+    k = _effective_k(k)
     for rank, grade in enumerate(grades[:k], start=1):
         if grade > 0:
             return 1.0 / rank
@@ -21,6 +34,8 @@ def reciprocal_rank(grades, k=3):
 
 
 def ndcg_at_k(grades, ideal_grades, k=3):
+    k = _effective_k(k)
+
     def dcg(values):
         return sum((2 ** grade - 1) / math.log2(rank + 1)
                    for rank, grade in enumerate(values[:k], start=1))
@@ -132,6 +147,16 @@ def validate_manifest(manifest, runtime_fingerprint, oracle_fingerprint=None):
         for sample, minimum in samples.items():
             if isinstance(minimum, bool) or not isinstance(minimum, int) or minimum < 0:
                 errors.append(f"{label}.{sample}: sample minimum must be a non-negative integer")
+    for case_id, rule in manifest.get("lockedCases", {}).items():
+        if not isinstance(rule, dict) or set(rule) - {"withinTop", "minimumGrade"}:
+            errors.append(f"lockedCases.{case_id}: rule allows only withinTop and minimumGrade")
+            continue
+        within_top = rule.get("withinTop", 1)
+        minimum_grade = rule.get("minimumGrade", 2)
+        if isinstance(within_top, bool) or not isinstance(within_top, int) or within_top <= 0:
+            errors.append(f"lockedCases.{case_id}: withinTop must be a positive integer")
+        if isinstance(minimum_grade, bool) or not isinstance(minimum_grade, int) or minimum_grade < 1:
+            errors.append(f"lockedCases.{case_id}: minimumGrade must be a positive integer")
     return errors
 
 
@@ -156,8 +181,12 @@ def check_thresholds(report, manifest, selected_split="all"):
         failures += _check_rules(report["splits"][split], rules, f"{split}.")
     records = {record["id"]: record for record in report["cases"]}
     for case_id, rule in manifest.get("lockedCases", {}).items():
+        within_top = rule.get("withinTop", 1)
+        if isinstance(within_top, bool) or not isinstance(within_top, int) or within_top <= 0:
+            failures.append(f"{case_id}: locked rule has invalid withinTop {within_top!r}")
+            continue
         record = records.get(case_id, {})
         grades = record.get("grades", [])
-        if max(grades[:rule.get("withinTop", 1)], default=0) < rule.get("minimumGrade", 2):
-            failures.append(f"{case_id}: locked result missing from top {rule.get('withinTop', 1)}; actual={record.get('actual', [])}")
+        if max(grades[:within_top], default=0) < rule.get("minimumGrade", 2):
+            failures.append(f"{case_id}: locked result missing from top {within_top}; actual={record.get('actual', [])}")
     return failures
