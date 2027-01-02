@@ -23,7 +23,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = SCRIPTS_DIR.parent / "data"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-from core import CSV_CONFIG, RTL_LEVELS, search  # noqa: E402
+from core import CSV_CONFIG, RTL_LEVELS, search, search_stack  # noqa: E402
 
 RTL_COLUMN = "rtl_level"
 RTL_DOMAINS = ("style", "product")
@@ -168,6 +168,21 @@ class RtlCliTest(unittest.TestCase):
         self.assertNotEqual(0, completed.returncode)
         self.assertIn("style", completed.stderr)
         self.assertIn("product", completed.stderr)
+
+
+class RtlStackGuidanceTest(unittest.TestCase):
+    STACKS = (
+        "html-tailwind", "shadcn", "nuxt-ui", "react-native", "flutter", "swiftui",
+        "jetpack-compose", "wpf", "winui", "javafx", "pyside6-qss",
+    )
+
+    def test_rtl_queries_return_the_stack_rule_first(self):
+        for stack in self.STACKS:
+            for query in ("rtl", "rtl arabic layout", "rtl hebrew"):
+                with self.subTest(stack=stack, query=query):
+                    result = search_stack(query, stack, 1)
+                    self.assertEqual(1, result["count"])
+                    self.assertEqual("RTL", result["results"][0]["Category"])
 
 
 class ArabicSynonymsAndRtlPreviewTest(unittest.TestCase):
