@@ -157,6 +157,45 @@ test('initCommand --ai all exits non-zero and reports failed platform on partial
   }
 });
 
+test('initCommand reports success only when it installed something', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'uipro-cli-skipped-'));
+  const origLog = console.log;
+
+  const runInit = async (ai: 'claude' | 'all', force = false): Promise<string> => {
+    const logs: string[] = [];
+    console.log = (...args: unknown[]) => {
+      logs.push(args.map(String).join(' '));
+    };
+    try {
+      await initCommand({ ai, force }, { cwd: scratch, exit: code => expect(code).toBe(0) });
+    } finally {
+      console.log = origLog;
+    }
+    return logs.join('\n');
+  };
+
+  try {
+    expect(await runInit('claude')).toContain('installed successfully');
+
+    // Everything is skipped: name the command that overwrites it instead of reporting success.
+    const skipped = await runInit('claude');
+    expect(skipped).toContain('uipro init --ai claude --force');
+    expect(skipped).not.toContain('Installed folders:');
+    expect(skipped).not.toContain('installed successfully');
+    expect(skipped).not.toContain('Restart your AI coding assistant');
+
+    expect(await runInit('claude', true)).toContain('installed successfully');
+
+    // Only Claude Code is skipped here, so the normal summary stays.
+    const partlySkipped = await runInit('all');
+    expect(partlySkipped).toContain('Skipped (already exists)');
+    expect(partlySkipped).toContain('.cursor');
+    expect(partlySkipped).toContain('installed successfully');
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+});
+
 test('compareSemver orders older, equal, newer, and prerelease versions correctly', () => {
   expect(compareSemver('2.5.0', '2.5.0')).toBe(0);
   expect(compareSemver('2.6.0', '2.5.0')).toBeGreaterThan(0);
