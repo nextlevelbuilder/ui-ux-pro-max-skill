@@ -36,8 +36,7 @@ export async function removeSkillDir(
 
   // Parent directories to clean. Derive the real install location from the
   // platform config's skillPath and root (same source the installer uses), so
-  // non-`skills/` platforms (kiro's `.kiro/steering/`) and global roots
-  // (copilot's `~/.copilot/`) are handled. Also clean the legacy
+  // global roots (copilot's `~/.copilot/`) are handled. Also clean the legacy
   // `<folder>/skills/` layout (incl. `.shared/`) so older installs are removed.
   const parents = new Set<string>();
   // Standalone skill files to remove (platforms with a dataPath keep the
@@ -88,7 +87,7 @@ export async function removeSkillDir(
     }
   }
 
-  // An install from an earlier layout (copilot's `.github/prompts/`).
+  // An install from an earlier layout (copilot's `.github/prompts/`, kiro's `.kiro/steering/`).
   removed.push(...(await removeLegacyInstall(baseDir, aiType)));
 
   return removed;
